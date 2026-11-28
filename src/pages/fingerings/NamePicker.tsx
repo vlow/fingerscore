@@ -51,17 +51,19 @@ export function NamePicker(p: { pitch: number; lo: number; hi: number; instName:
           <span key={l}>{button(l, (octave + 1) * 12 + NATURAL[l], l === letter, { keys: l })}</span>
         ))}
       </div>
-      <div className={s.letters} role="group" aria-label="Accidental">
-        {button('♭', natural - 1, flat, { name: 'Flat' })}
-        {button('♮', natural, !flat, { name: 'Natural' })}
-        {button('♯', natural + 1, false, { name: 'Sharp' })}
-      </div>
-      <div className={s.octave} role="group" aria-label="Octave">
-        {button('−', p.pitch - 12, undefined,
-          { name: 'Octave down', title: `Octave down (${p.mod}+↓)`, keys: 'Control+ArrowDown Meta+ArrowDown' })}
-        <span className={s.octaveLabel}>Octave {octave}</span>
-        {button('+', p.pitch + 12, undefined,
-          { name: 'Octave up', title: `Octave up (${p.mod}+↑)`, keys: 'Control+ArrowUp Meta+ArrowUp' })}
+      <div className={s.modRow}>
+        <div className={s.letters} role="group" aria-label="Accidental">
+          {button('♭', natural - 1, flat, { name: 'Flat' })}
+          {button('♮', natural, !flat, { name: 'Natural' })}
+          {button('♯', natural + 1, false, { name: 'Sharp' })}
+        </div>
+        <div className={s.octave} role="group" aria-label="Octave">
+          {button('−', p.pitch - 12, undefined,
+            { name: 'Octave down', title: `Octave down (${p.mod}+↓)`, keys: 'Control+ArrowDown Meta+ArrowDown' })}
+          <span className={s.octaveLabel}>Oct. {octave}</span>
+          {button('+', p.pitch + 12, undefined,
+            { name: 'Octave up', title: `Octave up (${p.mod}+↑)`, keys: 'Control+ArrowUp Meta+ArrowUp' })}
+        </div>
       </div>
       <form className={s.type} onSubmit={submit}>
         <label htmlFor={fieldId} className={s.label}>Type a note</label>
