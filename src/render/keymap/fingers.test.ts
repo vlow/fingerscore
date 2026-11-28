@@ -6,9 +6,9 @@ it('reads hand and finger from a key label', () => {
   expect(handAndFinger('mouth')).toBeNull();
 });
 
-it('names a pressed key\'s finger on its tag as players count fingers', () => {
+it('names a pressed key\'s finger on its tag as the keys by finger do', () => {
   expect(['left thumb', 'left palm', 'left index', 'left middle', 'left ring', 'left pinky'].map(fingerTag))
-    .toEqual(['L thumb', 'L palm', 'L1', 'L2', 'L3', 'L pinky']);
-  expect(['right index', 'right index, side', 'right little'].map(fingerTag)).toEqual(['R1', 'R side', 'R pinky']);
+    .toEqual(['L thumb', 'L palm', 'L index', 'L middle', 'L ring', 'L pinky']);
+  expect(['right index', 'right index, side', 'right little'].map(fingerTag)).toEqual(['R index', 'R side', 'R pinky']);
   expect(fingerTag('mouth')).toBeNull();
 });

@@ -53,6 +53,8 @@
 
 /* The key tag: says "Point at a key" until one is pointed at, then names it. One line, so the page never moves. */
 .info {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 100%;
   margin-left: auto;
   padding: 6px 12px;
@@ -176,8 +178,29 @@
   width: 130px;
 }
 
+/* One line, whatever the key tag says: the heading keeps its height, so the drawing under it never moves. */
 .page .head {
+  flex-wrap: nowrap;
   padding: 16px 20px 8px;
+}
+
+.page .note {
+  flex: none;
+}
+
+.page .about {
+  flex: 0 1 auto;
+}
+
+.page .role,
+.page .sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.page .info {
+  max-width: 45%;
 }
 
 .page .drawing {

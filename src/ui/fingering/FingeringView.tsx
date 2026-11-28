@@ -74,7 +74,14 @@ export function FingeringView(p: FingeringViewProps) {
   const [active, setActive] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const shown = active ?? pinned;
-  const events: KeyEvents = { onActive: setActive, onPick: id => setPinned(x => (x === id ? null : id)) };
+  // A second click on the pinned key unpins it and lets go of its highlight, though the pointer is still on it.
+  const events: KeyEvents = {
+    onActive: setActive,
+    onPick: id => {
+      if (pinned === id) setActive(null);
+      setPinned(pinned === id ? null : id);
+    },
+  };
 
   const key = shown === null ? undefined : model.keys.find(k => k.id === shown);
   const info = key ? `${key.name} · ${key.finger}${pressWord(pressed.get(key.id) ?? 0)}` : IDLE;

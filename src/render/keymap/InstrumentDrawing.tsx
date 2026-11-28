@@ -296,7 +296,9 @@ function ModelView(p: ViewProps) {
           <line key={t.id} x1={t.kx} y1={t.ky} x2={t.side === 'left' ? t.x + t.w : t.x} y2={t.y} stroke={pal.ink} strokeWidth={1} />
         ))}
       </g>
-      {top.map(k => keyNode(k, '-top'))}
+      {/* The copies on top take no pointer: it stays on the key below, which would otherwise lose it to its copy, drop
+          the highlight, take the pointer back and highlight again, over and over. */}
+      <g pointerEvents="none">{top.map(k => keyNode(k, '-top'))}</g>
       <g className={styles.tags} aria-hidden="true">
         {tags.map(t => (
           <g key={t.id} data-tag={t.id}>
