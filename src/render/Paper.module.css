@@ -142,3 +142,9 @@
   position: relative;
   margin: 4px 0 12px;
 }
+
+/* Holds the charts the systems place with <use>: out of the flow, but not display: none, which would hide them too. */
+.chartDefs {
+  position: absolute;
+  overflow: hidden;
+}

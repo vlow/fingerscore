@@ -1,6 +1,7 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { initTheme } from '../shell/theme';
 import { Paper } from './Paper';
+import { SystemView, tieSegments } from './SystemView';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
 import { DEFAULT_PREFS } from '../domain/transpose';
@@ -329,6 +330,50 @@ describe('selection', () => {
     });
     fireEvent.click(screen.getAllByRole('button', { name: /^pill / })[0]);
     expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe('charts drawn once and placed with <use>', () => {
+  const hrefs = (root: ParentNode) => [...root.querySelectorAll('[data-chart] use')].map(u => u.getAttribute('href')!);
+
+  it('a sheet draws each distinct chart once; every note places one that is on the page', () => {
+    const { container } = setup('xc');
+    const ids = [...container.querySelectorAll('[data-chart-defs] defs > g')].map(g => g.id);
+    expect(hrefs(container)).toHaveLength(41);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(hrefs(container))).toEqual(new Set(ids.map(id => `#${id}`)));
+    expect(container.querySelectorAll('[data-testid="system"] defs')).toHaveLength(0);
+  });
+
+  it('two sheets on one page share no chart id', () => {
+    const a = setup('xc').container;
+    const b = setup('xc').container;
+    const ids = (c: HTMLElement) => [...c.querySelectorAll('defs > g')].map(g => g.id);
+    expect(ids(a).filter(id => ids(b).includes(id))).toEqual([]);
+    for (const c of [a, b]) for (const h of hrefs(c)) expect(c.querySelector(h)).not.toBeNull();
+  });
+
+  it('a system drawn alone, as for the PDF, holds the charts it places', () => {
+    const doc = sampleDoc('xc');
+    const derived = derive(doc, DEFAULT_PREFS);
+    const layout = layoutSheet(doc, derived);
+    const { container } = render(
+      <SystemView doc={doc} derived={derived} system={layout.systems[0]} beams={layout.beams} tuplets={layout.tuplets}
+        ties={tieSegments(derived, layout)[0]} playingId={null} selectedId={null} lastSystem={false} />,
+    );
+    const svg = container.querySelector('[data-testid="system"]')!;
+    expect(hrefs(svg).length).toBeGreaterThan(0);
+    for (const h of hrefs(svg)) expect(svg.querySelector(`defs > ${h}`)).not.toBeNull();
+  });
+
+  it('a different fingering places a different chart', () => {
+    const doc = sampleDoc('asax');
+    const derived = derive(doc, DEFAULT_PREFS);
+    const ev = derived.events.find(e => !e.tiedFrom && e.options.length > 1)!;
+    const before = renderDoc(doc).container.querySelector(`[data-ev="${ev.id}"] use`)!.getAttribute('href');
+    const other = ev.chosen === 0 ? 1 : 0;
+    const after = renderDoc({ ...doc, fingering: { ...doc.fingering, [ev.id]: other } }).container.querySelector(`[data-ev="${ev.id}"] use`)!.getAttribute('href');
+    expect(after!.replace(/^#fc[^-]*/, '')).not.toBe(before!.replace(/^#fc[^-]*/, ''));
   });
 });
 
