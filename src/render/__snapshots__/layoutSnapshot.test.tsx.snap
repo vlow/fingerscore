@@ -14,7 +14,7 @@ exports[`a sheet without marks keeps its layout > repeat, endings, triplet, chor
       "0 0 860 303",
     ],
   ],
-  "digest": "f1d2ff54cec782591b52f1e20e9831c098be6577b44be0d2d174ecb91a4be98d",
+  "digest": "f3a3948ec8b9f35ea32b965de7b3e0ad38f7da2f56671813844673de80aa7415",
   "systems": 2,
 }
 `;
@@ -270,7 +270,7 @@ exports[`a sheet without marks keeps its layout > sample document: drawn markup 
       "0 0 860 290",
     ],
   ],
-  "digest": "d45494b801618fa3ea92c570f46dba5d7b5cbe8cc0390c1bce3edf167338d4a2",
+  "digest": "a6432e0d656542f7067db18ddbe27e5d2140fc7b499390206b9bea6f0d65b251",
   "systems": 5,
 }
 `;

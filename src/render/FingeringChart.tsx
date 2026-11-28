@@ -6,54 +6,56 @@ import { usePalette, type Palette } from './palette';
 type HoleState = 'closed' | 'open' | 'half';
 const stateOf = (v: number): HoleState => (v === 1 ? 'closed' : v === 0.5 ? 'half' : 'open');
 
-function Disc(p: { cx: number; cy: number; d: number; state: HoleState }) {
-  const pal = usePalette();
-  const r = p.d / 2 - 0.65; // 1.3px stroke sits inside the nominal size
+/*
+ * A sheet draws a chart under every note, so the chart's markup is most of a long sheet's (sheet drawing profile,
+ * 2026-11-28): each hole is one element where it can be, a plain function rather than a component, and takes its
+ * outline from the chart's group.
+ */
+
+/** One hole's disc, closed or open; `hole` marks it as a whole hole of its own. The outline comes from the chart's group. */
+function disc(pal: Palette, key: string | number, cx: number, cy: number, d: number, closed: boolean, hole?: HoleState): JSX.Element {
+  // 1.3px stroke sits inside the nominal size
+  return <circle key={key} data-hole={hole} cx={cx} cy={cy} r={d / 2 - 0.65} fill={closed ? pal.ink : pal.paper} />;
+}
+
+/** A half-hole: the open disc and its closed half, which needs no outline of its own. */
+function halfDisc(pal: Palette, key: number, cx: number, cy: number, d: number): JSX.Element {
+  const r = d / 2 - 0.65;
   return (
-    <>
-      <circle cx={p.cx} cy={p.cy} r={r} fill={p.state === 'closed' ? pal.ink : pal.paper} stroke={pal.ink} strokeWidth={1.3} />
-      {p.state === 'half' && <path d={`M${p.cx} ${p.cy - r}A${r} ${r} 0 0 0 ${p.cx} ${p.cy + r}Z`} fill={pal.ink} />}
-    </>
+    <g key={key} data-hole="half">
+      {disc(pal, 'c', cx, cy, d, false)}
+      <path d={`M${cx} ${cy - r}A${r} ${r} 0 0 0 ${cx} ${cy + r}Z`} fill={pal.ink} stroke="none" />
+    </g>
   );
 }
 
 type Kind = Instrument['kind'];
 
-function Holes(p: { kind: Kind; option: FingeringOption; full: boolean }) {
-  const pal = usePalette();
-  return (
-    <>
-      {LAYOUT[p.kind].map((h, i) => {
-        const [dx, dy, sz, dbl] = h;
-        const v = p.option.h[i] ?? 0;
-        if (i === 0 && p.kind === 'sax' && p.full) {
-          // octave key as a pill in the full key map
-          return (
-            <rect key={i} data-hole={stateOf(v)} x={dx - 4} y={dy + 1} width={8} height={4} rx={2}
-              fill={v === 1 ? pal.ink : pal.paper} stroke={pal.ink} strokeWidth={1.3} />
-          );
-        }
-        if (dbl) {
-          // double hole: big + small circle; the big one fills from half, the small one only when closed
-          return (
-            <g key={i} data-hole={stateOf(v)} data-double="">
-              <Disc cx={dx - 5.5 + 3.5} cy={dy + 3.5} d={7} state={v >= 0.5 ? 'closed' : 'open'} />
-              <Disc cx={dx + 2 + 2.25} cy={dy + 1.5 + 2.25} d={4.5} state={v === 1 ? 'closed' : 'open'} />
-            </g>
-          );
-        }
-        return (
-          <g key={i} data-hole={stateOf(v)}>
-            <Disc cx={dx} cy={dy + sz / 2} d={sz} state={stateOf(v)} />
-          </g>
-        );
-      })}
-    </>
-  );
+function holes(pal: Palette, kind: Kind, option: FingeringOption, full: boolean): JSX.Element[] {
+  return LAYOUT[kind].map((h, i) => {
+    const [dx, dy, sz, dbl] = h;
+    const v = option.h[i] ?? 0;
+    if (i === 0 && kind === 'sax' && full) {
+      // octave key as a pill in the full key map
+      return <rect key={i} data-hole={stateOf(v)} x={dx - 4} y={dy + 1} width={8} height={4} rx={2} fill={v === 1 ? pal.ink : pal.paper} />;
+    }
+    if (dbl) {
+      // double hole: big + small circle; the big one fills from half, the small one only when closed
+      return (
+        <g key={i} data-hole={stateOf(v)} data-double="">
+          {disc(pal, 'big', dx - 5.5 + 3.5, dy + 3.5, 7, v >= 0.5)}
+          {disc(pal, 'small', dx + 2 + 2.25, dy + 1.5 + 2.25, 4.5, v === 1)}
+        </g>
+      );
+    }
+    const state = stateOf(v);
+    // A whole hole is its circle alone; a half-hole needs a group for its circle and its closed half.
+    if (state === 'half') return halfDisc(pal, i, dx, dy + sz / 2, sz);
+    return disc(pal, i, dx, dy + sz / 2, sz, state === 'closed', state);
+  });
 }
 
-function Satellites(p: { kind: Kind; option: FingeringOption; full: boolean }) {
-  const pal = usePalette();
+function satellites(pal: Palette, p: { kind: Kind; option: FingeringOption; full: boolean }) {
   const table = p.kind === 'sax' || p.kind === 'cl' || p.kind === 'fl' ? SATS[p.kind] : undefined;
   if (!table) return null;
   const pressed = new Set(p.option.x);
@@ -80,12 +82,14 @@ function Satellites(p: { kind: Kind; option: FingeringOption; full: boolean }) {
 export function FingeringChart(p: {
   kind: Kind; option: FingeringOption; style: 'compact' | 'full'; x: number; y: number; scale?: number;
 }): JSX.Element {
+  const pal = usePalette();
   const full = p.style === 'full';
   const s = p.scale ?? 1;
+  // The holes' outline is set once here; each satellite sets its own.
   return (
-    <g transform={`translate(${p.x}, ${p.y})${s === 1 ? '' : ` scale(${s})`}`}>
-      <Holes kind={p.kind} option={p.option} full={full} />
-      <Satellites kind={p.kind} option={p.option} full={full} />
+    <g transform={`translate(${p.x}, ${p.y})${s === 1 ? '' : ` scale(${s})`}`} stroke={pal.ink} strokeWidth={1.3}>
+      {holes(pal, p.kind, p.option, full)}
+      {satellites(pal, { kind: p.kind, option: p.option, full })}
     </g>
   );
 }
