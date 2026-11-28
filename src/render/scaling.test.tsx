@@ -1,8 +1,11 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { derive } from '../domain/derive';
 import { DEFAULT_PREFS } from '../domain/transpose';
 import { mkDoc, type EvSpec } from '../test/helpers';
+import { instrumented } from '../test/timing';
 import { layoutSheet } from './sheetLayout';
 import { Paper } from './Paper';
 
@@ -25,8 +28,14 @@ function drawing(bars: number): () => void {
   };
 }
 
-/** Milliseconds for one call. */
+// The garbage collector, callable from the test: rendering keeps its whole output in memory until it ends, so
+// collections grow with the sheet, and one left over from the previous drawing would land on whichever comes next.
+setFlagsFromString('--expose-gc');
+const collect = runInNewContext('gc') as () => void;
+
+/** Milliseconds for one call, started on a collected heap. */
 function time(draw: () => void): number {
+  collect();
   const t0 = performance.now();
   draw();
   return performance.now() - t0;
@@ -43,7 +52,8 @@ function bestTimes(draws: (() => void)[], rounds: number): number[] {
 }
 
 describe('drawing time', () => {
-  it('300 bars of triplet sixteenths take less than twice the time of 150 bars, plus 250 ms', () => {
+  // A wall-clock budget: the plain `npm test` run enforces it; coverage makes the code about three times slower.
+  it.skipIf(instrumented)('300 bars of triplet sixteenths take less than twice the time of 150 bars, plus 250 ms', () => {
     time(drawing(20));   // warm up
     const [t150, t300] = bestTimes([drawing(150), drawing(300)], 3);
     expect(t300, `150 bars ${t150.toFixed(0)} ms, 300 bars ${t300.toFixed(0)} ms`).toBeLessThan(2 * t150 + 250);
