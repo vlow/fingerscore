@@ -2,7 +2,7 @@ import { chordParts } from '../domain/chords';
 import type { DerivedEvent } from '../domain/derive';
 import type { Instrument } from '../domain/instruments';
 import type { Doc } from '../domain/types';
-import { FingeringChart, MissingChart } from './FingeringChart';
+import { ChartUse, MissingChart } from './FingeringChart';
 import { Glyph, glyphInk, type GlyphName } from './Glyph';
 import { notatedLength } from '../domain/triplets';
 import { SHEET, type Stack } from './layout';
@@ -43,6 +43,9 @@ export function missingType(ev: Pick<DerivedEvent, 'state' | 'written'>, kind: I
   if (ev.state === 'bad') return 'bad';
   return kind === 'cl' && ev.written > CLARINET_ALTISSIMO ? 'alt' : 'ext';
 }
+
+/** The fingering a note's chart shows. */
+export const chosenOption = (ev: DerivedEvent) => ev.options[ev.chosen ?? 0];
 
 const DOTTED = new Set([9, 18, 36]);
 
@@ -146,6 +149,8 @@ export interface NoteViewProps {
   inst: Instrument; chartStyle: Doc['chartStyle']; show: Doc['show'];
   /** The stack's lanes (staff frame): where the chord symbol, the lyric and the playing highlight go. */
   frame: Stack['frame'];
+  /** Prefix of the system's chart ids: the chart is a `<use>` of the one its `ChartDefs` drew. */
+  chartPrefix: string;
   playing: boolean; selected: boolean; beamed: boolean; fullBarRest: boolean;
 }
 
@@ -169,7 +174,7 @@ export function NoteView(p: NoteViewProps): JSX.Element {
       {ev.rest ? <Rest ev={ev} x={x} fullBar={p.fullBarRest} /> : <Note {...p} />}
       {show.fingerings && !ev.rest && !ev.tiedFrom && (
         ev.options.length > 0
-          ? <g data-chart=""><FingeringChart kind={p.inst.kind} option={ev.options[ev.chosen ?? 0]} style={p.chartStyle} x={x} y={SHEET.chartY} /></g>
+          ? <g data-chart=""><ChartUse prefix={p.chartPrefix} kind={p.inst.kind} option={chosenOption(ev)} style={p.chartStyle} x={x} y={SHEET.chartY} /></g>
           : <MissingChart type={missingType(ev, p.inst.kind)} x={x} y={SHEET.chartY} />
       )}
     </g>
