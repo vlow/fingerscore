@@ -35,6 +35,8 @@
   --c-paper: #FFFFFF;
   --c-ink: #15171C;
   --c-chord: #0E6E68;
+  /* Pressed keys on the instrument drawing, filled like a highlighter (pressed keys study, 2026-11-28). */
+  --c-press-mark: #FFD54A;
   --c-lyric: #2A2D33;
   --c-ghost-key: #C3C7CE;
   --c-playmode-bg: #EEF0F2;
@@ -74,6 +76,7 @@
   --c-paper: #1B1E23;
   --c-ink: #E8EAED;
   --c-chord: #5FD3C6;
+  --c-press-mark: #8A6A12;
   --c-lyric: #C9CDD3;
   --c-ghost-key: #4A505C;
   --c-playmode-bg: #0B0D10;
@@ -114,6 +117,7 @@
     --c-paper: #1B1E23;
     --c-ink: #E8EAED;
     --c-chord: #5FD3C6;
+    --c-press-mark: #8A6A12;
     --c-lyric: #C9CDD3;
     --c-ghost-key: #4A505C;
     --c-playmode-bg: #0B0D10;

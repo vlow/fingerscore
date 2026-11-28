@@ -14,7 +14,7 @@ exports[`layout of sheets by the bands they use > all bands, every mark, a note 
       "0 0 860 334",
     ],
   ],
-  "digest": "f308da31ffc1d5290db358958e2b425a57a3ea7a3b803d56cea9182acdc43f3e",
+  "digest": "7aed37af88540c171987b10a9fef6f944b21b1ec2013b5e2fd85009e97f24aa8",
   "systems": 2,
 }
 `;
@@ -238,7 +238,7 @@ exports[`layout of sheets by the bands they use > all bands, no high note: drawn
       "0 0 860 290",
     ],
   ],
-  "digest": "0c698dfe6399ba33f17c7d0e1035cf78b31e591bc9531dc28bb43221a5327d74",
+  "digest": "67d816ad29d5fc2f1a7708e5d02f1a135c1663e143621a769bbd5a22d5eff6f6",
   "systems": 2,
 }
 `;
@@ -462,7 +462,7 @@ exports[`layout of sheets by the bands they use > bare with every mark: drawn ma
       "0 0 860 260",
     ],
   ],
-  "digest": "6c2a9f91232199e67c33def36d944198f66f951a808f127f57a7c2142b81ec7c",
+  "digest": "af31cfcc743e848ac64f319eeb03fa41355108ec50c1d7244f74095aa56d6d15",
   "systems": 2,
 }
 `;
@@ -686,7 +686,7 @@ exports[`layout of sheets by the bands they use > bare: drawn markup 1`] = `
       "0 0 860 236",
     ],
   ],
-  "digest": "dcaca073961e2470447b1ece0c436b217247c984b7185f9623e29105d22aeaeb",
+  "digest": "3344607e4d19eb183df12a10eaa3078045c4bea3bb64d3c1c0efd6b1f85e7e15",
   "systems": 2,
 }
 `;
@@ -910,7 +910,7 @@ exports[`layout of sheets by the bands they use > chords and lyrics, no endings:
       "0 0 860 276",
     ],
   ],
-  "digest": "4093627d84161b87ee38e86724eeb4824e93b844c7faa2ef494786595a137a18",
+  "digest": "c4b02845fb0759f515b84169fbeb35fd5975e305a10a3d444b1b64f16ca76476",
   "systems": 2,
 }
 `;
@@ -1134,7 +1134,7 @@ exports[`layout of sheets by the bands they use > lyrics only: drawn markup 1`] 
       "0 0 860 254",
     ],
   ],
-  "digest": "684c40de7e06aae0ba22b72aba3989a45d59ad9a7e3abbf013718a038c198238",
+  "digest": "ec88e37a098bdbd84dfeb48caf2b633dba9f7f81f8ad0c3c39dabe20b31f78c0",
   "systems": 2,
 }
 `;
