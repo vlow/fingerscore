@@ -71,6 +71,22 @@ it('highlights a key from the keys by finger in the chart and on the drawing, an
   expect(info()).toMatch(/^Point at a key/);
 });
 
+it('unpins a key clicked a second time in the chart, though the pointer is still on it', async () => {
+  renderAt('?inst=asax&note=Bb4');
+  const chartKey = document.querySelector<SVGGElement>('[data-chart-keys] [data-key="sBb"]')!;
+  await user.click(chartKey);
+  expect(info()).toBe('Side B♭ · right index, side · pressed');
+  await user.click(chartKey);
+  expect(info()).toBe('Point at a key');
+  expect(document.querySelectorAll('[data-key="sBb"] [stroke-width="0.9"], [data-key="sBb"] [stroke-width="3"]')).toHaveLength(0);
+});
+
+it('draws the copies of the keys on top without taking the pointer', () => {
+  renderAt('?inst=asax&note=Bb4');
+  const copies = document.querySelectorAll('g[pointer-events="none"] [data-key]');
+  expect(copies.length).toBeGreaterThan(0);
+});
+
 it('reaches every key from the keyboard through the keys by finger; the chart and drawings are pointer-only', async () => {
   renderAt('?inst=asax&note=Bb4');
   // The chart's and drawings' keys sit too close together to be controls: no button role, no tab stop.

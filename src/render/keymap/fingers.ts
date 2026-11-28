@@ -14,17 +14,13 @@ export function handAndFinger(label: string): { hand: 'left' | 'right'; finger: 
   return { hand, finger: finger as Finger };
 }
 
-const NUMBERED: Partial<Record<Finger, string>> = { index: '1', middle: '2', ring: '3' };
-
 /**
- * The short name on a pressed key's tag: L1–L3 and R1–R3 for the three middle fingers, as players count them, and
- * "L thumb", "L palm", "R pinky", "R side" (a side key of the index finger) for the others.
+ * The short name on a pressed key's tag: the hand's letter and the finger's name, as the keys by finger name it
+ * ("L index", "R pinky", "L palm"); "R side" for a side key of the index finger.
  */
 export function fingerTag(label: string): string | null {
   const hf = handAndFinger(label);
   if (hf === null) return null;
   const h = hf.hand === 'left' ? 'L' : 'R';
-  if (/,\s*side\b/.test(label)) return `${h} side`;
-  const n = NUMBERED[hf.finger];
-  return n === undefined ? `${h} ${hf.finger}` : `${h}${n}`;
+  return /,\s*side\b/.test(label) ? `${h} side` : `${h} ${hf.finger}`;
 }
