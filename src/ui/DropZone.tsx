@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent, type DragEvent, type Ref } from 'react';
+import { useId, useState, type ChangeEvent, type DragEvent, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import { importedMessage, importMessage, readImport } from '../domain/persistence';
 import type { Doc } from '../domain/types';
@@ -9,8 +9,6 @@ import RightsNotice from './RightsNotice';
 import s from './DropZone.module.css';
 
 interface Props {
-  /** Shown in "new songs become a sheet for your {instrument}". */
-  instrumentName: string;
   onSong(song: ParsedSong): void;
   onContinue(): void;
   /** A saved sheet or the sheets of a library export (.json) were added to the library. */
@@ -21,6 +19,8 @@ interface Props {
   onUnsavedSheet?(doc: Doc, fileName: string): void;
   /** The file input, present while the zone is idle. */
   inputRef?: Ref<HTMLInputElement>;
+  /** Shown under the idle zone's text, above the file input, so it takes its own clicks. */
+  extra?: ReactNode;
 }
 
 type State =
@@ -55,7 +55,7 @@ async function addSheet(file: File): Promise<Added> {
   return saved.ok ? { entry: saved.entry } : { doc: parsed.doc, message: saved.message };
 }
 
-export default function DropZone({ instrumentName, onSong, onContinue, onSheet, onShowLibrary, onUnsavedSheet, inputRef }: Props) {
+export default function DropZone({ onSong, onContinue, onSheet, onShowLibrary, onUnsavedSheet, inputRef, extra }: Props) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [drag, setDrag] = useState(false);
   const titleId = useId();
@@ -122,23 +122,20 @@ export default function DropZone({ instrumentName, onSong, onContinue, onSheet, 
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M17 8l-5-5-5 5" /><path d="M12 3v12" />
               </svg>
             </div>
-            <div id={titleId} className={s.title}>Drop a song or a saved sheet here</div>
+            <div id={titleId} className={s.title}>Drop a song or your sheets here</div>
             <div id={hintId} className={s.hint}>
-              or <span className={s.browse}>browse your computer</span> · new songs become a sheet for your {instrumentName}
+              <span><b>Songs</b> · MIDI, MusicXML, MuseScore or ABC.</span>{' '}
+              <span><b>Your sheets</b> · a saved sheet or an exported library (.json)</span>{' '}
+              <span className={s.local}>Nothing is uploaded to a server. Everything stays in this browser.</span>
             </div>
-            <div className={s.chips}>
-              <span className={s.chip}>MIDI .mid</span>
-              <span className={s.chip}>MusicXML .musicxml .mxl</span>
-              <span className={s.chip}>MuseScore .mscz</span>
-              <span className={s.chip}>ABC .abc</span>
-              <span className={`${s.chip} ${s.chipSheet}`}>Saved sheet .json</span>
-            </div>
+            <span className={s.choose} aria-hidden="true">Choose a file</span>
           </div>
           <input
             ref={inputRef} type="file" accept={ACCEPT} className={s.input}
             aria-labelledby={titleId} aria-describedby={hintId}
             onChange={onChange}
           />
+          {extra && <div className={s.extra}>{extra}</div>}
         </>
       )}
       {state.kind === 'parsing' && (

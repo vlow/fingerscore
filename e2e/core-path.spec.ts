@@ -7,7 +7,7 @@ test('core path: sample → track → sheet → instruments → alternate → pl
   const title = page.getByRole('textbox', { name: 'Sheet title' });
 
   await page.goto('/');
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await expect(page).toHaveURL(/\/tracks$/);
   await expect(page.getByText('Recommended')).toBeVisible();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
@@ -72,7 +72,7 @@ test('no third-party requests', async ({ page, baseURL }) => {
     if (!u.startsWith(baseURL!) && !u.startsWith('data:') && !u.startsWith('blob:')) foreign.push(u);
   });
   await page.goto('/');
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await expect(page).toHaveURL(/\/tracks$/);
   expect(foreign).toEqual([]);
 });

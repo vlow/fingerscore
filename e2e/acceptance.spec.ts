@@ -289,11 +289,11 @@ test('A08 Play mode: only the score, → and Space turn by 88 % of the screen, a
   await expect(page.locator('#root')).not.toHaveAttribute('inert');
 });
 
-test('A09 Library: one sheet shows 1 bar and 4 empty bars with "All 1"; All opens the library; filter, sort, search, delete and Play work', async ({ page }) => {
+test('A09 Library: one sheet shows 1 bar and 3 empty bars with "All 1"; All opens the library; filter, sort, search, delete and Play work', async ({ page }) => {
   await openState(page, 'start-strip');
   const gallery = page.getByRole('region', { name: 'Your sheets' });
   await expect(gallery.getByRole('listitem')).toHaveCount(1);
-  await expect(gallery.locator('li[aria-hidden="true"]')).toHaveCount(4);
+  await expect(gallery.locator('li[aria-hidden="true"]')).toHaveCount(3);
   await expect(gallery.getByRole('button', { name: 'All 1' })).toBeVisible();
 
   // Two more sheets: the saved one under other titles and instruments.
@@ -336,7 +336,7 @@ test('A09 Library: one sheet shows 1 bar and 4 empty bars with "All 1"; All open
   await gallery.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(gallery.getByRole('listitem')).toHaveCount(2);
 
-  await page.getByRole('link', { name: 'Play Zebra Tune' }).click();
+  await page.getByRole('link', { name: 'Play mode: Zebra Tune' }).click();
   await expect(page.getByRole('region', { name: 'Play mode' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Play mode' }).getByText('Zebra Tune')).toBeVisible();
 });

@@ -1,4 +1,4 @@
-/* "Your sheets": a strip of five bars, or the library view in its place. 16px more room above than the page gap. */
+/* "Your sheets": a strip of four bars, or the library view in its place. 16px more room above than the page gap. */
 .card {
   margin-top: 16px;
   padding: 28px 0 20px;
@@ -93,7 +93,7 @@
   text-transform: uppercase;
 }
 
-/* Five bars on one line; on a narrow screen the line scrolls sideways instead of squeezing the bars. */
+/* Four bars on one line; on a narrow screen the line scrolls sideways instead of squeezing the bars. */
 .bars {
   display: flex;
   margin: 0;
@@ -103,7 +103,7 @@
 }
 
 .bar {
-  flex: 0 0 max(20%, 180px);
+  flex: 0 0 max(25%, 220px);
   min-width: 0;
   border-left: 1.5px solid var(--c-text);
 }

@@ -16,7 +16,7 @@ async function clean(page: Page, path = '/') {
   await page.goto(path);
 }
 
-const SAMPLE = /Try a sample/;
+const SAMPLE = 'or try a sample song';
 const MAKE = /Make the sheet from/;
 const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: new RegExp(`^${text}$`) });
 const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });

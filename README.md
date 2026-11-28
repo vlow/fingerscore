@@ -22,7 +22,9 @@ Version 1 answered one question: does the path from a song file to a playable, p
 - On the sheet, in View mode, a click on a note's fingering chart, the Fingering button in the page bar, or I opens the Fingering panel beside the sheet: the note on its chart and on the instrument, one side at a time, and its alternates. It follows the selected note, so ← → step it through the song; ‹ › do the same and skip rests. Picking an alternate there changes the sheet, with undo, as the ⇅ popover does; the popover's "Show on instrument" opens the panel too. The panel shares its place with the shortcuts panel: opening one closes the other. "Open in Fingerings" opens the page on that note. Esc or ✕ closes it. The Scales page has the same panel, opened from a note's chart, the popover, the Fingering button or I; ← → in the panel walk the scale, and a pick there is the scale's pick. The red and amber range banners on a sheet link to the Fingerings page on the highest note they name.
 - Has four text pages, linked from the footer: Terms (/terms), Imprint (/imprint), Privacy (/privacy) and About (/about). Their personal details come from `src/content/operator.ts`, which holds the owner's details. A notice at the start-page drop zone, in the library view of "Your sheets" (beside Import…) and in the File menu links to Terms.
 - Covers 12 instruments: Xaphoon, saxophones, clarinet, flutes, recorders.
-- Ships a sample song, Auld Lang Syne. Regenerate it with `npm run demo`.
+- Ships a sample song, Auld Lang Syne as a four-track MIDI file ("or try a sample song" under the drop zone). Regenerate it with `npm run demo`.
+- Ships five public-domain tunes as one-voice ABC files in `public/demo`, listed in `src/content/tunes.ts`: Auld Lang Syne, Greensleeves, Amazing Grace, When the Saints Go Marching In and Ode to Joy. The start page shows them under "Start with a tune"; Open makes a sheet for your instrument, Play mode opens it in Play mode.
+- The start page ends with three cards: Scales, Fingerings (opens on your instrument) and Play mode (opens your newest saved sheet in Play mode, or the first tune when none is saved).
 
 ### Formats
 
@@ -31,7 +33,7 @@ Version 1 answered one question: does the path from a song file to a playable, p
 | MIDI | `.mid`, `.midi` | Carries no jump marks. |
 | MusicXML | `.musicxml`, `.xml`, `.mxl` | Reads jump marks. |
 | MuseScore | `.mscz`, `.mscx` | Versions 2, 3 and 4. Reads lyrics, chord symbols, repeats, endings and jump marks. |
-| ABC | `.abc` | First tune, first verse. Reads lyrics, chord symbols, repeats, endings and jump marks. |
+| ABC | `.abc` | First tune, first verse. Reads lyrics, chord symbols, repeats, endings and jump marks. The C: line (composer or origin) becomes the sheet's subtitle. |
 
 Every voice of every part becomes a track:
 
@@ -169,7 +171,7 @@ Not done:
 
 - Save keeps the sheet in your browser's local storage. Press the Save button or Ctrl/⌘+S. The sheet page shows "Not saved yet", "Unsaved changes" or "Saved".
 - Sheets live only in this browser on this device. Clearing site data deletes them.
-- The start page shows your five newest sheets under "Your sheets" as one line of music: each bar holds a title, the first six notes, the instrument and when you saved it. Open opens the sheet, Play opens it in Play mode. The bin asks "Delete?" first, and Undo brings a deleted sheet back for a few seconds.
+- The start page shows your four newest sheets under "Your sheets" as one line of music: each bar holds a title, the first six notes, the instrument and when you saved it. Open opens the sheet, Play mode opens it in Play mode. The bin asks "Delete?" first, and Undo brings a deleted sheet back for a few seconds.
 - "All N" turns the strip into the library view: search titles and instruments, sort by save time, title or instrument, and filter by instrument family. Close returns to the strip.
 - To back up a sheet or move it to another computer, choose File, then Download JSON. Open it there with File, then Open JSON file…, or drop it on the start page. The start page drop zone takes songs (MIDI, MusicXML, MuseScore, ABC) and saved-sheet files (.json).
 - To back up or move every sheet at once, open the library view and choose Export all as JSON. It downloads `fingerscore-library.json`. Import… in the library view, or the start page drop zone, adds every sheet of that file under a new id; importing the same file twice adds the sheets twice.

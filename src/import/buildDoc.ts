@@ -121,7 +121,7 @@ export function buildDoc(song: ParsedSong, o: BuildOptions): Doc {
     chords,
     imported: { lyrics: importedLyrics, chords: importedChords },
     title: song.title || titleFrom(song.file),
-    subtitle: '',
+    subtitle: song.subtitle ?? '',
     chartStyle: 'compact',
     recorderSystem: 'baroque',
     show: { fingerings: true, chords: true, lyrics: true, raiseExtensions: true },

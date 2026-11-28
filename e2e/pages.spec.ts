@@ -66,7 +66,7 @@ test('a 60-character value without spaces does not scroll /imprint sideways at 3
 
 test('an unsaved change survives a visit to the terms from the File menu', async ({ page }) => {
   await clean(page);
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(page.getByTestId('system').first()).toBeVisible();
   await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: 'Edit notes' }).click();

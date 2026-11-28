@@ -420,7 +420,7 @@ test('keyboard only: from the instrument to play mode without a mouse', async ({
   await tabTo(page, tenor);
   await page.keyboard.press('Space');
   await expect(tenor).toHaveAttribute('aria-checked', 'true');
-  await tabTo(page, page.getByRole('button', { name: /Try a sample/ }));
+  await tabTo(page, page.getByRole('button', { name: 'or try a sample song' }));
   await page.keyboard.press('Enter');
   await tabTo(page, page.getByRole('button', { name: /Make the sheet from/ }));
   await page.keyboard.press('Enter');
