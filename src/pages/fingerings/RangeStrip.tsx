@@ -7,15 +7,18 @@ import { capacity, CELL, clampStart, follow, pageStep } from './strip';
 const WHEEL_STEP = 40;
 
 /**
- * The instrument's whole written range in one row (design 4.2). A dot marks notes with more than one fingering; extended
- * notes are shaded. When not all notes fit, the line under the row names the hidden ones as buttons that page the row,
- * and a sideways swipe, trackpad swipe or Shift+wheel moves it by one note. Choosing a note elsewhere moves the row just
- * enough to show it.
+ * The instrument's whole range in one row (design 4.2). A dot marks notes with more than one fingering; extended notes
+ * are shaded. When not all notes fit, buttons in the card's header name the hidden ones and page the row, and a sideways
+ * swipe, trackpad swipe or Shift+wheel moves it by one note. Choosing a note elsewhere moves the row just enough to
+ * show it. The notes are written pitches; `shift` names them as they sound ("It sounds").
  */
 export function RangeStrip(p: {
   notes: number[]; current: number; onPick(pitch: number): void;
   hasAlternates(pitch: number): boolean; extended(pitch: number): boolean;
+  /** Added to a note for its name: 0 names written notes, minus the transposition names sounding ones. */
+  shift?: number;
 }) {
+  const nameOf = (n: number) => noteNameFlat(n + (p.shift ?? 0));
   const row = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [start, setStart] = useState(0);
@@ -45,7 +48,7 @@ export function RangeStrip(p: {
   const visible = p.notes.slice(first, first + shown);
   const before = p.notes.slice(0, first);
   const after = p.notes.slice(first + shown);
-  const span = (list: number[]) => `${noteNameFlat(list[0])} – ${noteNameFlat(list[list.length - 1])}`;
+  const span = (list: number[]) => `${nameOf(list[0])} – ${nameOf(list[list.length - 1])}`;
 
   const onWheel = (e: WheelEvent) => {
     let delta = 0;
@@ -68,17 +71,28 @@ export function RangeStrip(p: {
 
   return (
     <section className={s.strip} aria-labelledby="range-strip-title">
-      <p className={s.stripHead}>
-        <span id="range-strip-title" className={s.cardTitle}>Whole range</span>
-        <span className={s.muted}>click a note · a dot marks notes with more than one fingering</span>
-      </p>
+      <div className={s.stripHead}>
+        <h2 id="range-strip-title" className={s.cardTitle}>Whole range</h2>
+        <span className={s.muted}>a dot marks notes with more than one fingering</span>
+        <span className={s.spacer} />
+        {before.length > 0 && (
+          <button type="button" className={s.pageButton} aria-label={`Show lower notes, ${span(before)}`} onClick={() => move(-pageStep(shown))}>
+            ‹ {span(before)}
+          </button>
+        )}
+        {after.length > 0 && (
+          <button type="button" className={s.pageButton} aria-label={`Show higher notes, ${span(after)}`} onClick={() => move(pageStep(shown))}>
+            {span(after)} ›
+          </button>
+        )}
+      </div>
       {/* Sideways swipes move the row; the notes inside are the controls. */}
       <div ref={row} className={s.stripRow} role="group" aria-label="Notes of the range" onWheel={onWheel}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={() => { touchX.current = null; }}>
         {visible.map(n => {
           const multi = p.hasAlternates(n);
           const ext = p.extended(n);
-          const name = noteNameFlat(n);
+          const name = nameOf(n);
           let label = name;
           if (multi) label += ', more than one fingering';
           if (ext) label += ', extended';
@@ -91,20 +105,6 @@ export function RangeStrip(p: {
           );
         })}
       </div>
-      {(before.length > 0 || after.length > 0) && (
-        <div className={s.stripPages}>
-          {before.length > 0 ? (
-            <button type="button" className={s.pageButton} aria-label={`Show lower notes, ${span(before)}`} onClick={() => move(-pageStep(shown))}>
-              ‹ {span(before)}
-            </button>
-          ) : <span />}
-          {after.length > 0 && (
-            <button type="button" className={s.pageButton} aria-label={`Show higher notes, ${span(after)}`} onClick={() => move(pageStep(shown))}>
-              {span(after)} ›
-            </button>
-          )}
-        </div>
-      )}
     </section>
   );
 }

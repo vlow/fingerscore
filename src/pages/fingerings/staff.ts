@@ -23,6 +23,11 @@ export function withAlter(s: Spelled, alter: Alter): Spelled {
   return { ...s, alter, name: spelledName(s.letter, alter, s.octave) };
 }
 
+/** The same spelling an octave or more away. */
+export function withOctave(s: Spelled, octave: number): Spelled {
+  return { ...s, octave, name: spelledName(s.letter, s.alter, octave) };
+}
+
 /** The natural note on a line or space. */
 export function naturalAt(pos: number): number {
   const steps = pos + E4_STEPS;

@@ -1,4 +1,5 @@
 import { ORDER, inst, type Instrument } from '../../domain/instruments';
+import { handAndFinger } from '../../ui/fingering/KeysByFinger';
 import { chartIds } from './ChartTargets';
 import { fitViews, keyShows } from './InstrumentDrawing';
 import type { InstrumentModel, ModelKey } from './model';
@@ -72,6 +73,10 @@ describe.each(CASES)('key map model: %s', (_name, kind, model) => {
     const ids = model.keys.map(k => k.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect([...ids].sort()).toEqual([...chartIds(kind)].sort());
+  });
+
+  it('names a hand and finger for every key, so each has a row in the keys by finger', () => {
+    expect(model.keys.filter(k => handAndFinger(k.finger) === null).map(k => `${k.id}: ${k.finger}`)).toEqual([]);
   });
 
   it('shows every key in at least one view', () => {
