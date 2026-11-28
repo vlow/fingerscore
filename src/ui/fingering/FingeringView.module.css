@@ -65,9 +65,29 @@
   margin: 0;
 }
 
-.chart {
+.chartColumn {
+  display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.chart {
   width: 180px;
+}
+
+/* The page's staff shares the chart's column: the chart gets smaller, the column as wide as the staff needs. */
+.withUnder .chartColumn {
+  width: 200px;
+}
+
+.withUnder .chart {
+  width: 130px;
+}
+
+.withUnder .drawing svg {
+  max-height: min(560px, max(360px, calc(100vh - 200px)));
 }
 
 .chart svg {
@@ -179,6 +199,11 @@
   .figures {
     flex-direction: column;
     align-items: center;
+  }
+
+  .withUnder .chartColumn {
+    width: 100%;
+    max-width: 320px;
   }
 
   .chart {

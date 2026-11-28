@@ -1,4 +1,10 @@
-/* The Fingerings page (design 4.2): a page bar, the note picker on the left, the fingering on the right. */
+/* The Fingerings page (design 4.2): a page bar, the range strip, the fingering with the note picker beside it. */
+
+/* Wider than the app's other pages: the picker column sits beside the canvas instead of above it. */
+:global(.app-main):has(> .page) {
+  max-width: 1320px;
+}
+
 .page {
   display: flex;
   flex-direction: column;
@@ -42,13 +48,28 @@
   font-size: 15px;
 }
 
-/* The note picker: staff, names and alternates side by side, wrapping on narrow screens. */
-.picker {
+/* The view, and the note picker in a narrow column on its right that stays in view while the page scrolls. */
+.stage {
   display: grid;
-  grid-template-columns: minmax(200px, 260px) minmax(260px, 340px) minmax(220px, 1fr);
+  grid-template-columns: minmax(0, 1fr) 296px;
+  grid-template-areas: 'view picker';
   align-items: start;
-  gap: 16px 24px;
-  padding: 16px;
+  gap: 24px;
+}
+
+.stage > section:last-child {
+  grid-area: view;
+}
+
+.picker {
+  position: sticky;
+  top: 16px;
+  grid-area: picker;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
   background: var(--c-surface);
@@ -81,25 +102,32 @@
 .names {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .letters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 3px;
 }
 
+.modRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 36 px wide, the app's smallest target; a radius of 8 px keeps the corners inside it. */
 .pickButton {
-  min-width: 44px;
+  min-width: 36px;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 1px solid var(--c-border-strong);
-  border-radius: var(--radius);
+  border-radius: 8px;
   background: var(--c-surface);
   color: var(--c-text);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -122,12 +150,13 @@
 .octave {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 3px;
 }
 
 .octaveLabel {
-  min-width: 6em;
+  min-width: 3.6em;
   text-align: center;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -177,10 +206,10 @@
 .alt {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   background: var(--c-surface);
@@ -197,7 +226,7 @@
 
 .mini {
   flex: none;
-  width: 26px;
+  width: 20px;
   height: auto;
 }
 
@@ -233,10 +262,10 @@
   margin: 0;
 }
 
+/* No gap between the notes: the strip counts what fits in whole cells of CELL px (strip.ts). */
 .stripRow {
   display: flex;
   min-width: 0;
-  gap: 2px;
   overflow: hidden;
   touch-action: pan-y;
 }
@@ -323,34 +352,20 @@
   margin-top: 6px;
 }
 
-.pickStaff,
-.pickName,
-.pickAlts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-/* The alternates: two columns of cards while there is room. */
-.pickAlts .alts {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-}
-
-@media (max-width: 1023px) {
-  .picker {
-    grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
-  }
-
-  .pickAlts {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 599px) {
-  .picker {
+/* Below the width that holds both columns, the picker goes above the view, its fingerings side by side. */
+@media (max-width: 1099px) {
+  .stage {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'picker' 'view';
+  }
+
+  .picker {
+    position: static;
+  }
+
+  .picker .alts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
 }
 

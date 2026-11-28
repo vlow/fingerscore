@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { FingeringOption } from '../../domain/fingerings';
 import { displayName, inst, isTransposing, noteNameFlat, rangeState, type RangeState } from '../../domain/instruments';
 import type { InstId } from '../../domain/types';
@@ -26,6 +26,8 @@ export interface FingeringViewProps {
   soprano: SopranoShape;
   /** The panel shows one view of the instrument at a time; the page all of them. */
   onlyView?: string;
+  /** Shown under a smaller chart, in its column: the page's staff. */
+  underChart?: ReactNode;
 }
 
 /** Each key the option presses, with how far: 1 closed, 0.5 half (a half-hole, or a recorder's larger double hole). */
@@ -92,7 +94,7 @@ export function FingeringView(p: FingeringViewProps) {
   const press = model.keys.filter(k => pressed.has(k.id));
 
   return (
-    <section className={`${s.view} ${p.onlyView ? s.narrow : ''}`} aria-label={`Fingering for ${name}`}>
+    <section className={`${s.view} ${p.onlyView ? s.narrow : ''} ${p.underChart ? s.withUnder : ''}`} aria-label={`Fingering for ${name}`}>
       <header className={s.head}>
         <p className={s.note}>{name}</p>
         <div className={s.about}>
@@ -105,23 +107,26 @@ export function FingeringView(p: FingeringViewProps) {
       <output className={s.info} aria-live="polite" title={info}>{info}</output>
 
       <div className={s.figures}>
-        <figure className={s.chart}>
-          <svg viewBox="-90 -12 180 380" role="group" aria-label="Fingering chart">
-            {p.option ? (
-              <>
-                <FingeringChart kind={i.kind} option={p.option} style="full" x={0} y={0} scale={SCALE} />
+        <div className={s.chartColumn}>
+          <figure className={s.chart}>
+            <svg viewBox="-90 -12 180 380" role="group" aria-label="Fingering chart">
+              {p.option ? (
+                <>
+                  <FingeringChart kind={i.kind} option={p.option} style="full" x={0} y={0} scale={SCALE} />
+                  <g transform={`scale(${SCALE})`}>
+                    <ChartTargets kind={i.kind} names={names} shown={shown} events={events} />
+                  </g>
+                </>
+              ) : (
                 <g transform={`scale(${SCALE})`}>
-                  <ChartTargets kind={i.kind} names={names} shown={shown} events={events} />
+                  <MissingChart type={missingType(rangeState(i, p.written))} x={0} y={0} />
                 </g>
-              </>
-            ) : (
-              <g transform={`scale(${SCALE})`}>
-                <MissingChart type={missingType(rangeState(i, p.written))} x={0} y={0} />
-              </g>
-            )}
-          </svg>
-          <figcaption className={s.caption}>Chart</figcaption>
-        </figure>
+              )}
+            </svg>
+            <figcaption className={s.caption}>Chart</figcaption>
+          </figure>
+          {p.underChart}
+        </div>
         <figure className={s.drawing}>
           <InstrumentDrawing model={model} pressed={pressed} shown={shown} events={events} only={p.onlyView} />
         </figure>
