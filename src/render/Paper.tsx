@@ -1,11 +1,12 @@
-import { Fragment, useMemo, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, type ReactNode } from 'react';
 import type { Derived } from '../domain/derive';
 import type { Doc } from '../domain/types';
 import { usePaper } from '../shell/theme';
+import { ChartDefs } from './FingeringChart';
 import type { SheetLayout } from './layout';
 import type { BandForce } from './sheetLayout';
 import styles from './Paper.module.css';
-import { SystemView, tieSegments, type UnderChart } from './SystemView';
+import { chartedOptions, SystemView, tieSegments, type UnderChart } from './SystemView';
 
 export interface PaperProps {
   doc: Doc; derived: Derived; layout: SheetLayout;
@@ -39,6 +40,9 @@ export function Paper(p: PaperProps): JSX.Element {
     () => (forcedLyrics || forcedChords ? { ...doc.show, lyrics: doc.show.lyrics || forcedLyrics, chords: doc.show.chords || forcedChords } : doc.show),
     [doc.show, forcedLyrics, forcedChords],
   );
+  // Every system's charts are drawn once here and placed with <use>; ids must be unique on the page, and may not hold colons.
+  const chartPrefix = `fc${useId().replace(/:/g, '')}`;
+  const charts = useMemo(() => chartedOptions(derived, layout.systems, show), [derived, layout, show]);
   return (
     <article className={`paper ${styles.paper}`} data-testid="paper" data-paper={paper}
       data-forced-lyrics={forcedLyrics ? '' : undefined} data-forced-chords={forcedChords ? '' : undefined}>
@@ -61,13 +65,16 @@ export function Paper(p: PaperProps): JSX.Element {
         <span>♩ = {doc.tempo}</span>
         <span>{derived.inst.name} · {derived.headerKeys}</span>
       </div>
+      <svg className={styles.chartDefs} data-chart-defs="" width={0} height={0} aria-hidden="true">
+        <ChartDefs prefix={chartPrefix} kind={derived.inst.kind} style={doc.chartStyle} options={charts} />
+      </svg>
       {layout.systems.map(s => {
         const under = p.readOnly ? null : p.renderUnderSystem?.(s.index);
         return (
           <Fragment key={s.index}>
             <SystemView doc={doc} show={show} derived={derived} system={s} beams={layout.beams} tuplets={layout.tuplets} ties={ties[s.index]}
               playingId={p.playingId} selectedId={p.readOnly ? null : p.selectedId ?? null} onSelect={p.onSelect} readOnly={p.readOnly} lastSystem={s.index === last}
-              renderUnderChart={p.readOnly ? undefined : p.renderUnderChart} onChartClick={p.readOnly ? undefined : p.onChartClick} />
+              renderUnderChart={p.readOnly ? undefined : p.renderUnderChart} onChartClick={p.readOnly ? undefined : p.onChartClick} chartPrefix={chartPrefix} />
             {under != null && under !== false && <div className={styles.underSystem} data-under-system="" data-print-hide="">{under}</div>}
           </Fragment>
         );
