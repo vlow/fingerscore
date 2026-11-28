@@ -1,6 +1,7 @@
 import { useId, useMemo, type ReactNode } from 'react';
 import { usePalette } from '../palette';
 import styles from './InstrumentDrawing.module.css';
+import { fingerTag } from './fingers';
 import { KeyTarget, type KeyEvents } from './KeyTarget';
 import type { InstrumentModel, KeyFrame, Layer, ModelKey } from './model';
 import {
@@ -24,9 +25,6 @@ function cameraOf(model: InstrumentModel, viewId: string, tilt = 0): Projection 
 const CANVAS_H = 560;
 /** The instrument's opacity while keys are pressed; the pressed keys stay at full contrast. */
 const QUIET = 0.5;
-/** A pressed key's halo: at least this many canvas units across, and this far beyond the key. */
-const HALO_MIN = 22;
-const HALO_GROW = 5;
 const CANVAS_W = { one: 340, two: 640 } as const;
 const TILT_STEP = 5;
 /** A larger tilt is taken only when it draws the instrument at least this much larger: upright stays the default. */
@@ -101,7 +99,7 @@ function Solid(p: { cam: Projection; tubes: Tube[]; fill?: string; ink?: string 
   );
 }
 
-/** A key: white touch piece with an ink outline, filled when pressed, half filled when half pressed. */
+/** A key: white touch piece with an ink outline, filled with the press mark when pressed, half filled when half pressed. */
 function KeyFace(p: { cam: Projection; k: ModelKey; value: number; clip: string }) {
   const pal = usePalette();
   const { cam, k, value } = p;
@@ -112,19 +110,19 @@ function KeyFace(p: { cam: Projection; k: ModelKey; value: number; clip: string 
     const [big, small] = disksOf(k);
     return (
       <>
-        <path d={diskPath(cam, big.c, n, big.r)} fill={value >= 0.5 ? pal.ink : pal.paper} {...stroke} />
-        <path d={diskPath(cam, small.c, n, small.r)} fill={value === 1 ? pal.ink : pal.paper} {...stroke} />
+        <path d={diskPath(cam, big.c, n, big.r)} fill={value >= 0.5 ? pal.pressMark : pal.paper} {...stroke} />
+        <path d={diskPath(cam, small.c, n, small.r)} fill={value === 1 ? pal.pressMark : pal.paper} {...stroke} />
       </>
     );
   }
   const d = isRound(k) ? diskPath(cam, c, n, k.w / 2) : keyOutline(cam, k, 0);
-  if (value !== 0.5) return <path d={d} fill={value === 1 ? pal.ink : pal.paper} {...stroke} />;
+  if (value !== 0.5) return <path d={d} fill={value === 1 ? pal.pressMark : pal.paper} {...stroke} />;
   // Half-hole: the half towards the bottom of the tube closed.
   return (
     <>
       <clipPath id={p.clip}><path d={platePath(cam, add(c, mul(across, -k.w / 4)), n, across, k.w / 2, k.w * 1.2)} /></clipPath>
       <path d={d} fill={pal.paper} {...stroke} />
-      <path d={d} fill={pal.ink} clipPath={`url(#${p.clip})`} />
+      <path d={d} fill={pal.pressMark} clipPath={`url(#${p.clip})`} />
     </>
   );
 }
@@ -137,8 +135,57 @@ interface ViewProps {
   pressed: ReadonlyMap<string, number>;
   shown: string | null;
   events: KeyEvents;
-  /** Canvas units per drawing unit, from the layout's fit: the halo's least size is in canvas units. */
+  /** Canvas units per drawing unit, from the layout's fit: the finger tags keep one size on the canvas. */
   scale?: number;
+  /** The view's cell, in drawing units: the finger tags stay inside it. */
+  cell?: Cell;
+}
+
+interface Cell { x0: number; x1: number; y0: number; y1: number }
+
+/** A finger tag's measures, in canvas units: height, least distance between two, text size, width per letter. */
+const TAG = { h: 15, gap: 19, font: 10, char: 6.2, pad: 12, margin: 6 };
+
+/** A pressed key's finger tag: the key's place, and the tag's left edge, middle and width. */
+interface Tag { id: string; text: string; kx: number; ky: number; x: number; y: number; w: number; side: 'left' | 'right' }
+
+/**
+ * Where the finger tags go (pressed keys study, variant C): one per pressed key, beside the instrument on the side with
+ * more room, in the keys' order from top to bottom and at least TAG.gap apart. Each tag sits just clear of the
+ * instrument's outline at its own height; where the cell is too narrow for that, it stops at the cell's edge.
+ */
+export function placeTags(items: { id: string; text: string; x: number; y: number }[],
+  outline: { x: number; y: number; r: number }[], cell: Cell, unit: number): Tag[] {
+  const sorted = [...items].sort((a, b) => a.y - b.y);
+  const ys = sorted.map(it => it.y);
+  for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + TAG.gap * unit);
+  // A stack that runs out of the cell's foot moves up, keeping its spacing.
+  let limit = cell.y1 - (TAG.h / 2) * unit;
+  for (let i = ys.length - 1; i >= 0; i--) {
+    ys[i] = Math.min(ys[i], limit);
+    limit = ys[i] - TAG.gap * unit;
+  }
+  const plan = (side: 'left' | 'right') => {
+    let overflow = 0;
+    const tags = sorted.map((it, i): Tag => {
+      const y = ys[i];
+      const w = (it.text.length * TAG.char + TAG.pad) * unit;
+      const near = outline.filter(o => Math.abs(o.y - y) <= o.r + (TAG.h / 2) * unit);
+      let x: number;
+      if (side === 'left') {
+        x = Math.min(it.x, ...near.map(o => o.x - o.r)) - TAG.margin * unit - w;
+        if (x < cell.x0) { overflow += cell.x0 - x; x = cell.x0; }
+      } else {
+        x = Math.max(it.x, ...near.map(o => o.x + o.r)) + TAG.margin * unit;
+        if (x + w > cell.x1) { overflow += x + w - cell.x1; x = cell.x1 - w; }
+      }
+      return { id: it.id, text: it.text, kx: it.x, ky: it.y, x, y, w, side };
+    });
+    return { tags, overflow };
+  };
+  const left = plan('left');
+  const right = plan('right');
+  return right.overflow < left.overflow ? right.tags : left.tags;
 }
 
 /** One thing on the instrument's surface, drawn in depth order with the others of its layer. */
@@ -228,23 +275,37 @@ function ModelView(p: ViewProps) {
   // instrument covers those (models.test.ts), so drawing them on top changes no depth.
   const pressed = p.model.keys.filter(k => (p.pressed.get(k.id) ?? 0) > 0);
   if (pressed.length === 0) return instrument;
-  const scale = p.scale ?? 1;
   const top = p.model.keys
     .filter(k => faces(k.frame.n) && (pressed.includes(k) || p.shown === k.id))
     .sort((a, b) => cam.point(a.frame.c).depth - cam.point(b.frame.c).depth);
+  const unit = 1 / (p.scale ?? 1);
+  const outline = [
+    ...p.model.outline.flatMap(t => t.samples.map(x => ({ ...cam.point(x.c), r: x.r * cam.scaleAt(x.c) }))),
+    ...p.model.keys.filter(k => faces(k.frame.n)).map(k => ({ ...cam.point(k.frame.c), r: (Math.max(k.w, k.h) / 2) * cam.scaleAt(k.frame.c) })),
+  ];
+  const items = top.filter(k => pressed.includes(k)).flatMap(k => {
+    const text = fingerTag(k.finger);
+    return text === null ? [] : [{ id: k.id, text, ...cam.point(k.frame.c) }];
+  });
+  const tags = p.cell ? placeTags(items, outline, p.cell, unit) : [];
   return (
     <>
       <g opacity={QUIET} data-quiet="">{instrument}</g>
-      {top.filter(k => pressed.includes(k)).map(k => {
-        const o = cam.point(k.frame.c);
-        // At least HALO_MIN canvas units across, and HALO_GROW beyond the key, whatever the key's size.
-        const r = Math.max((Math.max(k.w, k.h) / 2) * cam.scaleAt(k.frame.c) + HALO_GROW / scale, HALO_MIN / 2 / scale);
-        return (
-          <circle key={`halo-${k.id}`} className={styles.halo} cx={o.x} cy={o.y} r={r} fill={pal.pressMark}
-            stroke={pal.pressMarkEdge} strokeWidth={1.2} data-halo={k.id} />
-        );
-      })}
+      <g className={styles.tags} aria-hidden="true">
+        {tags.map(t => (
+          <line key={t.id} x1={t.kx} y1={t.ky} x2={t.side === 'left' ? t.x + t.w : t.x} y2={t.y} stroke={pal.ink} strokeWidth={1} />
+        ))}
+      </g>
       {top.map(k => keyNode(k, '-top'))}
+      <g className={styles.tags} aria-hidden="true">
+        {tags.map(t => (
+          <g key={t.id} data-tag={t.id}>
+            <rect x={t.x} y={t.y - (TAG.h / 2) * unit} width={t.w} height={TAG.h * unit} rx={(TAG.h / 2) * unit} fill={pal.ink} />
+            <text x={t.x + t.w / 2} y={t.y + TAG.font * 0.36 * unit} textAnchor="middle" fontSize={TAG.font * unit} fontWeight={700}
+              fill={pal.paper} fontFamily="'Atkinson Hyperlegible', system-ui, sans-serif">{t.text}</text>
+          </g>
+        ))}
+      </g>
     </>
   );
 }
@@ -274,7 +335,10 @@ export function InstrumentDrawing(p: Omit<ViewProps, 'viewId' | 'tilt'> & { only
         return (
           <g key={v.id} data-view={v.id}>
             <g transform={transform}>
-              <ModelView {...p} viewId={v.id} tilt={fit.tilt} scale={fit.scale} />
+              <ModelView {...p} viewId={v.id} tilt={fit.tilt} scale={fit.scale} cell={{
+                x0: box.x + box.w / 2 - cellW / 2 / fit.scale, x1: box.x + box.w / 2 + cellW / 2 / fit.scale,
+                y0: box.y + box.h / 2 - cellH / 2 / fit.scale, y1: box.y + box.h / 2 + cellH / 2 / fit.scale,
+              }} />
             </g>
             <text x={left + cellW / 2} y={CANVAS_H - 8} textAnchor="middle" fontSize={14} fontWeight={700}
               fill={pal.text} fontFamily="'Atkinson Hyperlegible', system-ui, sans-serif">{v.label}</text>

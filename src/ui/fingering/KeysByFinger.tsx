@@ -1,17 +1,8 @@
+import { FINGERS, handAndFinger } from '../../render/keymap/fingers';
 import type { ModelKey, Shape } from '../../render/keymap/model';
 import s from './FingeringView.module.css';
 
 const HANDS = [{ id: 'left', title: 'Left hand' }, { id: 'right', title: 'Right hand' }] as const;
-const FINGERS = ['thumb', 'palm', 'index', 'middle', 'ring', 'pinky'] as const;
-type Finger = (typeof FINGERS)[number];
-
-/** A key's hand and finger, from its label: "right index, side" → right, index. "little" is the pinky. */
-export function handAndFinger(label: string): { hand: 'left' | 'right'; finger: Finger } | null {
-  const [hand, word] = label.split(',')[0].trim().split(/\s+/);
-  const finger = word === 'little' ? 'pinky' : word;
-  if ((hand !== 'left' && hand !== 'right') || !FINGERS.includes(finger as Finger)) return null;
-  return { hand, finger: finger as Finger };
-}
 
 /** The pill's icon follows the key's shape on the chart: round cups and holes, tall levers, a flat table. */
 function iconClass(shape: Shape): string {

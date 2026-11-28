@@ -1,7 +1,7 @@
 import { ORDER, inst, type Instrument } from '../../domain/instruments';
-import { handAndFinger } from '../../ui/fingering/KeysByFinger';
 import { chartIds } from './ChartTargets';
-import { fitViews, keyShows } from './InstrumentDrawing';
+import { handAndFinger } from './fingers';
+import { fitViews, keyShows, placeTags } from './InstrumentDrawing';
 import type { InstrumentModel, ModelKey } from './model';
 import { MODELS, modelFor } from './models';
 import { add, camera, cross, mul, norm, v3, type Projection, type Vec3 } from './project';
@@ -115,5 +115,28 @@ describe('canvas fit', () => {
   it('lays the flute diagonally and keeps the alto saxophone upright', () => {
     expect(fitViews(MODELS.fl, ['top', 'bottom'], cellW, cellH).tilt).toBeGreaterThan(0);
     expect(fitViews(MODELS.sax, ['right', 'left'], cellW, cellH).tilt).toBe(0);
+  });
+});
+
+describe('finger tags', () => {
+  const cell = { x0: 0, x1: 300, y0: 0, y1: 500 };
+  // A body running down the middle, 20 units either side of x = 150.
+  const body = Array.from({ length: 51 }, (_, i) => ({ x: 150, y: i * 10, r: 20 }));
+  const key = (id: string, y: number, text = 'L1') => ({ id, text, x: 160, y });
+
+  it('puts the tags clear of the instrument, top to bottom, at least 19 units apart', () => {
+    const tags = placeTags([key('b', 104, 'L2'), key('a', 100)], body, cell, 1);
+    expect(tags.map(t => t.id)).toEqual(['a', 'b']);
+    expect(tags[1].y - tags[0].y).toBeGreaterThanOrEqual(19);
+    for (const t of tags) expect(t.x + t.w <= 130 || t.x >= 170).toBe(true);
+  });
+
+  it('takes the side with room, and keeps a stack inside the cell', () => {
+    // A bell on the left fills the cell there from y 200 down: the tags go right.
+    const bell = Array.from({ length: 31 }, (_, i) => ({ x: 40, y: 200 + i * 10, r: 40 }));
+    const tags = placeTags([key('a', 300), key('b', 310)], [...body, ...bell], cell, 1);
+    expect(tags.every(t => t.side === 'right' && t.x + t.w <= 300)).toBe(true);
+    const low = placeTags([key('a', 495), key('b', 496), key('c', 497)], body, cell, 1);
+    expect(Math.max(...low.map(t => t.y))).toBeLessThanOrEqual(500 - 7.5);
   });
 });
