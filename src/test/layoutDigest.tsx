@@ -20,15 +20,19 @@ export function layoutNumbers(doc: Doc) {
   };
 }
 
-/** The drawn sheet's systems, as a digest of their markup (the digest changes if any attribute of any element does). */
+/**
+ * The drawn sheet's systems and the charts they place, as a digest of their markup (the digest changes if any attribute
+ * of any element does). The charts' id prefix comes from React's `useId`, which counts every render before this one, so
+ * it is left out.
+ */
 export function layoutMarkup(doc: Doc) {
   const d = derive(doc, DEFAULT_PREFS);
   const { container } = render(<Paper doc={doc} derived={d} layout={layoutSheet(doc, d)} playingId={null} selectedId={null} />);
   const systems = Array.from(container.querySelectorAll('[data-testid="system"]'));
-  const holders = systems.map(s => s.parentElement!);
+  const holders = [container.querySelector('[data-chart-defs]')!, ...systems.map(s => s.parentElement!)];
   return {
     systems: systems.length,
     boxes: systems.map(s => [s.getAttribute('width'), s.getAttribute('height'), s.getAttribute('viewBox')]),
-    digest: createHash('sha256').update(holders.map(h => h.outerHTML).join('\n')).digest('hex'),
+    digest: createHash('sha256').update(holders.map(h => h.outerHTML.replace(/\bfc[^-"]*-/g, 'fc-')).join('\n')).digest('hex'),
   };
 }

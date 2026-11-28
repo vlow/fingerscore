@@ -1,13 +1,15 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import type { Derived, DerivedEvent } from '../domain/derive';
 import { barCap } from '../domain/time';
 import { notatedLength } from '../domain/triplets';
+import type { FingeringOption } from '../domain/fingerings';
 import type { Doc } from '../domain/types';
+import { ChartDefs } from './FingeringChart';
 import { Glyph, TimeSigDigits } from './Glyph';
 import { JumpMarks } from './JumpMarks';
 import { BAR_NUMBER, FULL_HEIGHT, HEADER, SHEET, type BarLayout, type BeamGroup, type BarsLayout, type SystemBars, type SystemLayout, type TupletMark } from './layout';
 import { placeLyrics, type LyricItem } from './lyrics';
-import { CHORD_FONT_PX, COLUMN_BOTTOM, FONT, NoteView, SelectedMarker, STEM, stemUp, yOfPos, type TextSpot } from './NoteView';
+import { chosenOption, CHORD_FONT_PX, COLUMN_BOTTOM, FONT, NoteView, SelectedMarker, STEM, stemUp, yOfPos, type TextSpot } from './NoteView';
 import styles from './Paper.module.css';
 import { pillCentres } from './pillSpread';
 import { systemPlacement } from './placed';
@@ -168,11 +170,27 @@ export interface SystemViewProps {
   onChartClick?(id: string): void;
   /** Play mode: no hit areas. */
   readOnly?: boolean;
+  /**
+   * Prefix of the charts a `ChartDefs` elsewhere on the page drew for every system (Paper does); absent, the system draws
+   * its own, as the PDF needs, which converts each system's SVG alone.
+   */
+  chartPrefix?: string;
+}
+
+/** Whether an event shows a fingering chart. */
+const charted = (show: Doc['show'], ev: DerivedEvent) => show.fingerings && !ev.rest && !ev.tiedFrom && ev.options.length > 0;
+
+/** The fingerings the charts of these systems show, one per charted note. */
+export function chartedOptions(derived: Derived, systems: SystemBars[], show: Doc['show']): FingeringOption[] {
+  return systems.flatMap(s => s.bars.flatMap(b => b.events.map(e => derived.byId[e.id]).filter(ev => charted(show, ev)).map(chosenOption)));
 }
 
 /** One system: staff, header, bars, notes, beams, ties, and the slot under each chart. */
 export function SystemView(p: SystemViewProps): JSX.Element {
   const pal = usePalette();
+  // Chart ids must be unique on the page, which may show several sheets; React's ids hold colons, which ids may not.
+  const ownPrefix = `fc${useId().replace(/:/g, '')}`;
+  const chartPrefix = p.chartPrefix ?? ownPrefix;
   const { doc, derived, system } = p;
   const show = p.show ?? doc.show;
   const end = systemEnd(system);
@@ -184,7 +202,6 @@ export function SystemView(p: SystemViewProps): JSX.Element {
     const evs = doc.score[bar.bar].ev;
     return evs.length === 1 && evs[0].r && evs[0].d === full && doc.score[bar.bar].cap === full;
   };
-  const charted = (ev: DerivedEvent) => show.fingerings && !ev.rest && !ev.tiedFrom && ev.options.length > 0;
   const under = p.renderUnderChart;
   const band = (items: LyricItem[], fontPx?: number) =>
     new Map<string, TextSpot>(placeLyrics(items, 0, end, fontPx).map(({ id, ...spot }) => [id, spot]));
@@ -213,7 +230,7 @@ export function SystemView(p: SystemViewProps): JSX.Element {
       {barline(pal.ink)(0, 1)}
       {system.bars.map(bar => <g key={bar.bar} data-bar={bar.bar}><Barlines bar={bar} doc={doc} voltaY={frame.voltaY} /></g>)}
       {system.bars.map(bar => bar.events.map(e => (
-        <NoteView key={e.id} ev={derived.byId[e.id]} x={e.x} y={e.y} lyricAt={lyrics.get(e.id)} chordAt={chords.get(e.id)} frame={frame} inst={derived.inst} chartStyle={doc.chartStyle}
+        <NoteView key={e.id} ev={derived.byId[e.id]} x={e.x} y={e.y} lyricAt={lyrics.get(e.id)} chordAt={chords.get(e.id)} frame={frame} inst={derived.inst} chartStyle={doc.chartStyle} chartPrefix={chartPrefix}
           show={show} playing={p.playingId === e.id} selected={p.selectedId === e.id}
           beamed={beamOf.has(e.id)} fullBarRest={fullBarRest(bar)} />
       )))}
@@ -231,7 +248,7 @@ export function SystemView(p: SystemViewProps): JSX.Element {
           fill="transparent" onClick={() => p.onSelect?.(p.selectedId === c.id ? null : c.id)} />
       ))}
       {/* Over the chart of each note that has one: a click there opens the note's fingering instead of toggling it. */}
-      {!p.readOnly && p.onChartClick && columns.filter(c => { const n = byId.get(c.id); return n !== undefined && charted(n.ev); }).map(c => (
+      {!p.readOnly && p.onChartClick && columns.filter(c => { const n = byId.get(c.id); return n !== undefined && charted(show, n.ev); }).map(c => (
         <rect key={`chart-${c.id}`} data-chart-hit={c.id} className={styles.hit} x={c.x} y={SHEET.chartY} width={c.width}
           height={COLUMN_BOTTOM - SHEET.chartY} fill="transparent" onClick={() => p.onChartClick?.(c.id)} />
       ))}
@@ -244,9 +261,10 @@ export function SystemView(p: SystemViewProps): JSX.Element {
         viewBox={`0 0 ${SHEET.systemWidth} ${height}`} aria-hidden="true">
         {stack.bands.marks > 0 && <JumpMarks system={system} score={doc.score} />}
         {stack.shift !== 0 ? <g transform={`translate(0 ${stack.shift})`}>{drawing}</g> : drawing}
+        {p.chartPrefix === undefined && <ChartDefs prefix={chartPrefix} kind={derived.inst.kind} style={doc.chartStyle} options={chartedOptions(derived, [system], show)} />}
       </svg>
       {under && (() => {
-        const charts = placed.filter(n => charted(n.ev));
+        const charts = placed.filter(n => charted(show, n.ev));
         const pillXs = pillCentres(charts.map(n => ({ id: n.ev.id, x: n.x, options: n.ev.options })), SHEET.systemWidth);
         return charts.map(n => (
           <Fragment key={n.ev.id}>{under(n.ev, n.x, stack.pillY, system.index, p.lastSystem, pillXs.get(n.ev.id) ?? n.x)}</Fragment>
