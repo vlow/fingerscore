@@ -38,7 +38,7 @@ it('opens on the note of the address, with the keys to press and every sourced f
   expect(note()).toBe('B♭4');
   expect(within(view()).getByText('written · sounds D♭4')).toBeInTheDocument();
   expect(press()).toEqual(['B keyleft index · pressed', 'A keyleft middle · pressed', 'Side B♭right index, side · pressed']);
-  const alternates = within(screen.getByRole('region', { name: 'Choose a note' })).getAllByRole('button', { name: /^(Standard|Alternate)/ });
+  const alternates = within(view()).getAllByRole('button', { name: /^(Standard|Alt\. \d)/ });
   expect(alternates.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
 });
 
@@ -51,7 +51,7 @@ it('opens on the preferred instrument and its written C5 without an address', ()
 
 it('shows a picked alternate, names it and keeps it in the address', async () => {
   renderAt('?inst=asax&note=Bb4');
-  await user.click(within(screen.getByRole('region', { name: 'Choose a note' })).getByRole('button', { name: /^Alternate 1/ }));
+  await user.click(within(view()).getByRole('button', { name: /^Alt\. 1/ }));
   expect(within(view()).getByText('Alternate 1')).toBeInTheDocument();
   expect(address()).toBe('?inst=asax&note=Bb4&alt=2');
   expect(press()).toContain('Bis B♭left index · pressed');
@@ -95,34 +95,11 @@ it('changes the note with the keys, not while typing', async () => {
   expect(note()).toBe('E4');
   fireEvent.keyDown(window, { key: 'ArrowDown', ctrlKey: true });
   expect(note()).toBe('E4'); // E3 is below the alto's range
-  await user.click(screen.getByRole('textbox', { name: 'Type a note' }));
-  await user.keyboard('g');
+  const field = document.createElement('input');
+  document.body.append(field);
+  fireEvent.keyDown(field, { key: 'g' });
   expect(note()).toBe('E4');
-});
-
-it('reads a typed note name, and says when it cannot', async () => {
-  renderAt('?inst=asax&note=Bb4');
-  const field = screen.getByRole('textbox', { name: 'Type a note' });
-  await user.type(field, 'Fis5{Enter}');
-  expect(note()).toBe('G♭5');
-  await user.type(field, 'C2{Enter}');
-  expect(screen.getByRole('alert')).toHaveTextContent('That note is outside the range of the Alto sax in E♭.');
-  await user.clear(field);
-  await user.type(field, 'Q{Enter}');
-  expect(screen.getByRole('alert')).toHaveTextContent('Type a note name such as C, F♯5, Bb or Fis.');
-});
-
-it('picks a note by letter, accidental and octave; a note out of range is not offered', async () => {
-  renderAt('?inst=asax&note=Bb4');
-  await user.click(screen.getByRole('button', { name: 'E' }));
-  expect(note()).toBe('E4');
-  await user.click(screen.getByRole('button', { name: 'Flat' }));
-  expect(note()).toBe('E♭4');
-  await user.click(screen.getByRole('button', { name: 'Octave up' }));
-  expect(note()).toBe('E♭5');
-  renderAt('?inst=asax&note=B3');
-  const downs = screen.getAllByRole('button', { name: 'Octave down' });
-  expect(downs[downs.length - 1]).toBeDisabled();
+  field.remove();
 });
 
 it('offers the soprano saxophone straight or curved and remembers the choice', async () => {
@@ -174,9 +151,13 @@ describe('range strip', () => {
       await user.click(screen.getByRole('button', { name: 'Show higher notes, A♭4 – C7' }));
       expect(shownNotes()[0]).toBe('G♭4'); // eight notes on: a screenful of ten minus two
       expect(screen.getByRole('button', { name: 'Show lower notes, B♭3 – F4' })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'Octave up' }));
+      fireEvent.keyDown(window, { key: 'ArrowUp', ctrlKey: true });
       expect(note()).toBe('B♭4');
-      await user.type(screen.getByRole('textbox', { name: 'Type a note' }), 'C7{Enter}');
+      fireEvent.keyDown(window, { key: 'ArrowUp', ctrlKey: true });
+      fireEvent.keyDown(window, { key: 'ArrowUp', ctrlKey: true });
+      fireEvent.keyDown(window, { key: 'ArrowUp' });
+      fireEvent.keyDown(window, { key: 'ArrowUp' });
+      expect(note()).toBe('C7');
       expect(shownNotes()[shownNotes().length - 1]).toBe('C7');
       fireEvent.wheel(strip(), { deltaX: -80 });
       expect(shownNotes()[shownNotes().length - 1]).toBe('B♭6');
@@ -188,4 +169,28 @@ it('draws the staff with the chosen note and a picker caption', () => {
   renderAt('?inst=asax&note=Bb4');
   expect(screen.getByRole('img', { name: /^Staff showing B♭4\./ })).toBeInTheDocument();
   expect(screen.getByText(/Shaded: outside the range of the instrument\./)).toBeInTheDocument();
+});
+
+it('alters the note with ♭ ♮ ♯ under the staff, and not past the range', async () => {
+  renderAt('?inst=asax&note=Bb4');
+  const accidental = () => screen.getByRole('group', { name: 'Accidental' });
+  expect(within(accidental()).getByRole('button', { name: 'Flat' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(within(accidental()).getByRole('button', { name: 'Natural' }));
+  expect(note()).toBe('B4');
+  await user.click(within(accidental()).getByRole('button', { name: 'Sharp' }));
+  expect(note()).toBe('C5');
+  fireEvent.keyDown(window, { key: 'b' });
+  fireEvent.keyDown(window, { key: 'ArrowDown', ctrlKey: true });
+  expect(note()).toBe('B3');
+  expect(within(accidental()).getByRole('button', { name: 'Flat' })).toBeEnabled(); // B♭3 is the lowest note
+  await user.click(within(accidental()).getByRole('button', { name: 'Flat' }));
+  expect(within(accidental()).getByRole('button', { name: 'Flat' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('lists the fingerings under the chart only when a note has more than one', () => {
+  const { unmount } = renderAt('?inst=asax&note=Bb4');
+  expect(screen.getByRole('heading', { name: 'Fingerings 4' })).toBeInTheDocument();
+  unmount();
+  renderAt('?inst=asax&note=G4');
+  expect(screen.queryByRole('heading', { name: /^Fingerings \d/ })).toBeNull();
 });

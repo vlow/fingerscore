@@ -77,17 +77,13 @@
   width: 180px;
 }
 
-/* The page's staff shares the chart's column: the chart gets smaller, the column as wide as the staff needs. */
-.withUnder .chartColumn {
+/* The page's staff and fingerings share the chart's column: a smaller chart, a column as wide as the staff needs. */
+.withColumn .chartColumn {
   width: 200px;
 }
 
-.withUnder .chart {
+.withColumn .chart {
   width: 130px;
-}
-
-.withUnder .drawing svg {
-  max-height: min(560px, max(360px, calc(100vh - 200px)));
 }
 
 .chart svg {
@@ -201,7 +197,7 @@
     align-items: center;
   }
 
-  .withUnder .chartColumn {
+  .withColumn .chartColumn {
     width: 100%;
     max-width: 320px;
   }

@@ -100,9 +100,9 @@ A mode switch above the sheet has four modes: View, Edit notes, Lyrics and Chord
 | Enter, Tab | Lyric or Chord field | Next note (Lyrics) or next event (Chords) |
 | Shift+Tab | Lyric or Chord field | Previous note or event; at the first one, back to the sheet |
 | Esc | Lyric or Chord field | Clear the selection |
-| ↑ / ↓ | Fingerings page, not in the text field | Semitone up or down |
-| Ctrl/⌘+↑ / ↓ | Fingerings page, not in the text field | Octave up or down |
-| A–G | Fingerings page, not in the text field | That note name, nearest to the current note |
+| ↑ / ↓ | Fingerings page, not in the instrument select | Semitone up or down |
+| Ctrl/⌘+↑ / ↓ | Fingerings page, not in the instrument select | Octave up or down |
+| A–G | Fingerings page, not in the instrument select | That note name, nearest to the current note |
 | Esc | Fingerings page | Unpin the highlighted key |
 | ← / → | Scales page, focus in the Fingering panel | Previous or next note of the scale |
 | Esc | Scales page, focus in the Fingering panel | Close the panel |
