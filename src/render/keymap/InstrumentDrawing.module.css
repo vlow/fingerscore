@@ -15,3 +15,33 @@
 .canvas circle {
   vector-effect: non-scaling-stroke;
 }
+
+/* A pressed key's halo grows in when the note changes, so the eye catches what moved; not under reduced motion. */
+.halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo-in 0.45s ease-out both;
+}
+
+@keyframes halo-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo {
+    animation: none;
+  }
+}

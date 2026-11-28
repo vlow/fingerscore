@@ -22,6 +22,11 @@ function cameraOf(model: InstrumentModel, viewId: string, tilt = 0): Projection 
 
 /** The canvas: one fixed size for every instrument, so each is drawn as large as it fits (in px at 1×). */
 const CANVAS_H = 560;
+/** The instrument's opacity while keys are pressed; the pressed keys stay at full contrast. */
+const QUIET = 0.5;
+/** A pressed key's halo: at least this many canvas units across, and this far beyond the key. */
+const HALO_MIN = 22;
+const HALO_GROW = 5;
 const CANVAS_W = { one: 340, two: 640 } as const;
 const TILT_STEP = 5;
 /** A larger tilt is taken only when it draws the instrument at least this much larger: upright stays the default. */
@@ -132,6 +137,8 @@ interface ViewProps {
   pressed: ReadonlyMap<string, number>;
   shown: string | null;
   events: KeyEvents;
+  /** Canvas units per drawing unit, from the layout's fit: the halo's least size is in canvas units. */
+  scale?: number;
 }
 
 /** One thing on the instrument's surface, drawn in depth order with the others of its layer. */
@@ -144,6 +151,14 @@ function ModelView(p: ViewProps) {
   const cam = useMemo(() => cameraOf(p.model, p.viewId, p.tilt ?? 0), [p.model, p.viewId, p.tilt]);
   const faces = (n: KeyFrame['n']) => cam.facing(n) > MIN_FACING;
   const fitting = pal.muted;
+
+  const keyNode = (k: ModelKey, copy: string) => (
+    <KeyTarget key={k.id} id={k.id} label={`${k.name} (${k.finger})`} events={p.events}>
+      {p.shown === k.id && <path d={keyOutline(cam, k, 4)} fill={pal.selection} stroke={pal.chord} strokeWidth={3} />}
+      {k.shape === 'cup' && <path d={keyOutline(cam, k, 0)} fill={FILL} stroke={pal.ink} strokeWidth={OUTLINE} />}
+      <KeyFace cam={cam} k={k} value={p.pressed.get(k.id) ?? 0} clip={`${uid}-${p.viewId}-${k.id}${copy}`} />
+    </KeyTarget>
+  );
 
   const layerNode = (layer: Layer): ReactNode => {
     const parts: Part[] = [];
@@ -176,16 +191,7 @@ function ModelView(p: ViewProps) {
         </path>
       ));
     });
-    for (const k of p.model.keys.filter(x => x.layer === layer.id && faces(x.frame.n))) {
-      const value = p.pressed.get(k.id) ?? 0;
-      push(k.frame.c, (
-        <KeyTarget key={k.id} id={k.id} label={`${k.name} (${k.finger})`} events={p.events}>
-          {p.shown === k.id && <path d={keyOutline(cam, k, 4)} fill={pal.selection} stroke={pal.chord} strokeWidth={3} />}
-          {k.shape === 'cup' && <path d={keyOutline(cam, k, 0)} fill={FILL} stroke={pal.ink} strokeWidth={OUTLINE} />}
-          <KeyFace cam={cam} k={k} value={value} clip={`${uid}-${p.viewId}-${k.id}`} />
-        </KeyTarget>
-      ));
-    }
+    for (const k of p.model.keys.filter(x => x.layer === layer.id && faces(x.frame.n))) push(k.frame.c, keyNode(k, ''));
     return (
       <g key={layer.id} data-part={layer.id}>
         <Solid cam={cam} tubes={layer.tubes} />
@@ -210,10 +216,35 @@ function ModelView(p: ViewProps) {
 
   // The whole instrument once, for a clean outline; then its layers, far ones first.
   const layers = [...p.model.layers].sort((a, b) => cam.point(a.anchor).depth - cam.point(b.anchor).depth);
-  return (
+  const instrument = (
     <>
       <Solid cam={cam} tubes={p.model.outline} />
       {layers.map(layerNode)}
+    </>
+  );
+  // Pressed keys stand out (pressed keys study, variant B): while any key is pressed, the instrument drops to half
+  // contrast as one picture, so nothing behind it shows through; the pressed keys, each on a highlighter halo, and the
+  // key pointed at are drawn again on top at full contrast. A view only draws keys that face it, and no part of the
+  // instrument covers those (models.test.ts), so drawing them on top changes no depth.
+  const pressed = p.model.keys.filter(k => (p.pressed.get(k.id) ?? 0) > 0);
+  if (pressed.length === 0) return instrument;
+  const scale = p.scale ?? 1;
+  const top = p.model.keys
+    .filter(k => faces(k.frame.n) && (pressed.includes(k) || p.shown === k.id))
+    .sort((a, b) => cam.point(a.frame.c).depth - cam.point(b.frame.c).depth);
+  return (
+    <>
+      <g opacity={QUIET} data-quiet="">{instrument}</g>
+      {top.filter(k => pressed.includes(k)).map(k => {
+        const o = cam.point(k.frame.c);
+        // At least HALO_MIN canvas units across, and HALO_GROW beyond the key, whatever the key's size.
+        const r = Math.max((Math.max(k.w, k.h) / 2) * cam.scaleAt(k.frame.c) + HALO_GROW / scale, HALO_MIN / 2 / scale);
+        return (
+          <circle key={`halo-${k.id}`} className={styles.halo} cx={o.x} cy={o.y} r={r} fill={pal.pressMark}
+            stroke={pal.pressMarkEdge} strokeWidth={1.2} data-halo={k.id} />
+        );
+      })}
+      {top.map(k => keyNode(k, '-top'))}
     </>
   );
 }
@@ -243,7 +274,7 @@ export function InstrumentDrawing(p: Omit<ViewProps, 'viewId' | 'tilt'> & { only
         return (
           <g key={v.id} data-view={v.id}>
             <g transform={transform}>
-              <ModelView {...p} viewId={v.id} tilt={fit.tilt} />
+              <ModelView {...p} viewId={v.id} tilt={fit.tilt} scale={fit.scale} />
             </g>
             <text x={left + cellW / 2} y={CANVAS_H - 8} textAnchor="middle" fontSize={14} fontWeight={700}
               fill={pal.text} fontFamily="'Atkinson Hyperlegible', system-ui, sans-serif">{v.label}</text>

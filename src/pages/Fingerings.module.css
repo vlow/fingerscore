@@ -132,13 +132,13 @@
   background: var(--c-raised);
 }
 
-/* 36 × 40 px with a 6 px radius: the corners stay inside the 36 px target. */
+/* 36 × 40 px with a 4 px radius: the corners stay inside the 36 px target, wherever the row puts the button. */
 .segButton {
   min-width: 36px;
   min-height: 40px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: var(--c-text);
   font-family: inherit;
