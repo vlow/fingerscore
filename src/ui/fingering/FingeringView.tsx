@@ -26,8 +26,9 @@ export interface FingeringViewProps {
   soprano: SopranoShape;
   /** The panel shows one view of the instrument at a time; the page all of them. */
   onlyView?: string;
-  /** Shown under a smaller chart, in its column: the page's staff. */
-  underChart?: ReactNode;
+  /** Shown above and below a smaller chart, in its column: the page's staff, and the note's fingerings. */
+  aboveChart?: ReactNode;
+  belowChart?: ReactNode;
 }
 
 /** Each key the option presses, with how far: 1 closed, 0.5 half (a half-hole, or a recorder's larger double hole). */
@@ -94,7 +95,7 @@ export function FingeringView(p: FingeringViewProps) {
   const press = model.keys.filter(k => pressed.has(k.id));
 
   return (
-    <section className={`${s.view} ${p.onlyView ? s.narrow : ''} ${p.underChart ? s.withUnder : ''}`} aria-label={`Fingering for ${name}`}>
+    <section className={`${s.view} ${p.onlyView ? s.narrow : ''} ${p.aboveChart || p.belowChart ? s.withColumn : ''}`} aria-label={`Fingering for ${name}`}>
       <header className={s.head}>
         <p className={s.note}>{name}</p>
         <div className={s.about}>
@@ -108,6 +109,7 @@ export function FingeringView(p: FingeringViewProps) {
 
       <div className={s.figures}>
         <div className={s.chartColumn}>
+          {p.aboveChart}
           <figure className={s.chart}>
             <svg viewBox="-90 -12 180 380" role="group" aria-label="Fingering chart">
               {p.option ? (
@@ -125,7 +127,7 @@ export function FingeringView(p: FingeringViewProps) {
             </svg>
             <figcaption className={s.caption}>Chart</figcaption>
           </figure>
-          {p.underChart}
+          {p.belowChart}
         </div>
         <figure className={s.drawing}>
           <InstrumentDrawing model={model} pressed={pressed} shown={shown} events={events} only={p.onlyView} />

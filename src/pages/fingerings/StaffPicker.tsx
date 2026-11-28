@@ -86,7 +86,7 @@ export function StaffPicker(p: { pitch: number; lo: number; hi: number; onPick(p
             if (q !== null && fits(q)) p.onPick(naturalAt(q));
           }} />
       </svg>
-      <figcaption className={s.muted}>Click a line or space to choose it. Shaded: outside the range of the instrument.</figcaption>
+      <figcaption className={s.muted}>Click to choose a note. Shaded: outside the range of the instrument.</figcaption>
     </figure>
   );
 }

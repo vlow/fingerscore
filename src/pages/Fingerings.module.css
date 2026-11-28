@@ -1,9 +1,4 @@
-/* The Fingerings page (design 4.2): a page bar, the range strip, the fingering with the note picker beside it. */
-
-/* Wider than the app's other pages: the picker column sits beside the canvas instead of above it. */
-:global(.app-main):has(> .page) {
-  max-width: 1320px;
-}
+/* The Fingerings page (design 4.2): a page bar, the range strip, the fingering with the staff and fingerings beside the chart. */
 
 .page {
   display: flex;
@@ -36,8 +31,7 @@
   font-size: 16px;
 }
 
-.select,
-.input {
+.select {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--c-border-strong);
@@ -46,33 +40,6 @@
   color: var(--c-text);
   font-family: inherit;
   font-size: 15px;
-}
-
-/* The view, and the note picker in a narrow column on its right that stays in view while the page scrolls. */
-.stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 296px;
-  grid-template-areas: 'view picker';
-  align-items: start;
-  gap: 24px;
-}
-
-.stage > section:last-child {
-  grid-area: view;
-}
-
-.picker {
-  position: sticky;
-  top: 16px;
-  grid-area: picker;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-card);
-  background: var(--c-surface);
 }
 
 .cardTitle {
@@ -97,24 +64,6 @@
   background: var(--c-raised);
   color: var(--c-text);
   letter-spacing: 0;
-}
-
-.names {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.letters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-
-.modRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 /* 36 px wide, the app's smallest target; a radius of 8 px keeps the corners inside it. */
@@ -147,56 +96,16 @@
   cursor: not-allowed;
 }
 
-.octave {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.octaveLabel {
-  min-width: 3.6em;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.type {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.label {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.typeRow {
-  display: flex;
-  gap: 8px;
-}
-
-.input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.error {
-  margin: 0;
-  color: var(--c-error);
-  font-size: 14px;
-}
-
-.keysHint,
 .muted {
   margin: 0;
   color: var(--c-muted);
   font-size: 13px;
 }
 
+/* The note's fingerings: small tiles, two to a row under the chart. */
 .alts {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -206,10 +115,11 @@
 .alt {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   width: 100%;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 4px 6px;
+  font-size: 13px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   background: var(--c-surface);
@@ -226,15 +136,8 @@
 
 .mini {
   flex: none;
-  width: 20px;
+  width: 16px;
   height: auto;
-}
-
-.altText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 14px;
 }
 
 .altName {
@@ -334,6 +237,21 @@
   cursor: pointer;
 }
 
+/* The chart's column: the staff with ♭ ♮ ♯ above the chart, the note's fingerings below it. */
+.pickStaff,
+.pickAlts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.accidentals {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
 /* Staff picker. */
 .staff {
   margin: 0;
@@ -350,23 +268,6 @@
 
 .staff figcaption {
   margin-top: 6px;
-}
-
-/* Below the width that holds both columns, the picker goes above the view, its fingerings side by side. */
-@media (max-width: 1099px) {
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'picker' 'view';
-  }
-
-  .picker {
-    position: static;
-  }
-
-  .picker .alts {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  }
 }
 
 .srOnly {

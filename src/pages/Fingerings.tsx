@@ -1,17 +1,16 @@
 import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { optionsFor, type RecorderSystem } from '../domain/fingerings';
-import { displayName, FAMILIES, familyMembers, inst } from '../domain/instruments';
+import { FAMILIES, familyMembers, inst } from '../domain/instruments';
 import type { InstId } from '../domain/types';
 import { FingeringChart } from '../render/FingeringChart';
 import type { SopranoShape } from '../render/keymap/models';
 import { useApp } from '../state/store';
 import { FingeringView, fingeringNote } from '../ui/fingering/FingeringView';
 import { Segmented } from '../ui/Segmented';
-import { isApple } from '../ui/shortcuts';
 import { readNote } from '../domain/noteText';
 import { defaultNote, inRange, readAddress, writeAddress, type FingeringsState } from './fingerings/address';
-import { NamePicker } from './fingerings/NamePicker';
+import { Accidentals } from './fingerings/Accidentals';
 import { RangeStrip } from './fingerings/RangeStrip';
 import { StaffPicker } from './fingerings/StaffPicker';
 import { readSoprano, writeSoprano } from './fingerings/prefs';
@@ -22,6 +21,8 @@ const SHAPES: { value: SopranoShape; content: string }[] = [{ value: 'straight',
 
 /** "Standard" for the first option, "Alternate n" for the others. */
 const optionLabel = (index: number) => (index === 0 ? 'Standard' : `Alternate ${index}`);
+/** The same on a small tile: "Standard", "Alt. n". */
+const shortLabel = (index: number) => (index === 0 ? 'Standard' : `Alt. ${index}`);
 
 /** The note of that letter nearest the current one, as A–G do on the sheet; null when none is in range. */
 function nearestOf(letter: string, near: number, lo: number, hi: number): number | null {
@@ -41,7 +42,6 @@ export default function Fingerings() {
   const options = optionsFor(st.inst, st.note, st.system);
   const alt = st.alt < options.length ? st.alt : 0;
   const option = options[alt] ?? null;
-  const mod = isApple() ? '⌘' : 'Ctrl';
   const range = useMemo(() => Array.from({ length: i.ext - i.lo + 1 }, (_, k) => i.lo + k), [i.lo, i.ext]);
 
   const show = (patch: Partial<FingeringsState>) => {
@@ -95,36 +95,33 @@ export default function Fingerings() {
       <RangeStrip notes={range} current={st.note} onPick={pickNote}
         hasAlternates={n => optionsFor(st.inst, n, st.system).length > 1} extended={n => n > i.hi} />
 
-      {/* The view with the staff under its chart, and the note picker in a narrow column beside it. */}
-      <div className={s.stage}>
-        <section className={s.picker} aria-label="Choose a note">
-          <NamePicker pitch={st.note} lo={i.lo} hi={i.ext} instName={displayName(i)} mod={mod} onPick={pickNote} />
-          <p className={s.keysHint}>↑ ↓ semitone · {mod} ↑ ↓ octave · A – G name</p>
-          <h2 className={s.cardTitle}>Fingerings <span className={s.count}>{options.length}</span></h2>
-          {options.length === 0 ? (
-            <p className={s.muted}>No sourced fingering for this note.</p>
-          ) : (
+      {/* The chart's column holds the staff above the chart and the note's fingerings below it. */}
+      <FingeringView inst={st.inst} written={st.note} option={option} optionLabel={optionLabel(alt)} soprano={st.shape}
+        aboveChart={(
+          <div className={s.pickStaff} role="group" aria-label="Choose a note">
+            <StaffPicker pitch={st.note} lo={i.lo} hi={i.ext} onPick={pickNote} />
+            <Accidentals pitch={st.note} lo={i.lo} hi={i.ext} onPick={pickNote} />
+          </div>
+        )}
+        belowChart={options.length > 1 && (
+          <div className={s.pickAlts}>
+            <h2 className={s.cardTitle}>Fingerings <span className={s.count}>{options.length}</span></h2>
             <ul className={s.alts}>
               {options.map((o, k) => (
                 <li key={`${k}-${o.n}`}>
-                  <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => show({ alt: k })}>
+                  <button type="button" className={s.alt} aria-pressed={k === alt} title={fingeringNote(o.n) || undefined}
+                    onClick={() => show({ alt: k })}>
                     <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
                       <FingeringChart kind={i.kind} option={o} style="full" x={0} y={0} />
                     </svg>
-                    <span className={s.altText}>
-                      <span className={s.altName}>{optionLabel(k)}</span>
-                      {fingeringNote(o.n) && <span className={s.muted}>{fingeringNote(o.n)}</span>}
-                    </span>
+                    <span className={s.altName}>{shortLabel(k)}</span>
+                    {fingeringNote(o.n) && <span className={s.srOnly}>, {fingeringNote(o.n)}</span>}
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-
-        <FingeringView inst={st.inst} written={st.note} option={option} optionLabel={optionLabel(alt)} soprano={st.shape}
-          underChart={<StaffPicker pitch={st.note} lo={i.lo} hi={i.ext} onPick={pickNote} />} />
-      </div>
+          </div>
+        )} />
     </div>
   );
 }
