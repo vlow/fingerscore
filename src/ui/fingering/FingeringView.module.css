@@ -1,0 +1,409 @@
+/*
+ * One fingering on the chart and on the instrument (design 4.1). In the panel: the heading, the chart beside the
+ * drawing, the keys by finger. On the page, one card: choose on the left (note, chart, fingerings), see on the right.
+ */
+.view {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head head'
+    'choose drawing'
+    'keys keys';
+  align-items: start;
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 40px;
+}
+
+.note {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.role,
+.sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.role {
+  color: var(--c-text);
+}
+
+.sub {
+  color: var(--c-muted);
+}
+
+/* The key tag: says "Point at a key" until one is pointed at, then names it. One line, so the page never moves. */
+.info {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: 999px;
+  color: var(--c-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.info[data-shown] {
+  border-color: var(--c-accent);
+  border-style: solid;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 700;
+}
+
+.choose {
+  grid-area: choose;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.chart,
+.drawing {
+  margin: 0;
+}
+
+.chart {
+  align-self: center;
+  width: 110px;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.caption {
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.drawing {
+  grid-area: drawing;
+  min-width: 0;
+}
+
+/* The canvas keeps its shape; on a wide page it stops at a height that fits the window, centred. */
+.drawing svg {
+  max-height: min(640px, 75vh);
+}
+
+.keys {
+  grid-area: keys;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-border);
+}
+
+/* Section labels: 12 px, bold, caps, muted, with a short muted note after them. */
+.eyebrowRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+
+.none {
+  margin: 0;
+  color: var(--c-muted);
+}
+
+/* The page: one card, the choosing column on the left behind a divider. */
+.page {
+  grid-template-columns: 292px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    'choose head'
+    'choose drawing'
+    'choose keys';
+  gap: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+}
+
+.page .choose {
+  align-self: stretch;
+  padding: 16px;
+  border-right: 1px solid var(--c-border);
+}
+
+.page .chart {
+  width: 130px;
+}
+
+/* One line, whatever the key tag says: the heading keeps its height, so the drawing under it never moves. */
+.page .head {
+  flex-wrap: nowrap;
+  padding: 16px 20px 8px;
+}
+
+.page .note {
+  flex: none;
+}
+
+.page .about {
+  flex: 0 1 auto;
+}
+
+.page .role,
+.page .sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.page .info {
+  max-width: 45%;
+}
+
+.page .drawing {
+  padding: 4px 20px 0;
+}
+
+.page .keys {
+  margin: 8px 20px 0;
+  padding-bottom: 16px;
+}
+
+/* Keys by finger: a card per hand, a row per finger. */
+.hands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.hand {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 8px;
+  border-radius: 12px;
+  background: var(--c-bg);
+}
+
+.handHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+.handIcon,
+.handIconRight {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--c-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.handIconRight {
+  transform: scaleX(-1);
+}
+
+.handTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.handCount {
+  margin-left: auto;
+  color: var(--c-muted);
+  font-size: 12px;
+}
+
+.fingerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-top: 1px solid var(--c-border);
+}
+
+.fingerName,
+.fingerBusy {
+  flex: 0 0 52px;
+  font-size: 12.5px;
+}
+
+.fingerName {
+  color: var(--c-muted);
+}
+
+.fingerBusy {
+  font-weight: 700;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+}
+
+/* 36 px high: the app's smallest target. Pressed keys are filled with ink; the key pointed at turns accent. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pill[data-state='pressed'] {
+  border-color: var(--c-text);
+  background: var(--c-text);
+  color: var(--c-surface);
+}
+
+.pill[data-state='half'] {
+  border-color: var(--c-text);
+  border-style: dashed;
+}
+
+.pill[data-shown],
+.pill[aria-pressed='true'] {
+  border-color: var(--c-accent);
+  border-style: solid;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.icon {
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  border: 1.5px solid currentColor;
+}
+
+.iconRound {
+  height: 9px;
+  border-radius: 50%;
+}
+
+.iconTall {
+  height: 13px;
+  border-radius: 3px;
+}
+
+.iconFlat {
+  height: 7px;
+  border-radius: 2px;
+}
+
+.pill[data-state='pressed'] .icon {
+  background: currentColor;
+}
+
+.pill[data-state='half'] .icon {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The panel: one view at a time, a small chart beside it, the key tag on its own line. */
+.narrow .chart {
+  width: 90px;
+}
+
+.narrow .info {
+  flex-basis: 100%;
+  margin-left: 0;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'head'
+      'choose'
+      'drawing'
+      'keys';
+  }
+
+  .page .choose {
+    border-right: none;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .page .head {
+    padding: 16px;
+  }
+
+  .page .drawing {
+    padding: 12px 16px 0;
+  }
+
+  .page .keys {
+    margin: 8px 16px 0;
+  }
+}
