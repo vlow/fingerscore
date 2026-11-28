@@ -20,11 +20,12 @@ const view = () => screen.getByRole('region', { name: /^Fingering for / });
 const note = () => within(view()).getAllByRole('paragraph')[0].textContent;
 const address = () => screen.getByTestId('address').textContent;
 const info = () => within(view()).getByRole('status').textContent;
-/** The Press section: the keys the fingering holds down. */
-const pressSection = () => screen.queryByRole('heading', { name: 'Press' })?.parentElement ?? null;
-const press = () => { const p = pressSection(); return p ? within(p).queryAllByRole('listitem').map(li => li.textContent) : []; };
-/** A key's button in the Press list (the chart's and drawings' keys are buttons too). */
-const pressButton = (name: RegExp) => within(pressSection()!).getByRole('button', { name });
+/** Keys by finger: a section per hand, every key as a button. */
+const hands = () => ['Left hand', 'Right hand'].map(name => screen.getByRole('region', { name }));
+const keyButtons = () => hands().flatMap(h => within(h).getAllByRole('button'));
+/** The keys the fingering presses, by their accessible names. */
+const press = () => keyButtons().map(b => b.textContent ?? '').filter(t => / pressed$|, pressed$/.test(t)).map(t => t.replace(/, (half )?pressed$/, ''));
+const keyButton = (name: RegExp) => keyButtons().find(b => name.test(b.textContent ?? ''))!;
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,8 +38,8 @@ it('opens on the note of the address, with the keys to press and every sourced f
   expect(screen.getByRole('combobox', { name: 'for instrument' })).toHaveValue('asax');
   expect(note()).toBe('B♭4');
   expect(within(view()).getByText('written · sounds D♭4')).toBeInTheDocument();
-  expect(press()).toEqual(['B keyleft index · pressed', 'A keyleft middle · pressed', 'Side B♭right index, side · pressed']);
-  const alternates = within(view()).getAllByRole('button', { name: /^(Standard|Alt\. \d)/ });
+  expect(press()).toEqual(['B key', 'A key', 'Side B♭']);
+  const alternates = within(view()).getAllByRole('button', { name: /^(Standard|Alternate \d)/ });
   expect(alternates.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
 });
 
@@ -51,38 +52,55 @@ it('opens on the preferred instrument and its written C5 without an address', ()
 
 it('shows a picked alternate, names it and keeps it in the address', async () => {
   renderAt('?inst=asax&note=Bb4');
-  await user.click(within(view()).getByRole('button', { name: /^Alt\. 1/ }));
-  expect(within(view()).getByText('Alternate 1')).toBeInTheDocument();
+  await user.click(within(view()).getByRole('button', { name: /^Alternate 1/ }));
+  expect(within(view()).getByText('Alto sax in E♭ · Alternate 1 · bis key')).toBeInTheDocument();
   expect(address()).toBe('?inst=asax&note=Bb4&alt=2');
-  expect(press()).toContain('Bis B♭left index · pressed');
+  expect(press()).toContain('Bis B♭');
 });
 
-it('highlights a key from the press list in the chart and on the drawing, and pins it until Esc', async () => {
+it('highlights a key from the keys by finger in the chart and on the drawing, and pins it until Esc', async () => {
   renderAt('?inst=asax&note=Bb4');
-  await user.hover(pressButton(/Side B♭/));
+  await user.hover(keyButton(/^Side B♭/));
   expect(info()).toBe('Side B♭ · right index, side · pressed');
   // The chart's key and both drawings' key show the accent ring.
   expect(document.querySelectorAll('[data-key="sBb"] [stroke-width="0.9"], [data-key="sBb"] [stroke-width="3"]').length).toBeGreaterThanOrEqual(2);
-  await user.click(pressButton(/Side B♭/));
-  await user.unhover(pressButton(/Side B♭/));
+  await user.click(keyButton(/^Side B♭/));
+  await user.unhover(keyButton(/^Side B♭/));
   expect(info()).toBe('Side B♭ · right index, side · pressed');
   await user.keyboard('{Escape}');
   expect(info()).toMatch(/^Point at a key/);
 });
 
-it('reaches every key from the keyboard through the All keys list; the chart and drawings are pointer-only', async () => {
+it('reaches every key from the keyboard through the keys by finger; the chart and drawings are pointer-only', async () => {
   renderAt('?inst=asax&note=Bb4');
   // The chart's and drawings' keys sit too close together to be controls: no button role, no tab stop.
   expect(document.querySelectorAll('[data-key][role], [data-key][tabindex]')).toHaveLength(0);
-  const all = screen.getByText('All keys of the alto saxophone').closest('details')!;
-  await user.click(screen.getByText('All keys of the alto saxophone'));
-  const buttons = within(all).getAllByRole('button');
-  expect(buttons).toHaveLength(23);
-  await user.tab();
-  fireEvent.focus(within(all).getByRole('button', { name: /^Palm D/ }));
+  expect(keyButtons()).toHaveLength(23);
+  expect(within(hands()[0]).getByText('2 pressed')).toBeInTheDocument();
+  expect(within(hands()[1]).getByText('1 pressed')).toBeInTheDocument();
+  fireEvent.focus(keyButton(/^Palm D/));
   expect(info()).toBe('Palm D · left palm');
-  fireEvent.focus(within(all).getByRole('button', { name: /^B key/ }));
+  fireEvent.focus(keyButton(/^B key/));
   expect(info()).toBe('B key · left index · pressed');
+});
+
+it('names the notes as they sound, and picks a note from its sounding name', async () => {
+  renderAt('?inst=asax&note=Bb4');
+  await user.click(screen.getByRole('radio', { name: 'It sounds' }));
+  expect(address()).toBe('?inst=asax&note=Bb4&by=sound');
+  expect(note()).toBe('D♭4');
+  expect(within(view()).getByText('sounds · you read B♭4')).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: /^Staff showing D♭4\./ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'D♭4, more than one fingering' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.keyDown(window, { key: 'c' }); // the sounding C nearest D♭4: C4, written A4
+  expect(note()).toBe('C4');
+  expect(address()).toBe('?inst=asax&note=A4&by=sound');
+});
+
+it('hides the switch for an instrument in C', () => {
+  renderAt('?inst=fl&note=C5&by=sound');
+  expect(screen.queryByRole('radio', { name: 'It sounds' })).toBeNull();
+  expect(note()).toBe('C5');
 });
 
 it('changes the note with the keys, not while typing', async () => {
@@ -208,10 +226,8 @@ it('disables an accidental whose note is outside the range', () => {
   expect(within(all[all.length - 1]).getByRole('button', { name: 'Flat' })).toBeEnabled(); // C♭4 is B3
 });
 
-it('lists the fingerings under the chart only when a note has more than one', () => {
-  const { unmount } = renderAt('?inst=asax&note=Bb4');
+it('lists every fingering of the note under the chart, with its tip', () => {
+  renderAt('?inst=asax&note=Bb4');
   expect(screen.getByRole('heading', { name: 'Fingerings 4' })).toBeInTheDocument();
-  unmount();
-  renderAt('?inst=asax&note=G4');
-  expect(screen.queryByRole('heading', { name: /^Fingerings \d/ })).toBeNull();
+  expect(within(view()).getByRole('button', { name: /^Alternate 3/ })).toHaveTextContent('1 + 2 (sharp; next to F♯)');
 });

@@ -4,14 +4,22 @@ const read = (query: string, stored: 'straight' | 'curved' = 'straight') => read
 
 describe('Fingerings address', () => {
   it('reads instrument, note, fingering, system and shape', () => {
-    expect(read('inst=rs&note=Bb4&alt=2&system=german')).toEqual({ inst: 'rs', note: 70, alt: 1, system: 'german', shape: 'straight' });
-    expect(read('inst=ssax&note=C5&shape=curved')).toEqual({ inst: 'ssax', note: 72, alt: 0, system: 'baroque', shape: 'curved' });
+    expect(read('inst=rs&note=Bb4&alt=2&system=german')).toEqual({ inst: 'rs', note: 70, alt: 1, system: 'german', shape: 'straight', by: 'read' });
+    expect(read('inst=ssax&note=C5&shape=curved')).toEqual({ inst: 'ssax', note: 72, alt: 0, system: 'baroque', shape: 'curved', by: 'read' });
+  });
+
+  it('names notes as they sound only for a transposing instrument', () => {
+    expect(read('inst=asax&note=C5&by=sound')).toMatchObject({ by: 'sound' });
+    expect(read('inst=fl&note=C5&by=sound')).toMatchObject({ by: 'read' });
+    const base = { inst: 'asax' as const, note: 72, alt: 0, system: 'baroque' as const, shape: 'straight' as const };
+    expect(writeAddress({ ...base, by: 'sound' }).toString()).toBe('inst=asax&note=C5&by=sound');
+    expect(writeAddress({ ...base, inst: 'fl', by: 'sound' }).toString()).toBe('inst=fl&note=C5');
   });
 
   it('falls back to the preferred instrument, its C5, the standard fingering and the stored shape', () => {
-    expect(read('')).toEqual({ inst: 'asax', note: 72, alt: 0, system: 'baroque', shape: 'straight' });
+    expect(read('')).toEqual({ inst: 'asax', note: 72, alt: 0, system: 'baroque', shape: 'straight', by: 'read' });
     expect(read('inst=tuba&note=H9&alt=-1&system=x&shape=bent', 'curved'))
-      .toEqual({ inst: 'asax', note: 72, alt: 0, system: 'baroque', shape: 'curved' });
+      .toEqual({ inst: 'asax', note: 72, alt: 0, system: 'baroque', shape: 'curved', by: 'read' });
     expect(read('inst=asax&note=C0')).toMatchObject({ note: 72 });
     expect(read('inst=asax&alt=1.5')).toMatchObject({ alt: 0 });
   });

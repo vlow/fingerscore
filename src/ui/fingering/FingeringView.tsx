@@ -6,12 +6,12 @@ import { FingeringChart, MissingChart } from '../../render/FingeringChart';
 import { ChartTargets } from '../../render/keymap/ChartTargets';
 import { InstrumentDrawing } from '../../render/keymap/InstrumentDrawing';
 import type { KeyEvents } from '../../render/keymap/KeyTarget';
-import type { ModelKey } from '../../render/keymap/model';
 import { modelFor, type SopranoShape } from '../../render/keymap/models';
 import s from './FingeringView.module.css';
+import { KeysByFinger } from './KeysByFinger';
 
 const SCALE = 4;
-const IDLE = 'Point at a key to find it on the instrument. Click to pin it.';
+const IDLE = 'Point at a key';
 
 export interface FingeringViewProps {
   inst: InstId;
@@ -26,7 +26,9 @@ export interface FingeringViewProps {
   soprano: SopranoShape;
   /** The panel shows one view of the instrument at a time; the page all of them. */
   onlyView?: string;
-  /** Shown above and below a smaller chart, in its column: the page's staff, and the note's fingerings. */
+  /** The page shows the sounding note first ("It sounds"), and the written one after it. */
+  bySound?: boolean;
+  /** The page's left column: above the chart the note picker, below it the note's fingerings. */
   aboveChart?: ReactNode;
   belowChart?: ReactNode;
 }
@@ -71,7 +73,6 @@ export function FingeringView(p: FingeringViewProps) {
   const names = useMemo(() => Object.fromEntries(model.keys.map(k => [k.id, `${k.name} (${k.finger})`])), [model]);
   const [active, setActive] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
-  const [allOpen, setAllOpen] = useState(false);
   const shown = active ?? pinned;
   const events: KeyEvents = { onActive: setActive, onPick: id => setPinned(x => (x === id ? null : id)) };
 
@@ -92,88 +93,67 @@ export function FingeringView(p: FingeringViewProps) {
 
   const name = p.name ?? noteNameFlat(p.written);
   const note = fingeringNote(p.option?.n ?? '');
-  const press = model.keys.filter(k => pressed.has(k.id));
+  const pressedCount = model.keys.filter(k => pressed.has(k.id)).length;
+  const page = p.aboveChart !== undefined || p.belowChart !== undefined;
+  const sounding = noteNameFlat(p.written - i.off);
+  let role: string | null = null;
+  if (p.bySound) role = `sounds · you read ${noteNameFlat(p.written)}`;
+  else if (isTransposing(i)) role = `written · sounds ${sounding}`;
+  const chart = (
+    <figure className={s.chart}>
+      <svg viewBox="-90 -12 180 380" role="group" aria-label="Fingering chart">
+        {p.option ? (
+          <>
+            <FingeringChart kind={i.kind} option={p.option} style="full" x={0} y={0} scale={SCALE} />
+            <g transform={`scale(${SCALE})`}>
+              <ChartTargets kind={i.kind} names={names} shown={shown} events={events} />
+            </g>
+          </>
+        ) : (
+          <g transform={`scale(${SCALE})`}>
+            <MissingChart type={missingType(rangeState(i, p.written))} x={0} y={0} />
+          </g>
+        )}
+      </svg>
+      {!page && <figcaption className={s.caption}>Chart</figcaption>}
+    </figure>
+  );
 
   return (
-    <section className={`${s.view} ${p.onlyView ? s.narrow : ''} ${p.aboveChart || p.belowChart ? s.withColumn : ''}`} aria-label={`Fingering for ${name}`}>
+    <section className={`${s.view} ${p.onlyView ? s.narrow : ''} ${page ? s.page : ''}`} aria-label={`Fingering for ${name}`}>
       <header className={s.head}>
         <p className={s.note}>{name}</p>
         <div className={s.about}>
-          {isTransposing(i) && <p className={s.sub}>written · sounds {noteNameFlat(p.written - i.off)}</p>}
-          <p className={s.sub}>{displayName(i)}{note ? ` · ${note}` : ''}</p>
+          {role && <p className={s.role}>{role}</p>}
+          <p className={s.sub}>{displayName(i)}{p.option ? ` · ${p.optionLabel}` : ''}{note ? ` · ${note}` : ''}</p>
         </div>
-        {p.option && <span className={s.tag}>{p.optionLabel}</span>}
+        <output className={s.info} data-shown={key ? '' : undefined} aria-live="polite" title={info}>{info}</output>
       </header>
 
-      <output className={s.info} aria-live="polite" title={info}>{info}</output>
-
-      <div className={s.figures}>
-        <div className={s.chartColumn}>
-          {p.aboveChart}
-          <figure className={s.chart}>
-            <svg viewBox="-90 -12 180 380" role="group" aria-label="Fingering chart">
-              {p.option ? (
-                <>
-                  <FingeringChart kind={i.kind} option={p.option} style="full" x={0} y={0} scale={SCALE} />
-                  <g transform={`scale(${SCALE})`}>
-                    <ChartTargets kind={i.kind} names={names} shown={shown} events={events} />
-                  </g>
-                </>
-              ) : (
-                <g transform={`scale(${SCALE})`}>
-                  <MissingChart type={missingType(rangeState(i, p.written))} x={0} y={0} />
-                </g>
-              )}
-            </svg>
-            <figcaption className={s.caption}>Chart</figcaption>
-          </figure>
-          {p.belowChart}
-        </div>
-        <figure className={s.drawing}>
-          <InstrumentDrawing model={model} pressed={pressed} shown={shown} events={events} only={p.onlyView} />
-        </figure>
+      <div className={s.choose}>
+        {p.aboveChart}
+        {page && (
+          <div className={s.eyebrowRow}>
+            <h2 className={s.eyebrow}>Chart</h2>
+            {p.option && <span className={s.muted}>{p.optionLabel}</span>}
+          </div>
+        )}
+        {chart}
+        {p.belowChart}
       </div>
 
-      {p.option ? (
-        <div className={s.press}>
-          <h3 className={s.pressTitle}>Press</h3>
-          {press.length === 0
-            ? <p className={s.none}>Nothing: every key open</p>
-            : <KeyList keys={press} pressed={pressed} pinned={pinned} setActive={setActive} onPick={events.onPick} />}
-        </div>
-      ) : (
-        <p className={s.none} role="note">No sourced fingering for this note. fingerscore never guesses.</p>
-      )}
-      {/* Every key as a full-size button: the keyboard's and screen readers' way to the keys of the chart and drawings. */}
-      {/* Its list exists only while open: a closed details element keeps its content laid out in some browsers. */}
-      <details className={s.all} open={allOpen} onToggle={e => setAllOpen(e.currentTarget.open)}>
-        <summary className={s.allSummary}>All keys of the {model.name.toLowerCase()}</summary>
-        {allOpen && <KeyList keys={model.keys} pressed={pressed} pinned={pinned} setActive={setActive} onPick={events.onPick} />}
-      </details>
-    </section>
-  );
-}
+      <figure className={s.drawing}>
+        <InstrumentDrawing model={model} pressed={pressed} shown={shown} events={events} only={p.onlyView} />
+      </figure>
 
-/** Keys as buttons: pointing or focusing highlights a key everywhere, a click pins it. */
-function KeyList(p: {
-  keys: ModelKey[]; pressed: ReadonlyMap<string, number>; pinned: string | null;
-  setActive(id: string | null): void; onPick(id: string): void;
-}) {
-  return (
-    <ul className={s.list}>
-      {p.keys.map(k => {
-        const value = p.pressed.get(k.id) ?? 0;
-        return (
-          <li key={k.id}>
-            <button type="button" className={s.keyButton} aria-pressed={p.pinned === k.id}
-              onMouseEnter={() => p.setActive(k.id)} onMouseLeave={() => p.setActive(null)}
-              onFocus={() => p.setActive(k.id)} onBlur={() => p.setActive(null)} onClick={() => p.onPick(k.id)}>
-              <span className={s.keyName}>{k.name}{value > 0 && value < 1 ? ' (half)' : ''}</span>
-              <span className={s.finger}>{k.finger}{pressWord(value)}</span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+      <div className={s.keys}>
+        <div className={s.eyebrowRow}>
+          <h3 className={s.eyebrow}>Keys by finger</h3>
+          <span className={s.muted}>{p.option && pressedCount > 0 ? `${pressedCount} pressed · point at a key to find it` : 'all keys open'}</span>
+        </div>
+        {p.option === null && <p className={s.none} role="note">No sourced fingering for this note. fingerscore never guesses.</p>}
+        <KeysByFinger keys={model.keys} pressed={pressed} shown={shown} pinned={pinned} setActive={setActive} onPick={events.onPick} />
+      </div>
+    </section>
   );
 }

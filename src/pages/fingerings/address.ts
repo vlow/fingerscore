@@ -1,5 +1,5 @@
 import type { RecorderSystem } from '../../domain/fingerings';
-import { inst, noteNameFlat, ORDER } from '../../domain/instruments';
+import { inst, isTransposing, noteNameFlat, ORDER } from '../../domain/instruments';
 import { readNote } from '../../domain/noteText';
 import type { InstId } from '../../domain/types';
 import type { SopranoShape } from '../../render/keymap/models';
@@ -13,6 +13,8 @@ export interface FingeringsState {
   alt: number;
   system: RecorderSystem;
   shape: SopranoShape;
+  /** Whether the page names notes as they are read or as they sound; only transposing instruments sound otherwise. */
+  by?: 'read' | 'sound';
 }
 
 /**
@@ -56,6 +58,7 @@ export function readAddress(params: URLSearchParams, preferred: InstId, storedSh
     alt: Number.isInteger(alt) && alt >= 1 ? alt - 1 : 0,
     system: params.get('system') === 'german' ? 'german' : 'baroque',
     shape: shape === 'curved' || shape === 'straight' ? shape : storedShape,
+    by: params.get('by') === 'sound' && isTransposing(i) ? 'sound' : 'read',
   };
 }
 
@@ -65,5 +68,6 @@ export function writeAddress(st: FingeringsState): URLSearchParams {
   if (st.alt > 0) params.set('alt', String(st.alt + 1));
   if (inst(st.inst).kind === 'rec' && st.system === 'german') params.set('system', 'german');
   if (st.inst === 'ssax') params.set('shape', st.shape);
+  if (st.by === 'sound' && isTransposing(inst(st.inst))) params.set('by', 'sound');
   return params;
 }

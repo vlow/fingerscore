@@ -1,5 +1,7 @@
-/* The Fingerings page (design 4.2): a page bar, the range strip, the fingering with the staff and fingerings beside the chart. */
-
+/*
+ * The Fingerings page (design 4.2, "consistent layout" of 2026-11-28): a page header, the range card, and one main card
+ * that the fingering view draws: choose on the left, see on the right. One label style, one selection style.
+ */
 .page {
   display: flex;
   flex-direction: column;
@@ -15,7 +17,7 @@
 
 .h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 700;
 }
 
@@ -26,86 +28,148 @@
   gap: 12px;
 }
 
+/* "You read · It sounds" renames the whole page, so it sits in the page header, at its right end. */
+.byBar {
+  margin-left: auto;
+}
+
 .forLabel {
   color: var(--c-muted);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .select {
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--c-border-strong);
   border-radius: var(--radius);
   background: var(--c-surface);
   color: var(--c-text);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 700;
 }
 
+/* Section labels: 12 px, bold, caps, muted. */
 .cardTitle {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 0;
-  font-size: 13px;
+  margin: 0;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--c-muted);
 }
 
-.cardTitle:first-child {
-  margin-top: 0;
-}
-
 .count {
-  padding: 0 8px;
+  padding: 1px 7px;
   border-radius: 999px;
   background: var(--c-raised);
   color: var(--c-text);
   letter-spacing: 0;
 }
 
-/* 36 px wide, the app's smallest target; a radius of 8 px keeps the corners inside it. */
-.pickButton {
+.muted {
+  color: var(--c-muted);
+  font-size: 12.5px;
+}
+
+.spacer {
+  flex: 1 1 0;
+}
+
+/* Inside a card: 1 px dividers, never nested cards. */
+.divider {
+  width: 100%;
+  height: 1px;
+  margin: 4px 0;
+  border: none;
+  background: var(--c-border);
+}
+
+/* The left column: the note on the staff, ♭ ♮ ♯ and the octave in one row. */
+.pickNote,
+.pickAlts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.staff {
+  margin: 0;
+}
+
+.staff svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-paper);
+}
+
+.staff figcaption {
+  margin-top: 6px;
+}
+
+.noteRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+/* Segmented controls: a raised tray, the chosen part on the surface in the accent colour. */
+.segmented {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--c-raised);
+}
+
+/* 36 × 40 px with a 6 px radius: the corners stay inside the 36 px target. */
+.segButton {
   min-width: 36px;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: 8px;
-  background: var(--c-surface);
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
   color: var(--c-text);
   font-family: inherit;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.pickButton:hover:not(:disabled) {
-  border-color: var(--c-accent);
+.segButton[aria-pressed='true'] {
+  background: var(--c-surface);
+  color: var(--c-accent);
+  box-shadow: 0 1px 2px var(--c-shadow);
 }
 
-.pickButton[aria-pressed='true'] {
-  border-color: var(--c-selected-bg);
-  background: var(--c-selected-bg);
-  color: var(--c-selected-fg);
-}
-
-.pickButton:disabled {
+.segButton:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.muted {
-  margin: 0;
-  color: var(--c-muted);
-  font-size: 13px;
+.octaveLabel {
+  padding: 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
 }
 
-/* The note's fingerings: small tiles, two to a row under the chart. */
+/* The note's fingerings: full-width rows with mini chart, name and tip; the chosen one with accent border and tint. */
 .alts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -115,11 +179,10 @@
 .alt {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 4px 6px;
-  font-size: 13px;
+  min-height: 52px;
+  padding: 6px 10px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
   background: var(--c-surface);
@@ -129,29 +192,47 @@
   cursor: pointer;
 }
 
+.alt:hover {
+  border-color: var(--c-border-strong);
+}
+
 .alt[aria-pressed='true'] {
-  border-color: var(--c-accent);
+  border: 1.5px solid var(--c-accent);
   background: var(--c-accent-tint);
 }
 
 .mini {
   flex: none;
-  width: 16px;
+  width: 20px;
   height: auto;
 }
 
+.altText {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .altName {
+  font-size: 14px;
   font-weight: 700;
 }
 
-/* Range strip: one row that never wraps; the line under it pages the row. */
+.altTip {
+  color: var(--c-muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+/* Range card: the label and the page buttons in one header row, the notes below; the row never wraps. */
 .strip {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   /* As wide as the page, not as its notes: the strip measures this width to decide how many notes fit. */
   min-width: 0;
-  padding: 12px 16px;
+  padding: 14px 16px 16px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-card);
   background: var(--c-surface);
@@ -160,9 +241,9 @@
 .stripHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 36px;
 }
 
 /* No gap between the notes: the strip counts what fits in whole cells of CELL px (strip.ts). */
@@ -179,17 +260,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 36px;
-  min-height: 44px;
-  padding: 2px 0;
+  height: 40px;
+  padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
+  /* 6 px, not 8: a 36 px wide note keeps its corners inside its 36 px target. */
+  border-radius: 6px;
   background: none;
   color: var(--c-text);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -201,16 +283,17 @@
   background: var(--c-warning-bg);
 }
 
+/* Small choices take the accent fill. */
 .stripNote[aria-pressed='true'] {
-  border-color: var(--c-selected-bg);
-  background: var(--c-selected-bg);
-  color: var(--c-selected-fg);
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .dot,
 .noDot {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
 }
 
@@ -218,56 +301,17 @@
   background: currentColor;
 }
 
-.stripPages {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .pageButton {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   border: 1px solid var(--c-border-strong);
-  border-radius: var(--radius);
+  border-radius: 8px;
   background: var(--c-surface);
   color: var(--c-text);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
-}
-
-/* The chart's column: the staff with ♭ ♮ ♯ above the chart, the note's fingerings below it. */
-.pickStaff,
-.pickAlts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.accidentals {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-}
-
-/* Staff picker. */
-.staff {
-  margin: 0;
-}
-
-.staff svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 200px;
-  border-radius: var(--radius);
-  background: var(--c-paper);
-}
-
-.staff figcaption {
-  margin-top: 6px;
 }
 
 .srOnly {
