@@ -28,9 +28,8 @@ export interface Palette {
   playing: string;
   /** The fill of the selected column's marker. */
   selection: string;
-  /** The highlighter halo behind a pressed key on the instrument drawing, and its edge. */
+  /** The fill of a pressed key on the instrument drawing. */
   pressMark: string;
-  pressMarkEdge: string;
 }
 
 const token = (name: string) => `var(--c-${name})`;
@@ -54,7 +53,6 @@ export const SCREEN: Palette = {
   playing: over('chord', 14),
   selection: over('chord', 20),
   pressMark: token('press-mark'),
-  pressMarkEdge: token('press-mark-edge'),
 };
 
 /** The light column of the handoff's tokens.json. Staff lines keep the colour the PDF always had. */
@@ -75,7 +73,6 @@ export const LIGHT: Palette = {
   playing: 'rgba(14,110,104,0.14)',
   selection: '#E3F4F2',
   pressMark: '#FFD54A',
-  pressMarkEdge: '#E0A800',
 };
 
 /** What SVG paints a shape with when nothing sets its fill. */
