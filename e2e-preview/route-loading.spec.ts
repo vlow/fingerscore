@@ -8,7 +8,7 @@ const sheetOnly = layers.routes['/sheet'].files.filter(f => !layers.routes['/'].
 
 async function makeSheet(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(page.getByTestId('paper')).toBeVisible();
 }
@@ -62,6 +62,6 @@ test('a cold load renders only once the page\'s stylesheets have loaded', async 
     }).observe(document, { childList: true, subtree: true });
   });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /Try a sample/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'or try a sample song' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { unstyled?: boolean }).unstyled)).toBe(false);
 });
