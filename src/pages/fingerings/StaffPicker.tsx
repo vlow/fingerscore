@@ -1,12 +1,12 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { noteNameFlat } from '../../domain/instruments';
-import { spell } from '../../domain/keys';
+import { spell, staffPos, type Spelled } from '../../domain/keys';
 import { Glyph } from '../../render/Glyph';
 import { SHEET } from '../../render/layout';
 import { ACCIDENTAL_GAP, LedgerLines, NoteHead, yOfPos } from '../../render/NoteView';
 import { usePalette } from '../../render/palette';
 import s from '../Fingerings.module.css';
-import { naturalAt, posAt, posOfPitch, shownPositions } from './staff';
+import { naturalAt, posAt, shownPositions } from './staff';
 
 const WIDTH = 240;
 const NOTE_X = 150;
@@ -19,7 +19,11 @@ const TAG_PX = 13;
  * the instrument's range the area is shaded and the name says so. A click picks the natural note there; ♭ ♮ ♯ beside
  * it alter it. Like the chart, the staff is pointer-only: the letter buttons do the same from the keyboard.
  */
-export function StaffPicker(p: { pitch: number; lo: number; hi: number; onPick(pitch: number): void }) {
+export function StaffPicker(p: {
+  pitch: number; lo: number; hi: number; onPick(pitch: number): void;
+  /** How the note is spelled, as ♭ ♮ ♯ made it; without one, with flats as the app names notes. */
+  spelled?: Spelled;
+}) {
   const pal = usePalette();
   const svg = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
@@ -41,8 +45,8 @@ export function StaffPicker(p: { pitch: number; lo: number; hi: number; onPick(p
     return Math.min(high, Math.max(low, posAt(point.y, SHEET.staffBottom)));
   };
 
-  const current = spell(p.pitch, -1);
-  const pos = posOfPitch(p.pitch);
+  const current = p.spelled ?? spell(p.pitch, -1);
+  const pos = staffPos(current);
   // Bands for the lines and spaces outside the range: one below the range and one above it.
   const outside: number[] = [];
   for (let q = low; q <= high; q++) if (!fits(q)) outside.push(q);
@@ -59,7 +63,7 @@ export function StaffPicker(p: { pitch: number; lo: number; hi: number; onPick(p
   return (
     <figure className={s.staff}>
       <svg ref={svg} viewBox={`0 ${top} ${WIDTH} ${bottom - top}`} role="img"
-        aria-label={`Staff showing ${noteNameFlat(p.pitch)}. Point at a line or space to see its note; click to choose it.`}>
+        aria-label={`Staff showing ${current.name}. Point at a line or space to see its note; click to choose it.`}>
         {belowBand}
         {aboveBand}
         {[0, 1, 2, 3, 4].map(i => <rect key={i} x={0} y={SHEET.staffTop + 10 * i} width={WIDTH} height={1} fill={pal.staff} />)}

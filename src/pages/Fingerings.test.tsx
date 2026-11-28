@@ -171,20 +171,41 @@ it('draws the staff with the chosen note and a picker caption', () => {
   expect(screen.getByText(/Shaded: outside the range of the instrument\./)).toBeInTheDocument();
 });
 
-it('alters the note with ♭ ♮ ♯ under the staff, and not past the range', async () => {
-  renderAt('?inst=asax&note=Bb4');
-  const accidental = () => screen.getByRole('group', { name: 'Accidental' });
-  expect(within(accidental()).getByRole('button', { name: 'Flat' })).toHaveAttribute('aria-pressed', 'true');
-  await user.click(within(accidental()).getByRole('button', { name: 'Natural' }));
-  expect(note()).toBe('B4');
-  await user.click(within(accidental()).getByRole('button', { name: 'Sharp' }));
-  expect(note()).toBe('C5');
+it('puts ♭ ♮ ♯ before the note on the staff: the letter stays, only the accidental changes', async () => {
+  renderAt('?inst=asax&note=G4');
+  const accidental = (name: string) => within(screen.getByRole('group', { name: 'Accidental' })).getByRole('button', { name });
+  const staff = () => screen.getByRole('img', { name: /^Staff showing / }).getAttribute('aria-label');
+  expect(accidental('Natural')).toHaveAttribute('aria-pressed', 'true');
+  await user.click(accidental('Sharp'));
+  expect(note()).toBe('G♯4'); // not A♭4
+  expect(staff()).toMatch(/^Staff showing G♯4\./);
+  expect(accidental('Sharp')).toHaveAttribute('aria-pressed', 'true');
+  expect(address()).toBe('?inst=asax&note=Ab4');
+  await user.click(accidental('Flat'));
+  expect(note()).toBe('G♭4');
+  await user.click(accidental('Natural'));
+  expect(note()).toBe('G4');
+  // ♯ on B is B♯, which sounds as C: the note stays on the B line.
   fireEvent.keyDown(window, { key: 'b' });
-  fireEvent.keyDown(window, { key: 'ArrowDown', ctrlKey: true });
-  expect(note()).toBe('B3');
-  expect(within(accidental()).getByRole('button', { name: 'Flat' })).toBeEnabled(); // B♭3 is the lowest note
-  await user.click(within(accidental()).getByRole('button', { name: 'Flat' }));
-  expect(within(accidental()).getByRole('button', { name: 'Flat' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(accidental('Sharp'));
+  expect(note()).toBe('B♯4');
+  expect(address()).toBe('?inst=asax&note=C5');
+  // Any other way to the note names it as the app does again.
+  fireEvent.keyDown(window, { key: 'ArrowUp' });
+  fireEvent.keyDown(window, { key: 'ArrowDown' });
+  expect(note()).toBe('C5');
+});
+
+it('disables an accidental whose note is outside the range', () => {
+  renderAt('?inst=asax&note=Bb3'); // the alto's lowest note
+  const accidental = (name: string) => within(screen.getByRole('group', { name: 'Accidental' })).getByRole('button', { name });
+  expect(accidental('Flat')).toHaveAttribute('aria-pressed', 'true');
+  expect(accidental('Natural')).toBeEnabled();
+  fireEvent.keyDown(window, { key: 'ArrowDown' }); // nothing below B♭3
+  expect(note()).toBe('B♭3');
+  renderAt('?inst=asax&note=C4');
+  const all = screen.getAllByRole('group', { name: 'Accidental' });
+  expect(within(all[all.length - 1]).getByRole('button', { name: 'Flat' })).toBeEnabled(); // C♭4 is B3
 });
 
 it('lists the fingerings under the chart only when a note has more than one', () => {

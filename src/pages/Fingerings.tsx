@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { optionsFor, type RecorderSystem } from '../domain/fingerings';
 import { FAMILIES, familyMembers, inst } from '../domain/instruments';
@@ -8,12 +8,14 @@ import type { SopranoShape } from '../render/keymap/models';
 import { useApp } from '../state/store';
 import { FingeringView, fingeringNote } from '../ui/fingering/FingeringView';
 import { Segmented } from '../ui/Segmented';
+import { spell, type Spelled } from '../domain/keys';
 import { readNote } from '../domain/noteText';
 import { defaultNote, inRange, readAddress, writeAddress, type FingeringsState } from './fingerings/address';
 import { Accidentals } from './fingerings/Accidentals';
 import { RangeStrip } from './fingerings/RangeStrip';
 import { StaffPicker } from './fingerings/StaffPicker';
 import { readSoprano, writeSoprano } from './fingerings/prefs';
+import { pitchOf } from './fingerings/staff';
 import s from './Fingerings.module.css';
 
 const SYSTEMS: { value: RecorderSystem; content: string }[] = [{ value: 'baroque', content: 'Baroque' }, { value: 'german', content: 'German fingering' }];
@@ -49,7 +51,18 @@ export default function Fingerings() {
     if (patch.shape) writeSoprano(patch.shape);
     setParams(writeAddress(next), { replace: true });
   };
-  const pickNote = (note: number) => { if (inRange(st.inst, note)) show({ note, alt: 0 }); };
+  // The note as ♭ ♮ ♯ spelled it (B♯4, not C5) until the note changes another way; otherwise its flat name.
+  const [chosenSpelling, setChosenSpelling] = useState<Spelled | null>(null);
+  const spelled = chosenSpelling && pitchOf(chosenSpelling) === st.note ? chosenSpelling : spell(st.note, -1);
+  const pickNote = (note: number) => {
+    if (!inRange(st.inst, note)) return;
+    setChosenSpelling(null);
+    show({ note, alt: 0 });
+  };
+  const pickSpelled = (next: Spelled) => {
+    pickNote(pitchOf(next));
+    setChosenSpelling(next);
+  };
   const pickInst = (id: InstId) => show({ inst: id, note: inRange(id, st.note) ? st.note : defaultNote(id), alt: 0 });
 
   // The page's keys (design 4.6): ↑ ↓ semitone, Ctrl/⌘ ↑ ↓ octave, A–G note name; not while typing or in a control
@@ -64,6 +77,7 @@ export default function Fingerings() {
       else if (!octave && !e.shiftKey && /^[a-g]$/i.test(e.key)) next = nearestOf(e.key, st.note, i.lo, i.ext);
       if (next === null) return;
       e.preventDefault();
+      setChosenSpelling(null);
       if (inRange(st.inst, next)) setParams(writeAddress({ ...st, note: next, alt: 0 }), { replace: true });
     };
     window.addEventListener('keydown', onKey);
@@ -96,11 +110,11 @@ export default function Fingerings() {
         hasAlternates={n => optionsFor(st.inst, n, st.system).length > 1} extended={n => n > i.hi} />
 
       {/* The chart's column holds the staff above the chart and the note's fingerings below it. */}
-      <FingeringView inst={st.inst} written={st.note} option={option} optionLabel={optionLabel(alt)} soprano={st.shape}
+      <FingeringView inst={st.inst} written={st.note} name={spelled.name} option={option} optionLabel={optionLabel(alt)} soprano={st.shape}
         aboveChart={(
           <div className={s.pickStaff} role="group" aria-label="Choose a note">
-            <StaffPicker pitch={st.note} lo={i.lo} hi={i.ext} onPick={pickNote} />
-            <Accidentals pitch={st.note} lo={i.lo} hi={i.ext} onPick={pickNote} />
+            <StaffPicker pitch={st.note} spelled={spelled} lo={i.lo} hi={i.ext} onPick={pickNote} />
+            <Accidentals spelled={spelled} lo={i.lo} hi={i.ext} onPick={pickSpelled} />
           </div>
         )}
         belowChart={options.length > 1 && (
