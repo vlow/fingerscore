@@ -1,4 +1,4 @@
-import { spell, staffPos } from '../../domain/keys';
+import { spell, spelledName, staffPos, type Alter, type Spelled } from '../../domain/keys';
 
 /**
  * The staff picker's geometry (design 4.2): a treble staff in written pitch, where each line or space is a natural
@@ -11,6 +11,16 @@ const E4_STEPS = 4 * 7 + 2;
 /** Where a written pitch sits on the staff, spelled with flats as the app names notes (B♭ on the B line). */
 export function posOfPitch(pitch: number): number {
   return staffPos(spell(pitch, -1));
+}
+
+/** The pitch a spelling sounds: B♯4 is C5, C♭5 is B4. */
+export function pitchOf(s: Spelled): number {
+  return (s.octave + 1) * 12 + NATURAL[s.letter] + s.alter;
+}
+
+/** The same letter with another accidental: what ♭ ♮ ♯ under the staff make of a note. */
+export function withAlter(s: Spelled, alter: Alter): Spelled {
+  return { ...s, alter, name: spelledName(s.letter, alter, s.octave) };
 }
 
 /** The natural note on a line or space. */
