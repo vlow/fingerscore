@@ -21,7 +21,7 @@ const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exac
 
 /** Sample → sheet → rename → save. Leaves the sheet page open with status "Saved". */
 async function saveSample(page: Page) {
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(status(page, 'Not saved yet')).toBeVisible();
   await saveButton(page).click();
@@ -115,7 +115,7 @@ test('File → Open JSON file… opens a saved sheet and refuses a foreign file'
 /** Puts sheets straight into the library: the sample document under each title, the first title the newest. */
 async function seedLibrary(page: Page, sheets: { title: string; inst: string }[]) {
   await page.goto('/');
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await saveButton(page).click();
   await expect(status(page, 'Saved')).toBeVisible();
@@ -131,31 +131,31 @@ async function seedLibrary(page: Page, sheets: { title: string; inst: string }[]
   await page.goto('/');
 }
 
-test('Your sheets: hidden when empty, one bar and four empty bars for one sheet, the library view for many', async ({ page }) => {
+test('Your sheets: hidden when empty, one bar and three empty bars for one sheet, the library view for many', async ({ page }) => {
   await clean(page);
   const gallery = page.getByRole('region', { name: 'Your sheets' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(gallery).toHaveCount(0);
 
-  // One sheet: one bar, four empty bars, "All 1".
+  // One sheet: one bar, three empty bars, "All 1".
   await seedLibrary(page, [{ title: 'Only', inst: 'asax' }]);
   await expect(gallery.getByRole('listitem')).toHaveCount(1);
-  await expect(gallery.locator('li[aria-hidden="true"]')).toHaveCount(4);
+  await expect(gallery.locator('li[aria-hidden="true"]')).toHaveCount(3);
   await expect(gallery.getByRole('button', { name: 'All 1' })).toBeVisible();
-  // The five bars share one line and the card's width.
+  // The four bars share one line and the card's width.
   const boxes = await gallery.locator('li').evaluateAll(els => els.map(el => el.getBoundingClientRect()).map(r => ({ top: r.top, width: r.width })));
   expect(new Set(boxes.map(b => Math.round(b.top))).size).toBe(1);
   expect(Math.max(...boxes.map(b => b.width)) - Math.min(...boxes.map(b => b.width))).toBeLessThan(1);
   // An incipit of six notes on the sheet's bar; a whole rest on each empty bar.
   await expect(gallery.getByRole('listitem').locator('ellipse')).toHaveCount(6);
-  await expect(gallery.locator('li[aria-hidden="true"] rect')).toHaveCount(4);
+  await expect(gallery.locator('li[aria-hidden="true"] rect')).toHaveCount(3);
 
-  // Many sheets: the strip shows the five newest, "All 7" the library view.
+  // Many sheets: the strip shows the four newest, "All 7" the library view.
   await seedLibrary(page, [
     { title: 'Greensleeves', inst: 'cl' }, { title: 'Amazing Grace', inst: 'tsax' }, { title: 'Scarborough Fair', inst: 'fl' },
     { title: 'Ode to Joy', inst: 'rs' }, { title: 'Danny Boy', inst: 'asax' }, { title: 'Loch Lomond', inst: 'xc' }, { title: 'Skye Boat Song', inst: 'asax' },
   ]);
-  await expect(gallery.getByRole('listitem')).toHaveCount(5);
+  await expect(gallery.getByRole('listitem')).toHaveCount(4);
   await expect(gallery.locator('li[aria-hidden="true"]')).toHaveCount(0);
   await expect(gallery.getByRole('listitem').first()).toContainText('Greensleeves');
   await gallery.getByRole('button', { name: 'All 7' }).click();
@@ -178,7 +178,7 @@ test('Your sheets: hidden when empty, one bar and four empty bars for one sheet,
 
   // Close goes back to the strip and resets the search.
   await gallery.getByRole('button', { name: 'Close' }).click();
-  await expect(gallery.getByRole('listitem')).toHaveCount(5);
+  await expect(gallery.getByRole('listitem')).toHaveCount(4);
   await gallery.getByRole('button', { name: 'All 7' }).click();
   await expect(gallery.getByRole('listitem')).toHaveCount(7);
 
@@ -193,7 +193,7 @@ test('Your sheets: hidden when empty, one bar and four empty bars for one sheet,
 test('Play in the library opens the sheet in Play mode', async ({ page }) => {
   await clean(page);
   await seedLibrary(page, [{ title: 'Only', inst: 'asax' }]);
-  await page.getByRole('link', { name: 'Play Only' }).click();
+  await page.getByRole('link', { name: 'Play mode: Only' }).click();
   await expect(page).toHaveURL(/\/sheet$/);
   const stage = page.getByRole('region', { name: 'Play mode' });
   await expect(stage).toBeVisible();

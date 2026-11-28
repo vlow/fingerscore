@@ -481,7 +481,7 @@ export async function parseAbc(file: string, bytes: Uint8Array): Promise<ParsedS
   const grid = { pickup, barLength };
   const jumps = readJumpMarks(first, grid);
   return {
-    file, format: 'ABC', title: fileTitle(tune.metaText.title), timeSig, tempo: tempoOf(tune.metaText.tempo), pickup,
+    file, format: 'ABC', title: fileTitle(tune.metaText.title), subtitle: fileTitle(tune.metaText.composer), timeSig, tempo: tempoOf(tune.metaText.tempo), pickup,
     key: { tonicPc: mod12(key.tonicPc + transpose), mode: key.mode },
     marks: mergeMarks(readMarks(first.bars, grid, end), jumps.marks), dropped: jumps.dropped, tracks,
   };

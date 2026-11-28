@@ -4,7 +4,7 @@ async function openSample(page: Page) {
   await page.goto('/');
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
   await page.reload();
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(page.getByTestId('system').first()).toBeVisible();
   await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name: 'Edit notes' }).click();

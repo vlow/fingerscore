@@ -39,7 +39,7 @@ export function familyDefault(f: Family): InstId {
 }
 
 const SUBLINES: Record<Family, string> = {
-  Saxophone: '4 types', Clarinet: 'B♭', Flute: '3 types', Xaphoon: '2 keys', Recorder: '2 types',
+  Saxophone: '4 types', Clarinet: 'B♭', Flute: '3 types', Xaphoon: '2 types', Recorder: '2 types',
 };
 export function familySubline(f: Family): string {
   return SUBLINES[f];
@@ -100,6 +100,8 @@ export function noteNameFlat(midi: number): string {
   return `${FLAT_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
-export function summary(i: Instrument): string {
-  return `${displayName(i)} · ${noteNameFlat(i.lo)} – ${noteNameFlat(i.hi)} · ${READS[i.off]}`;
+/** "E3 – E6 · reads a whole step above concert". */
+export function rangeAndReading(i: Instrument): string {
+  return `${noteNameFlat(i.lo)} – ${noteNameFlat(i.hi)} · ${READS[i.off]}`;
 }
+

@@ -1,0 +1,36 @@
+.staff {
+  display: block;
+  color: var(--c-ink);
+}
+
+.line {
+  stroke: var(--c-border-strong);
+  stroke-width: 1;
+}
+
+.head {
+  fill: currentColor;
+}
+
+.stem {
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+
+.closed,
+.open {
+  stroke: currentColor;
+  stroke-width: 1.1;
+}
+
+.closed {
+  fill: currentColor;
+}
+
+.open {
+  fill: var(--c-surface);
+}
+
+.accent {
+  color: var(--c-accent);
+}

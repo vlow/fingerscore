@@ -12,8 +12,8 @@ import { downloadText } from './download';
 import RightsNotice from './RightsNotice';
 import s from './Gallery.module.css';
 
-/** The strip is one line of music: five bars, one sheet each. */
-const BARS = 5;
+/** The strip is one line of music: four bars, one sheet each, wide enough for Open, Play mode and the bin on one line. */
+const BARS = 4;
 
 interface Props {
   /** Changes when the library was changed outside the gallery (a sheet dropped on the drop zone). */
@@ -77,15 +77,17 @@ interface ActionsProps {
   onDelete(): void;
 }
 
-/** Open · Play · delete. Delete asks first. */
+/** Open · Play mode · delete. Delete asks first. */
 function Actions({ entry, confirming, binRef, onAsk, onKeep, onDelete }: ActionsProps) {
   if (confirming) return <ConfirmDelete title={entry.title} onDelete={onDelete} onKeep={onKeep} />;
   return (
     <>
       <Link to={sheetUrl(entry.id)} {...routeIntent('/sheet')} className={s.openLink} aria-label={`Open ${entry.title}`}>Open</Link>
-      <Link to={playUrl(entry.id)} {...routeIntent('/sheet')} className={s.playLink} aria-label={`Play ${entry.title}`} title="Open in Play mode">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
-        Play
+      <Link to={playUrl(entry.id)} {...routeIntent('/sheet')} className={s.playLink} aria-label={`Play mode: ${entry.title}`} title={`Open ${entry.title} in Play mode`}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 4h16v11H4z" /><path d="M12 15v5" /><path d="M8 20h8" />
+        </svg>
+        Play mode
       </Link>
       <span className={s.spacer} />
       <button ref={binRef} type="button" className={s.bin} aria-label={`Delete ${entry.title}`} title="Delete" onClick={onAsk}>
@@ -99,7 +101,7 @@ function Actions({ entry, confirming, binRef, onAsk, onKeep, onDelete }: Actions
 
 /**
  * "Your sheets" on the start page (SPEC §4.4). Hidden while the library is empty.
- * The strip shows the five newest sheets as one line of music; "All N" turns the card into the library view.
+ * The strip shows the four newest sheets as one line of music; "All N" turns the card into the library view.
  */
 export default function Gallery({ version = 0, emptyFocus, open = false, onOpenChange }: Props) {
   const [changed, setChanged] = useState(0);

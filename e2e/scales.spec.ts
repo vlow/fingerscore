@@ -26,7 +26,7 @@ test('scales: header link, harmonic minor, up and down, two octaves', async ({ p
   const errors = collectErrors(page);
   await clean(page);
 
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Scales' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Scales', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Scales with fingerings' })).toBeVisible();
   await expect(notes(page)).toHaveCount(8);
   await expect(radio(page, 'Key', 'C · sounds E♭')).toHaveAttribute('aria-checked', 'true');
@@ -154,7 +154,7 @@ test('scales: the page loads as its own chunk on first visit', async ({ page }) 
   expect(scriptRequests.length).toBeGreaterThan(0);
   expect(scriptRequests.filter(isScalesChunk)).toEqual([]);
 
-  await page.getByRole('link', { name: 'Scales' }).click();
+  await page.getByRole('link', { name: 'Scales', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Scales with fingerings' })).toBeVisible();
   expect(scriptRequests.filter(isScalesChunk).length).toBeGreaterThan(0);
 
@@ -166,7 +166,7 @@ test('scales: a chunk that fails to load shows the notice, not a blank page', as
   await clean(page);
   await page.route(url => url.pathname.includes('Scales'), route => route.abort());
 
-  await page.getByRole('link', { name: 'Scales' }).click();
+  await page.getByRole('link', { name: 'Scales', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText(
     /This part of fingerscore could not be loaded\. Check your connection and reload the page\./,
   );
