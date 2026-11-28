@@ -4,10 +4,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 220px;
-  padding: 28px 24px;
-  border: 2px dashed color-mix(in srgb, var(--c-accent) 30%, var(--c-border-strong));
-  border-radius: 20px;
+  min-height: 178px;
+  padding: 16px 20px;
+  border: 2px dashed color-mix(in srgb, var(--c-accent) 40%, var(--c-border-strong));
+  border-radius: 16px;
   background: var(--c-surface);
   color: var(--c-text);
   text-align: center;
@@ -28,56 +28,62 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .uploadIcon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 16px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
   background: var(--c-accent-tint);
   color: var(--c-accent);
 }
 
 .title {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
 }
 
 .hint {
-  color: var(--c-muted);
-}
-
-.browse {
-  color: var(--c-accent);
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-.chips {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.chip {
-  padding: 5px 10px;
-  border: 1px solid var(--c-border);
-  border-radius: 999px;
-  background: var(--c-bg);
+  flex-direction: column;
+  gap: 3px;
+  color: var(--c-muted);
   font-size: 13px;
-  font-weight: 600;
+  line-height: 1.35;
 }
 
-.chipSheet {
-  border-color: var(--c-accent);
-  background: var(--c-accent-tint);
-  color: var(--c-accent-hover);
+.hint b {
+  color: var(--c-text-2);
+}
+
+.local {
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+/* Looks like a button; the file input over the whole zone takes the click. */
+.choose {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Sits above the file input, so the sample link takes its own clicks. */
+.extra {
+  position: relative;
+  z-index: 2;
+  margin-top: 10px;
 }
 
 /* Covers the whole zone: click to browse, or drop a file on it. */

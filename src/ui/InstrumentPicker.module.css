@@ -1,52 +1,25 @@
-.card {
+.picker {
+  display: grid;
+  grid-template-columns: 220px 210px;
+}
+
+/* Column 1: the families, one per row, the chosen one marked by a tint and a bar on its left. */
+.families {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px 16px;
-  border-radius: 16px;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-
-.title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.summary {
-  font-size: 13px;
-  color: var(--c-muted);
-}
-
-/* Row 1: five equal family columns on a grey track. */
-.families {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--c-bg);
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid var(--c-border);
 }
 
 .family {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  min-height: 52px;
-  padding: 8px 14px;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 12px;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 0 10px 10px 0;
   background: transparent;
   color: var(--c-text);
   font-family: inherit;
@@ -55,16 +28,22 @@
 }
 
 .family[aria-checked='true'] {
-  background: var(--c-selected-bg);
-  color: var(--c-selected-fg);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  box-shadow: inset 3px 0 0 var(--c-accent);
 }
 
 .family:not([aria-checked='true']):hover {
-  background: var(--c-border);
+  background: var(--c-bg);
+}
+
+.family svg {
+  flex: none;
 }
 
 .familyName {
-  max-width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: 15px;
@@ -72,52 +51,113 @@
 }
 
 .familySub {
+  color: var(--c-muted);
   font-size: 12px;
-  opacity: 0.7;
 }
 
-/* Row 2: types on a fixed four-column grid; unused columns stay empty. */
+.family[aria-checked='true'] .familySub {
+  color: inherit;
+}
+
+/* Column 2: the types of the chosen family as pills, the range and reading at the bottom. */
+.typeColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 16px;
+  border-right: 1px solid var(--c-border);
+}
+
 .types {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .type {
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--c-border);
-  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
   background: var(--c-surface);
   color: var(--c-text);
   font-family: inherit;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
 .type[aria-checked='true'] {
-  border: 1.5px solid var(--c-accent);
-  background: var(--c-accent-tint-2);
-  color: var(--c-accent-hover);
+  border-color: var(--c-primary-bg);
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
 }
 
 .type:not([aria-checked='true']):hover {
-  border-color: var(--c-border-strong);
+  border-color: var(--c-accent);
 }
 
 .typeKey {
-  font-weight: 500;
+  font-weight: 400;
   opacity: 0.8;
 }
 
-@media (max-width: 560px) {
-  .family {
-    padding: 8px 6px;
+.note {
+  margin-top: auto;
+  color: var(--c-muted);
+  font-size: 12px;
+  /* Fixed, so a ♭ from a fallback font does not make the line taller. */
+  line-height: 17px;
+}
+
+/* Narrow: families in two columns above a row of type pills. */
+@media (max-width: 860px) {
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .familyName {
-    font-size: 13px;
+  .families {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 0 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--c-border);
+  }
+
+  .family {
+    border-radius: var(--radius);
+  }
+
+  .typeColumn {
+    padding: 12px 0;
+    border-right: none;
+  }
+
+  /* Two rows of two, kept for families with fewer types, so the page below does not move when the family changes. */
+  .types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 40px);
+  }
+
+  /* Room for two lines, the most any instrument's range and reading take. */
+  .note {
+    min-height: 34px;
+  }
+}
+
+/* Phone: the family names need the room; the type pills say how many types there are. */
+@media (max-width: 560px) {
+  .family {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .familySub {
+    display: none;
   }
 }

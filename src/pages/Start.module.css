@@ -1,46 +1,172 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 28px;
+}
+
+/* The headline on the left, a phrase with its charts on the right. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  align-items: end;
+  gap: 40px;
 }
 
 .intro {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
+  gap: 14px;
+}
+
+.eyebrow {
+  color: var(--c-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .h1 {
   margin: 0;
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
 
 .lead {
-  max-width: 620px;
+  max-width: 520px;
   margin: 0;
-  color: var(--c-muted);
-  font-size: 17px;
-  line-height: 1.5;
+  color: var(--c-text-2);
+  font-size: 15.5px;
+  line-height: 1.55;
 }
 
-.prefs {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 18px;
+.heroArt {
+  min-width: 0;
+}
+
+/* Make a sheet: step 1 (instrument) and step 2 (song) side by side in one card. */
+.make {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head1 head2'
+    'picker song';
+  padding: 18px 22px 20px;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-card);
+  border-radius: 18px;
   background: var(--c-surface);
 }
 
-.legend {
-  padding: 0 6px;
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stepHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-bottom: 12px;
+}
+
+.head1 {
+  grid-area: head1;
+}
+
+.head2 {
+  grid-area: head2;
+  padding-left: 28px;
+}
+
+.picker {
+  grid-area: picker;
+}
+
+.song {
+  grid-area: song;
+  min-width: 0;
+  padding-left: 28px;
+}
+
+.stepNum {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stepTitle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.stepSub {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 13px;
+  /* Fixed, so a ♭ from a fallback font does not make the line taller. */
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where the instrument's name might not fit beside "Your song", it gets a line of its own under every name, so step 2
+   starts at the same height whichever instrument is chosen. */
+@media (max-width: 1099px) {
+  .stepSub {
+    flex-basis: 100%;
+    padding-left: 36px;
+  }
+}
+
+.sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-accent);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sample:hover {
+  background: var(--c-accent-tint-2);
+  text-decoration: underline;
+}
+
+/* Key preferences: two checkbox chips in one line under the drop zone. */
+.prefs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 2px 0;
+}
+
+.prefsLabel {
+  margin-right: 2px;
   color: var(--c-muted);
   font-size: 12px;
   font-weight: 700;
@@ -48,50 +174,34 @@
   text-transform: uppercase;
 }
 
-.check {
-  display: flex;
+.chip {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: var(--c-surface);
+  font-size: 13.5px;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.check input {
+.chip input {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   margin: 0;
   accent-color: var(--c-accent);
 }
 
-.sample {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+.prefsNote {
+  color: var(--c-muted);
+  font-size: 12.5px;
 }
 
-.sampleButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--radius);
-  background: var(--c-surface);
-  color: var(--c-text);
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.sampleButton:hover {
-  background: var(--c-bg);
-}
-
-/* A /sheet?id= link to a sheet that is gone (design 4.4). */
+/* A /sheet?id= link to a sheet that is gone (design 4.4), or a sample that failed to load. */
 .missing,
 .error {
   margin: 0;
@@ -102,36 +212,40 @@
   font-weight: 600;
 }
 
-.how {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  padding-top: 8px;
+.error {
+  margin-top: 10px;
 }
 
-.step {
-  padding: 20px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-card);
-  background: var(--c-surface);
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .heroArt {
+    max-width: 440px;
+  }
 }
 
-.stepNum {
-  color: var(--c-accent);
-  font-size: 28px;
-  font-weight: 700;
-}
+/* Narrow: step 2 moves under step 1. */
+@media (max-width: 860px) {
+  .make {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head1'
+      'picker'
+      'head2'
+      'song';
+    padding: 16px;
+  }
 
-.stepTitle {
-  margin: 4px 0 6px;
-  font-size: 16px;
-}
+  .head2 {
+    padding: 16px 0 12px;
+  }
 
-.stepText {
-  margin: 0;
-  color: var(--c-muted);
-  font-size: 14px;
-  line-height: 1.5;
+  .song {
+    padding-left: 0;
+  }
 }
 
 @media (max-width: 600px) {

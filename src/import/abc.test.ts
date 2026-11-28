@@ -2,6 +2,7 @@ import { DEFAULT_PREFS } from '../domain/transpose';
 import { expectValidBars } from '../test/validBars';
 import { parseAbc } from './abc';
 import { buildDoc } from './buildDoc';
+import { defaultBuildOptions } from './index';
 import { ImportError, type ParsedSong } from './types';
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -21,6 +22,13 @@ describe('parseAbc', () => {
   it('reads the title from the first T: line', async () => {
     expect((await parse('X:1\nT:Evening  Steps\nT:A second line\nK:C\nCDEF|')).title).toBe('Evening Steps');
     expect((await parse(BASIC)).title).toBe('');
+  });
+
+  it('reads the subtitle from the C: line, and a sheet built from it carries it', async () => {
+    const s = await parse('X:1\nT:Ode to Joy\nC:Ludwig  van Beethoven\nK:C\nCDEF|');
+    expect(s.subtitle).toBe('Ludwig van Beethoven');
+    expect(buildDoc(s, defaultBuildOptions(s, 'fl', DEFAULT_PREFS)).subtitle).toBe('Ludwig van Beethoven');
+    expect((await parse(BASIC)).subtitle).toBe('');
   });
 
   it('reads notes, durations, track name and format', async () => {

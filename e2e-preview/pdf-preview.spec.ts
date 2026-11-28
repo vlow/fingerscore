@@ -6,7 +6,7 @@ test('production build: Download PDF fetches six hashed fonts from the app, noth
   const requests: { url: string; status: number }[] = [];
   page.on('response', r => requests.push({ url: r.url(), status: r.status() }));
   await page.goto('/');
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(page.getByTestId('system').first()).toBeVisible();
   await page.getByRole('button', { name: /^File/ }).click();

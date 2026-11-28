@@ -9,7 +9,7 @@ test('play mode: only the score, page turns, auto-scroll, size, Esc', async ({ p
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
   await page.goto('/');
-  await page.getByRole('button', { name: /Try a sample/ }).click();
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(page.getByTestId('system').first()).toBeVisible();
 

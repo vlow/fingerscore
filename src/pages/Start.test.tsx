@@ -55,7 +55,8 @@ it('picker: family selects its default type and persists', async () => {
   renderStart();
   await user.click(screen.getByRole('radio', { name: /Clarinet/ }));
   expect(useApp.getState().instId).toBe('cl');
-  expect(screen.getByText(/Clarinet in B♭ · E3 – E6/)).toBeInTheDocument();
+  expect(screen.getByText('becomes a sheet for Clarinet in B♭')).toBeInTheDocument();
+  expect(screen.getByText(/^E3 – E6 · reads a whole step above concert$/)).toBeInTheDocument();
   expect(localStorage.getItem('fingerscore.inst')).toBe('"cl"');
   await user.click(screen.getByRole('radio', { name: /Saxophone/ }));
   expect(useApp.getState().instId).toBe('asax');
@@ -74,11 +75,10 @@ it('picker: a type can be chosen and is marked checked', async () => {
 it('headline and drop zone copy', () => {
   renderStart();
   expect(screen.getByRole('heading', { level: 1, name: 'Sheet music with fingering charts for woodwinds' })).toBeInTheDocument();
-  expect(screen.getByText('Drop a song or a saved sheet here')).toBeInTheDocument();
-  expect(screen.getByText(/new songs become a sheet for your Alto sax in E♭/)).toBeInTheDocument();
-  expect(screen.getByText('MIDI .mid')).toBeInTheDocument();
-  expect(screen.getByText('MusicXML .musicxml .mxl')).toBeInTheDocument();
-  expect(screen.getByText('Saved sheet .json')).toBeInTheDocument();
+  expect(screen.getByText('Drop a song or your sheets here')).toBeInTheDocument();
+  expect(screen.getByText('becomes a sheet for Alto sax in E♭')).toBeInTheDocument();
+  expect(screen.getByText(/MIDI, MusicXML, MuseScore or ABC/)).toBeInTheDocument();
+  expect(screen.getByText(/a saved sheet or an exported library \(\.json\)/)).toBeInTheDocument();
 });
 
 it('a MIDI file leads to Continue', async () => {
@@ -138,7 +138,8 @@ it('a new song clears the previous doc, from a file or the sample', async () => 
 
   useApp.getState().setDoc(sampleDoc('asax'));
   vi.stubGlobal('fetch', vi.fn(async () => new Response(demoBytes())));
-  await user.click(screen.getByRole('button', { name: /Try a sample/ }));
+  await user.click(screen.getByRole('button', { name: 'Choose another file' }));
+  await user.click(screen.getByRole('button', { name: 'or try a sample song' }));
   await vi.waitFor(() => expect(currentPath()).toBe('/tracks'));
   expect(useApp.getState().doc).toBeNull();
 });
@@ -147,7 +148,7 @@ it('Choose another file returns to the idle drop zone', async () => {
   renderStart();
   await user.upload(screen.getByLabelText(/drop a song/i), demoFile());
   await user.click(await screen.findByRole('button', { name: 'Choose another file' }));
-  expect(screen.getByText('Drop a song or a saved sheet here')).toBeInTheDocument();
+  expect(screen.getByText('Drop a song or your sheets here')).toBeInTheDocument();
 });
 
 it('a wrong file shows the error by name', async () => {
@@ -156,22 +157,22 @@ it('a wrong file shows the error by name', async () => {
   await u.upload(screen.getByLabelText(/drop a song/i), new File(['x'], 'tune.wav'));
   expect(await screen.findByRole('alert')).toHaveTextContent('"tune.wav" is not a format fingerscore reads.');
   await u.click(screen.getByRole('button', { name: 'Try another file' }));
-  expect(screen.getByText('Drop a song or a saved sheet here')).toBeInTheDocument();
+  expect(screen.getByText('Drop a song or your sheets here')).toBeInTheDocument();
 });
 
 it('preferences are stored', async () => {
   renderStart();
-  await user.click(screen.getByLabelText(/few sharps or flats/));
+  await user.click(screen.getByLabelText('Few ♯ and ♭'));
   expect(useApp.getState().prefs.fewAccidentals).toBe(false);
-  await user.click(screen.getByLabelText(/easy register/));
+  await user.click(screen.getByLabelText('Easy register'));
   expect(useApp.getState().prefs.easyRegister).toBe(false);
 });
 
-it('Try a sample loads the demo and goes to the tracks page', async () => {
+it('the sample song loads the demo and goes to the tracks page', async () => {
   const fetchMock = vi.fn(async () => new Response(demoBytes()));
   vi.stubGlobal('fetch', fetchMock);
   renderStart();
-  await user.click(screen.getByRole('button', { name: /Try a sample/ }));
+  await user.click(screen.getByRole('button', { name: 'or try a sample song' }));
   await vi.waitFor(() => expect(currentPath()).toBe('/tracks'));
   expect(fetchMock).toHaveBeenCalledWith('/demo/Auld_Lang_Syne.mid');
   expect(useApp.getState().song?.file).toBe('Auld_Lang_Syne.mid');
@@ -206,9 +207,9 @@ it('a song longer than 2000 bars shows the length message after Continue', async
   expect(currentPath()).toBe('/');
 });
 
-it('subline names the four song formats', () => {
+it('the lead says what the page does', () => {
   renderStart();
-  expect(screen.getByText('Upload a MIDI, MusicXML, MuseScore or ABC file. We transpose it to a key that suits your instrument and add a fingering chart under every note.')).toBeInTheDocument();
+  expect(screen.getByText('Choose an instrument, drop a song. fingerscore picks an easy key and draws the fingering under every note.')).toBeInTheDocument();
 });
 
 it('says when a linked sheet is no longer saved', () => {
@@ -227,21 +228,21 @@ it('shows no missing-sheet alert without that state', () => {
 
 it('no gallery without saved sheets', () => { renderStart(); expect(screen.queryByRole('heading', { name: 'Your sheets' })).toBeNull(); });
 
-it('the strip lists the five newest sheets, newest first; All 6 opens the library view with every sheet', async () => {
+it('the strip lists the four newest sheets, newest first; All 6 opens the library view with every sheet', async () => {
   for (let i = 1; i <= 6; i++) saveEntry({ ...sampleDoc('asax'), title: `Sheet ${i}` }, null, new Date(Date.UTC(2026, 10, 22, 10, i)));
   renderStart(); const g = () => screen.getByRole('region', { name: 'Your sheets' });
   const titles = () => within(g()).getAllByRole('link', { name: /^Sheet \d/ });
-  expect(titles().map(a => a.textContent!.slice(0, 7))).toEqual(['Sheet 6', 'Sheet 5', 'Sheet 4', 'Sheet 3', 'Sheet 2']);
+  expect(titles().map(a => a.textContent!.slice(0, 7))).toEqual(['Sheet 6', 'Sheet 5', 'Sheet 4', 'Sheet 3']);
   expect(titles()[0]).toHaveAttribute('href', expect.stringMatching(/^\/sheet\?id=/)); expect(titles()[0]).toHaveTextContent('Alto sax in E♭');
-  expect(g().querySelectorAll('li')).toHaveLength(5);
+  expect(g().querySelectorAll('li')).toHaveLength(4);
   await user.click(within(g()).getByRole('button', { name: 'All 6' }));
   expect(within(g()).getByText('6 sheets saved in this browser')).toBeInTheDocument(); expect(titles()).toHaveLength(6);
   expect(within(g()).getAllByText(/^Alto sax in E♭ · [A-G][♯♭]? major$/)).toHaveLength(6);
 });
 
-it('one sheet is one bar and four empty bars, with All 1', () => {
+it('one sheet is one bar and three empty bars, with All 1', () => {
   saveEntry({ ...sampleDoc('asax'), title: 'Only' }, null); renderStart(); const g = screen.getByRole('region', { name: 'Your sheets' });
-  expect(within(g).getAllByRole('listitem')).toHaveLength(1); expect(g.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(4);
+  expect(within(g).getAllByRole('listitem')).toHaveLength(1); expect(g.querySelectorAll('li[aria-hidden="true"]')).toHaveLength(3);
   expect(within(g).getByRole('button', { name: 'All 1' })).toBeInTheDocument();
 });
 
@@ -259,7 +260,7 @@ it('a title and its instrument line carry their whole text as a tooltip, in the 
 it('Open and Play link to the sheet; Play opens it in Play mode', () => {
   saveEntry({ ...sampleDoc('asax'), title: 'Tune' }, null); renderStart(); const id = listEntries()[0].id;
   expect(screen.getByRole('link', { name: 'Open Tune' })).toHaveAttribute('href', `/sheet?id=${id}`);
-  expect(screen.getByRole('link', { name: 'Play Tune' })).toHaveAttribute('href', `/sheet?id=${id}&mode=play`);
+  expect(screen.getByRole('link', { name: 'Play mode: Tune' })).toHaveAttribute('href', `/sheet?id=${id}&mode=play`);
 });
 
 it('delete asks first: Keep and Escape leave the sheet and give focus back to the bin', async () => {
@@ -280,18 +281,18 @@ it('delete with undo', async () => {
   expect(screen.getByText('Drop me')).toBeInTheDocument(); expect(listEntries()).toHaveLength(2);
 });
 
-it('drop zone copy and chips include saved sheets', () => { renderStart(); expect(screen.getByText('Drop a song or a saved sheet here')).toBeInTheDocument(); expect(screen.getByText(/Saved sheet/)).toBeInTheDocument(); });
+it('drop zone copy includes your sheets', () => { renderStart(); expect(screen.getByText('Drop a song or your sheets here')).toBeInTheDocument(); expect(screen.getByText('Your sheets')).toBeInTheDocument(); });
 
 it('a saved sheet dropped on the zone is added to the library', async () => {
   renderStart(); const text = serializeFile({ ...sampleDoc('fl'), title: 'Dropped' });
-  await user.upload(screen.getByLabelText(/drop a song or a saved sheet/i), new File([text], 'dropped.fingerscore.json', { type: 'application/json' }));
+  await user.upload(screen.getByLabelText(/drop a song or your sheets/i), new File([text], 'dropped.fingerscore.json', { type: 'application/json' }));
   expect(await screen.findByText('✓ "Dropped" added to your sheets')).toBeInTheDocument(); expect(listEntries()[0].title).toBe('Dropped');
   expect(screen.getByRole('link', { name: /Open sheet/ })).toHaveAttribute('href', `/sheet?id=${listEntries()[0].id}`);
   await user.click(screen.getByRole('button', { name: 'Add another' })); expect(screen.getByRole('region', { name: 'Your sheets' })).toHaveTextContent('Dropped');
 });
 
 it('a foreign JSON file is refused and nothing is added (review focus 1)', async () => {
-  renderStart(); await user.upload(screen.getByLabelText(/drop a song or a saved sheet/i), new File(['{"name":"x","version":"1.0.0"}'], 'package.json', { type: 'application/json' }));
+  renderStart(); await user.upload(screen.getByLabelText(/drop a song or your sheets/i), new File(['{"name":"x","version":"1.0.0"}'], 'package.json', { type: 'application/json' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('"package.json" isn\'t a fingerscore sheet.'); expect(listEntries()).toEqual([]);
 });
 
@@ -457,7 +458,7 @@ describe('keyboard focus in the gallery', () => {
 
     await deleteSheet('Only');
     await user.keyboard('{Escape}');
-    expect(document.activeElement).toBe(screen.getByLabelText(/drop a song or a saved sheet/i));
+    expect(document.activeElement).toBe(screen.getByLabelText(/drop a song or your sheets/i));
   });
 
   it('deleting the only card while the drop zone shows a result moves focus to the page heading', async () => {
@@ -596,6 +597,58 @@ describe('the library view', () => {
     await user.click(screen.getByRole('button', { name: 'Show library' }));
     expect(screen.getByText('2 sheets saved in this browser')).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'Search your sheets' })).toHaveFocus();
-    expect(screen.getByText('Drop a song or a saved sheet here')).toBeInTheDocument();
+    expect(screen.getByText('Drop a song or your sheets here')).toBeInTheDocument();
+  });
+});
+
+describe('start with a tune', () => {
+  const serveDemo = () => {
+    const fetchMock = vi.fn(async (url: string) => new Response(new Uint8Array(readFileSync(`public${url}`))));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  it('Open loads the tune as a sheet for the chosen instrument', async () => {
+    const fetchMock = serveDemo();
+    useApp.setState({ instId: 'cl' });
+    renderStart();
+    await user.click(screen.getByRole('button', { name: 'Open Greensleeves' }));
+    await vi.waitFor(() => expect(currentPath()).toBe('/sheet'));
+    expect(fetchMock).toHaveBeenCalledWith('/demo/Greensleeves.abc');
+    expect(useApp.getState().doc?.inst).toBe('cl');
+    expect(locationState).toBeNull();
+  });
+
+  it('Play mode opens the tune in Play mode', async () => {
+    serveDemo();
+    renderStart();
+    await user.click(screen.getByRole('button', { name: 'Play mode: Ode to Joy' }));
+    await vi.waitFor(() => expect(currentPath()).toBe('/sheet'));
+    expect(locationState).toEqual({ playMode: true });
+  });
+});
+
+describe('more in fingerscore', () => {
+  it('Fingerings opens for the chosen instrument', () => {
+    useApp.setState({ instId: 'ra' });
+    renderStart();
+    expect(screen.getByRole('link', { name: 'Open Fingerings →' })).toHaveAttribute('href', '/fingerings?inst=ra');
+    expect(screen.getByRole('link', { name: 'Open Scales →' })).toHaveAttribute('href', '/scales');
+  });
+
+  it('Play mode opens the newest saved sheet', async () => {
+    expect(saveEntry({ ...sampleDoc('asax'), title: 'Newest' }, null).ok).toBe(true);
+    renderStart();
+    await user.click(screen.getByRole('button', { name: 'Open a sheet in Play mode →' }));
+    expect(currentPath()).toBe('/sheet');
+  });
+
+  it('Play mode without saved sheets opens the first tune', async () => {
+    const fetchMock = vi.fn(async (url: string) => new Response(new Uint8Array(readFileSync(`public${url}`))));
+    vi.stubGlobal('fetch', fetchMock);
+    renderStart();
+    await user.click(screen.getByRole('button', { name: 'Open a sheet in Play mode →' }));
+    await vi.waitFor(() => expect(locationState).toEqual({ playMode: true }));
+    expect(fetchMock).toHaveBeenCalledWith('/demo/Auld_Lang_Syne.abc');
   });
 });
