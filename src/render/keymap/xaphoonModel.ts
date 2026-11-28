@@ -1,9 +1,10 @@
-import { UP, bandEdges, rounded, upright, uprightFrame, type InstrumentModel, type ModelKey } from './model';
+import { rounded, upright, uprightFrame, type InstrumentModel, type ModelKey } from './model';
 import { v3 } from './project';
 
 /**
- * Xaphoon in C, about 42 cm with its mouthpiece: a straight, widening tube with a saxophone-style mouthpiece and a
- * small flare at the foot. Depth s runs down from where the mouthpiece meets the tube.
+ * Xaphoon in C, about 42 cm: a straight, widening tube with a small flare at the foot. The mouthpiece is part of the
+ * body, not a piece that comes off: the tube narrows into its beak in the same material, with no joint and no
+ * ligature (owner, 2026-11-28). Depth s runs down from where the beak starts to narrow.
  *
  * Holes, in chart order: the top hole, then the thumb hole, the only hole on the back (the chart draws it offset to
  * the left, as it draws a recorder's thumb hole), then holes 3 to 9. The top hole and holes 3 to 9 face forward: eight
@@ -23,8 +24,9 @@ const radius = (s: number): number => {
 };
 
 const tube = upright(-8, TUBE_END, radius);
-const mouthY = (u: number) => 8 + u * MOUTH_LENGTH;
-const mouthpiece = rounded(u => v3(-3 * u ** 3, mouthY(u), 0), u => (u < 0.6 ? 11.5 : 11.5 - ((u - 0.6) / 0.4) ** 1.3 * 5.5), MOUTH_LENGTH);
+/** The beak: from inside the tube's top it narrows to the tip and bends a little back, towards the player. */
+const beakRadius = (u: number): number => (u < 0.55 ? 12.5 - 0.6 * u : 12.17 - ((u - 0.55) / 0.45) ** 1.2 * 6.4);
+const beak = rounded(u => v3(-3 * u ** 3, 4 + u * MOUTH_LENGTH, 0), beakRadius, MOUTH_LENGTH);
 
 const hole = (id: string, name: string, finger: string, s: number, angle: number, d: number): ModelKey =>
   ({ id, name, finger, shape: 'hole', w: d, h: d, layer: 'body', frame: uprightFrame(s, angle, radius(s), 0.3) });
@@ -46,16 +48,11 @@ export const XAPHOON: InstrumentModel = {
   ],
   tilt: [-30, 0],
   distance: 1000,
-  outline: [tube],
+  outline: [tube, beak],
   layers: [{
     id: 'body',
     anchor: v3(0, 0, 0),
-    tubes: [tube],
-    dark: [mouthpiece],
-    edges: [
-      ...bandEdges(-8, -2, 13),
-      ...[0.3, 0.38].map(u => ({ c: v3(0, mouthY(u), 0), n: UP, r: 12.4, onDark: true })), // ligature
-    ],
+    tubes: [tube, beak],
     rims: [{ c: v3(0, -TUBE_END, 0), n: v3(0, -1, 0), r: radius(TUBE_END) }],
   }],
   keys: KEYS,
