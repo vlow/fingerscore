@@ -1,6 +1,6 @@
 # Open points
 
-This file lists what is undecided, unconfirmed or unfinished in fingerscore, for the owner. It replaces the lists that existed only in build conversations. State: 2026-11-25, `main` at `20a465e`.
+This file lists what is undecided, unconfirmed or unfinished in fingerscore, for the owner. It replaces the lists that existed only in build conversations. State: 2026-12-02, `main` at `fe53af0`.
 
 How to use it: decide or do an item, then delete it or move it to "Closed" at the end with the date and one line on the outcome. An item names what decides it and where the related code or text is.
 
@@ -14,9 +14,10 @@ How to use it: decide or do an item, then delete it or move it to "Closed" at th
 | 4 | Must Imprint and Privacy also exist in German? The site is English only. | The lawyer. | — |
 | 5 | Is a phone number published in the Imprint? | The owner, with the lawyer. | `operator.ts`, field `phone` |
 | 6 | The footer and About show a GitHub link only when an address is set. | The owner sets it or leaves it empty. | `src/content/repository.ts` |
-| 7 | Hosting under a sub-path needs a Vite `base` and a router `basename`; neither is set. The host must answer unknown paths with `index.html`. | Where the site will live. | `vite.config.ts`, `src/shell/main.tsx`; README "Hosting" |
+| 7 | Hosting under a sub-path needs a Vite `base` and a router `basename`; neither is set. The nginx configuration assumes the root of a domain. | Where the site will live. | `vite.config.ts`, `src/shell/main.tsx`, `deploy/nginx/`; README "Hosting" |
 | 8 | Trademark clearance for the name and the logo. | The owner. | — |
 | 9 | No test with a real screen reader and none on a real phone. Automated checks run in Chromium only. | One session with VoiceOver, one on a phone. | README "Checks → Not tested" |
+| 41 | The Privacy page's list of stored items lacks `fingerscore.keysPanel`, which the keyboard shortcuts panel writes. The fix is commit `d9c834a` on branch `claude/storage-keys-panel`, pushed but without a pull request. | Open a pull request for the branch and merge it. | `src/content/storageItems.ts` |
 
 ## 2. Decisions taken for the owner that are not yet confirmed
 
@@ -35,6 +36,7 @@ Each of these was made during a build so that work could continue. Reversing one
 | 18 | Headroom above the staff is as tall as the highest thing any note draws, plus 4 px. Sheets with very high notes, and sheets with triplet marks above their notes (about 13 px per system), are taller than before. | Notes no longer run into lyrics or brackets. | `src/render/sheetLayout.ts`, `src/render/ink.ts` |
 | 19 | With four or five jump marks in one narrow bar, their text can shrink below 10 px, down to 6 px. | Small text beats overlapping text, and such a bar is one the notice already names as wrong. | `src/render/JumpMarks.tsx` |
 | 20 | The alternate-fingering popover loads on the first click on a mark, as a feature chunk of its own (README "Bundle layers"). | Prefetch on hover would remove the wait; the pill has no intent handler yet. | `src/pages/sheet/useAltFingering.tsx` |
+| 42 | Play mode's tempo slider runs from 25 % to 150 % of the sheet's tempo, within 20–300 BPM. The metronome beats quarters in 4/4, 3/4 and 2/4, dotted quarters in 6/8 and halves in 2/2, with a higher click on beat 1. It starts off each time Play mode opens. No key changes the tempo. | The design left these calls to the builder for the owner to correct. | `src/ui/PlayMode.tsx`, `src/audio/metronome.ts`; spec `2026-11-27-fingerscore-play-mode-metronome-design.md` |
 
 ## 3. Trial choices
 
@@ -50,18 +52,17 @@ Each of these was made during a build so that work could continue. Reversing one
 | 23 | Play mode's auto-scroll moves down the page at a steady speed. It follows neither repeats nor jumps. | Following the play order means a time-indexed rewrite of the scroll. | `src/domain/playMode.ts` |
 | 24 | Double Segno, double Coda and "D.S.S." are dropped at import with a notice. Quoted text in ABC ("D.S. al Coda" above a note) is not read; the decorations are. | — | `src/import/jumpMarks.ts`, `src/import/abc.ts` |
 | 25 | Third endings: the model stores endings 1 and 2 only. | After a jump, a third ending plays together with the second. | `src/domain/types.ts` |
-| 26 | The song title comes from the file name. | **In progress:** branch `claude/song-title-extraction-607074` holds one commit, "imports take the song title from the file, else the file name". It is not merged. | `src/import/buildDoc.ts` |
 | 27 | MuseScore 1 files are refused. | The owner parked the licensing question. | `src/import/mscz.ts` |
 | 28 | Chord symbols with raised extensions overlap when chords sit close, on screen and in the PDF. | `MIN_CONDENSE` sets how far text is squeezed. | `src/render/lyrics.ts` |
-| 29 | A performance pass. The handoff's build order named one; none was done. | The per-layer bundle budgets and the PDF timing tests exist. | — |
+| 29 | A performance pass. The handoff's build order named one; none was done. Only the fingering charts were sped up (`37fb97e`, `4621bde`). | The per-layer bundle budgets and the PDF timing tests exist. | — |
 | 30 | Fingering tables other than the Xaphoon's are not signed off by players. The sheet's legend says "fingering data: draft". | A player of each instrument checks the table. | `docs/fingering-gaps.md`; README "Fingering data status" |
+| 43 | The instrument drawings on the Fingerings page place keys and holes from typical instruments, not from measurements. Open doubts: the order of the sax palm keys, the clarinet's left-pinky keys, the flute's trill keys, and which finger covers the Xaphoon's top hole (the drawing assumes the left index). | A player of each family checks the drawing. | `docs/superpowers/specs/2026-11-27-fingerscore-fingerings-design.md`, section 8 |
 | 31 | A real MuseScore file with a D.S. jump has not been seen. The owner's sample files hold "D.C. al Coda". | The reader expects `jumpTo` = `segno`, which follows from the marker's label. | `src/import/mscz/shared.ts` |
 
 ## 5. Technical debt
 
 | # | Open point | Notes | Where |
 |---|---|---|---|
-| 33 | One wall-clock test ("300 bars of triplet sixteenths take less than twice the time of 150 bars") does not skip its budget in the coverage run, unlike two similar tests. It failed twice in local coverage runs under load and passes on the pipeline. | Use `instrumented` as the other two do. | `src/render/scaling.test.tsx`, `src/test/timing.ts` |
 | 34 | Holding the reader's place when the sheet's height changes is tested in Chromium only. Firefox adjusts scroll on its own and could correct twice. | Try it in Firefox and Safari. | `src/pages/sheet/HoldView.tsx` |
 | 35 | Printing while Lyrics or Chords mode is on relies on the browser's `beforeprint` event to drop the forced band. If a browser fires it late, the page prints with an empty band in every system. | Tested with dispatched events, not a real print dialog. | `src/pages/sheet/usePrinting.ts` |
 | 36 | The width of jump-mark text is measured with the font loaded in the page; the PDF draws with the embedded font file. A 4 % margin covers the difference. | Matters only in a crowded bar. | `src/render/JumpMarks.tsx` |
@@ -72,7 +73,7 @@ Each of these was made during a build so that work could continue. Reversing one
 
 | # | Open point | Notes |
 |---|---|---|
-| 39 | Five local branches from parallel sessions are fully contained in `main`: `claude/add-play-mode-extension-42904f`, `claude/backing-tracks-concept-8b9d74`, `claude/dark-mode-implementation-14886d`, `claude/design-updates-integration-797ef6`, `claude/fingerscore-cicd-pipeline-ddf2f5`. Some have worktrees under `.claude/worktrees/`. | Delete them once their sessions are done. |
+| 39 | 23 local branches from parallel sessions are fully contained in `main`; `git branch --merged main` lists them. Most have a worktree under `.claude/worktrees/`. | Delete them and their worktrees once their sessions are done. |
 | 40 | The folder `samples/` (the owner's test files) and `fingerscore-handoff/reference/` are git-ignored and must never be committed. | Standing rule. |
 
 ## Where the other records are
@@ -85,4 +86,5 @@ Each of these was made during a build so that work could continue. Reversing one
 
 ## Closed
 
-Nothing yet.
+- #26, 2026-11-25: imports take the song title from the file, else the file name (PR #5).
+- #33, 2026-11-28: the 300-bar timing test skips its budget in the coverage run (`37fb97e`) and times both sizes in turns (`98868f6`).
