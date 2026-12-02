@@ -347,6 +347,19 @@ Known gaps, with the sources checked for each, are in [docs/fingering-gaps.md](d
 - PDF: [jsPDF](https://github.com/parallax/jsPDF) and [svg2pdf.js](https://github.com/yWorks/svg2pdf.js), both MIT.
 - Licences of every package in the build and both fonts: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The app serves the same text as `third-party-notices.txt`. The list of packages is in `third-party-packages.json`; `npm run notices` rewrites it.
 
+## Licence
+
+Copyright © 2026 Florian Engel.
+
+fingerscore is free software under the GNU Affero General Public License, version 3 or later (AGPL-3.0-or-later). The full text is in [LICENSE](LICENSE). You may use, study, change and share it. If you share a changed copy, or run one for others over a network, you must offer them its source under the same licence (section 13). The footer's GitHub link offers the source of this copy; a changed copy sets `repositoryUrl` in `src/content/repository.ts` to its own source.
+
+These files are not under the AGPL. They keep the SIL Open Font License 1.1:
+
+- `src/data/glyphs.json`: outline paths from Bravura by Steinberg. Licence in [licenses/Bravura-OFL.txt](licenses/Bravura-OFL.txt).
+- `src/pdf/fonts/*.ttf`: Atkinson Hyperlegible by the Braille Institute. Licence in [src/pdf/fonts/OFL.txt](src/pdf/fonts/OFL.txt).
+
+The packages in the build keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ## Hosting
 
 Do these steps before the site goes public.
