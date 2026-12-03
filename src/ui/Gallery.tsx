@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type Ref } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { incipit, INCIPIT_HEIGHT, INCIPIT_LINES, type IncipitNote } from '../domain/incipit';
 import type { Family } from '../domain/instruments';
 import { familyCounts, SORTS, viewEntries, type SortBy, type ViewOptions } from '../domain/libraryView';

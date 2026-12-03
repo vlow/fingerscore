@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import Article from '../ui/Article';
 
 const LAST_CHANGED = '2026-12-02';

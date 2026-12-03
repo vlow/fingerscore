@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import Footer from './Footer';
 
 const renderFooter = (repositoryUrl?: string) => render(<MemoryRouter><Footer repositoryUrl={repositoryUrl} /></MemoryRouter>);

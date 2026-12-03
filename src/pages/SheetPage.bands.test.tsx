@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { DEFAULT_PREFS } from '../domain/transpose';
 import { bare } from '../test/bandSheets';
 import { useApp } from '../state/store';

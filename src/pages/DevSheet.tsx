@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
 import { ORDER } from '../domain/instruments';

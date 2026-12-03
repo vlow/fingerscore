@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { operator, type Operator } from '../content/operator';
 import { STORAGE_ITEMS } from '../content/storageItems';
 import Article from '../ui/Article';
