@@ -34,6 +34,11 @@ export default function About({ details = operator }: { details?: Operator }) {
         MIDI files, JSZip for archives, and jsPDF with svg2pdf.js for PDF export.
         {details.repositoryUrl !== '' && <> The source is on <a href={details.repositoryUrl}>GitHub</a>.</>}
       </p>
+      <p>
+        fingerscore is free software under the{' '}
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License</a>, version 3 or later. You
+        may use, change and share it. Whoever shares a changed copy, or runs one for others, must offer its source.
+      </p>
       <h2>Thanks & credits</h2>
       <p>
         The fingerings come from published charts: The Woodwind Fingering Guide by Timothy Reichard, Sax Teacher UK, Tomplay,

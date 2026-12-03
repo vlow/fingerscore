@@ -183,6 +183,12 @@ describe('About', () => {
     expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://example.org/repo');
   });
 
+  it('names the licence and links its text', () => {
+    inRouter(<About details={owner} />);
+    expect(bodyText()).toContain('fingerscore is free software under the GNU Affero General Public License, version 3 or later.');
+    expect(screen.getByRole('link', { name: 'GNU Affero General Public License' })).toHaveAttribute('href', 'https://www.gnu.org/licenses/agpl-3.0.html');
+  });
+
   it('credits the sources, not FreeSerif, and links the notices with a plain anchor', () => {
     inRouter(<Routes><Route path="/" element={<About details={owner} />} /><Route path="*" element={<p>moved</p>} /></Routes>);
     for (const s of ['The Woodwind Fingering Guide', 'Sax Teacher UK', 'Bravura', 'Atkinson Hyperlegible']) expect(bodyText()).toContain(s);
