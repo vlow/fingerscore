@@ -9,7 +9,7 @@ import { vendorChunking } from './vendor-chunk';
 const [group] = vendorChunking.groups;
 
 it('the group matches the shell packages and nothing else', () => {
-  for (const id of ['/x/node_modules/react-dom/cjs/react-dom.production.js', '/x/node_modules/@remix-run/router/dist/router.js', '/x/node_modules/scheduler/index.js']) {
+  for (const id of ['/x/node_modules/react-dom/cjs/react-dom.production.js', '/x/node_modules/react-router/dist/development/chunk-ABC.mjs', '/x/node_modules/scheduler/index.js']) {
     expect(group.test.test(id), id).toBe(true);
   }
   for (const id of ['/x/node_modules/react-router-dom-extra/index.js', '/x/node_modules/jspdf/dist/jspdf.es.min.js', '/x/node_modules/zustand/esm/index.mjs', '/x/src/shell/App.tsx']) {

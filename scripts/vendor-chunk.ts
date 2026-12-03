@@ -5,7 +5,7 @@
 // an upgrade of Rolldown, Vite or the React plugin.
 // Only the shell's packages: a group that matched all of node_modules would pull jsPDF and the file readers into the shell.
 
-export const VENDOR_PACKAGES = ['react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom', '@remix-run/router'] as const;
+export const VENDOR_PACKAGES = ['react', 'react-dom', 'scheduler', 'react-router'] as const;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const names = VENDOR_PACKAGES.map(p => escape(p).replace('/', '[\\\\/]')).join('|');

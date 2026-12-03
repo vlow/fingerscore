@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import { TUNES, type Tune } from '../content/tunes';
 import { displayName, inst } from '../domain/instruments';
 import type { InstId } from '../domain/types';

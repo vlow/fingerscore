@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { operator, type Operator } from '../content/operator';
 import Article from '../ui/Article';
 import styles from './Imprint.module.css';

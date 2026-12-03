@@ -3,7 +3,7 @@ import { isTransposing, noteNameFlat } from '../domain/instruments';
 import { keyName, mod12 } from '../domain/keys';
 import { reasonText } from '../domain/transpose';
 import type { Doc } from '../domain/types';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { writeAddress } from '../pages/fingerings/address';
 import { readSoprano } from '../pages/fingerings/prefs';
 import { instNoun, shiftLabel } from './labels';
