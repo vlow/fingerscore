@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { formatDate } from '../content/operator';
+import { formatDate } from '../content/formatDate';
 import styles from './Article.module.css';
 
 interface Props {

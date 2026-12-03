@@ -17,7 +17,6 @@ function details(name: string, override = ''): string {
   name: ${JSON.stringify(name)},
   address: ['1 Test Street', '12345 Testville', 'Testland'],
   email: 'test@example.org',
-  phone: '+00 000 0000',
   representedBy: '',
   register: '',
   vatId: '',
@@ -27,9 +26,11 @@ function details(name: string, override = ''): string {
   logRetention: '7 days',
   repositoryUrl: '',
   aboutLead: 'A test lead.',
+  authorName: 'Test',
   authorBio: 'A test bio.',
   story: ['A test paragraph.'],
   pullQuote: '',
+  supportIntro: '',
   ...{ ${override} },
 };
 `,
@@ -56,10 +57,10 @@ describe('scripts/check-release.ts', { timeout: 30_000 }, () => {
     expect(r.code).toBe(0);
   });
 
-  it('exits 1 on the committed details file', () => {
+  it('reads the committed details file by default', () => {
     const r = run();
-    expect(r.code).toBe(1);
-    expect(r.out).toContain('check:release: still a placeholder: name');
+    expect(r.out).toMatch(/^check:release: /m);
+    expect(r.out).not.toContain('exports no operator');
   });
 
   it('reports a field the module leaves out', () => {
@@ -79,9 +80,9 @@ describe('scripts/check-release.ts', { timeout: 30_000 }, () => {
   });
 
   it('reports a field of the wrong type', () => {
-    const r = run(details('Test Person', 'phone: 5, address: "1 Test Street"'));
+    const r = run(details('Test Person', 'email: 5, address: "1 Test Street"'));
     expect(r.code).toBe(1);
-    expect(r.out).toContain('check:release: wrong type: phone');
+    expect(r.out).toContain('check:release: wrong type: email');
     expect(r.out).toContain('check:release: wrong type: address');
   });
 

@@ -45,6 +45,10 @@
   --c-kbd-edge: #C2C6CE;
   --c-flash: #FFE9A8;
   --c-scrim: rgba(21,23,28,0.38);
+  /* The German flag on the About page; the same in every theme. */
+  --c-flag-de-black: #000000;
+  --c-flag-de-red: #DD0000;
+  --c-flag-de-gold: #FFCE00;
 }
 
 /* dark: explicit choice */

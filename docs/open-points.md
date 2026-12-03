@@ -8,11 +8,10 @@ How to use it: decide or do an item, then delete it or move it to "Closed" at th
 
 | # | Open point | What decides it | Where |
 |---|---|---|---|
-| 1 | The owner's details are placeholders: name, address, e-mail, phone, person responsible for content, host name and address, log retention, About lead, author bio, story. | The owner fills them in. `npm run check:release` fails while one is missing. A tag `v*` runs that check in the pipeline. | `src/content/operator.ts` |
+| 1 | The owner's details are placeholders: name, address, e-mail, person responsible for content, host name and address, log retention, About lead, author bio, story. | The owner fills them in. `npm run check:release` fails while one is missing. A tag `v*` runs that check in the pipeline. | `src/content/operator.ts` |
 | 2 | Terms, Privacy and Imprint are drafts. | A lawyer reads them. | `src/pages/Terms.tsx`, `Privacy.tsx`, `Imprint.tsx` |
 | 3 | Is the notice at import ("Only import songs you have the rights to") enough, or is a one-time confirmation needed? | The lawyer. The owner chose the notice on the condition that it suffices. | `src/ui/RightsNotice.tsx`; drop zone, library view, File menu |
 | 4 | Must Imprint and Privacy also exist in German? The site is English only. | The lawyer. | — |
-| 5 | Is a phone number published in the Imprint? | The owner, with the lawyer. | `operator.ts`, field `phone` |
 | 6 | The footer and About show a GitHub link only when an address is set. | The owner sets it or leaves it empty. | `src/content/repository.ts` |
 | 7 | Hosting under a sub-path needs a Vite `base` and a router `basename`; neither is set. The host must answer unknown paths with `index.html`. | Where the site will live. | `vite.config.ts`, `src/shell/main.tsx`; README "Hosting" |
 | 8 | Trademark clearance for the name and the logo. | The owner. | — |
@@ -85,4 +84,7 @@ Each of these was made during a build so that work could continue. Reversing one
 
 ## Closed
 
-Nothing yet.
+- 2026-12-02, #5: the Imprint publishes no phone number. The owner decided this. Whether e-mail alone meets § 5 (1) No. 2 DDG stays with the lawyer under #2.
+- 2026-12-02: the Imprint drops the section "Consumer dispute resolution". § 36 VSBG binds only traders with consumer contracts, and § 36 (3) exempts those with 10 or fewer employees; fingerscore sells nothing. The lawyer can confirm under #2.
+- 2026-12-02: the Terms name fair use "where applicable", against the design rule that they must not rely on it (`docs/superpowers/specs/2026-11-24-fingerscore-v2-pages-design.md`, section 2). The owner decided: the site is used outside Germany, where fair use can apply. German law still governs the terms; the private-copy rule stays unmentioned.
+- 2026-12-02: the About page's budget rises from 3072 to 4096 brotli bytes (`bundle-budget.json`). The owner decided: the two support boxes took the page to 3220 bytes; 4096 is that size plus 25 %, rounded up.

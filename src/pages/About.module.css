@@ -1,40 +1,119 @@
 .lead {
-  margin: 0 0 24px;
+  margin: 0;
   color: var(--c-text);
   font-size: 20px;
   line-height: 1.5;
 }
 
+/* A sign-off under the story, as at the end of a letter: a short rule, then the author. No box, so it reads as part of the text. */
 .author {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 0 8px;
+  margin: 20px 0 0;
 }
 
-.avatar {
-  display: grid;
+.author::before {
+  content: '';
   flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--c-primary-bg);
-  color: var(--c-on-accent);
-  font-size: 16px;
-  font-weight: 700;
+  width: 24px;
+  height: 2px;
+  background: var(--c-accent);
+}
+
+/* Beats the paragraph spacing of the Article layout. */
+.author .name,
+.author .bio {
+  margin: 0;
 }
 
 .name {
-  margin: 0;
   color: var(--c-text);
   font-weight: 700;
 }
 
 .bio {
-  margin: 0;
   color: var(--c-muted);
   font-size: 14px;
+  font-style: italic;
+}
+
+.intro {
+  margin: 0 0 16px;
+}
+
+/* Two quiet columns under a hairline each, side by side; stacked on a narrow screen. Part of the text, not a banner. */
+.support {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px 32px;
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 14px;
+  border-top: 2px solid var(--c-accent);
+}
+
+.box h3 {
+  margin: 0 0 6px;
+  color: var(--c-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.box p {
+  flex: 1;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+.box .label {
+  flex: none;
+  margin: 0 0 6px;
+  color: var(--c-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The German flag before the label, drawn in CSS; an outline keeps the black band visible on a dark page. */
+.box .flag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flag::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(var(--c-flag-de-black) 0 33.33%, var(--c-flag-de-red) 33.33% 66.67%, var(--c-flag-de-gold) 66.67%);
+  box-shadow: 0 0 0 1px var(--c-border);
+}
+
+.box a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.box a:hover {
+  text-decoration: underline;
+}
+
+.box a:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
 }
 
 .quote {
