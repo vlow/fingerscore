@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { writeMidi, type MidiEvent } from 'midi-file';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { sampleDoc } from '../domain/fixture';
 import { serializeFile, serializeLibrary } from '../domain/persistence';
 import { DEFAULT_PREFS } from '../domain/transpose';

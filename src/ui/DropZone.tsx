@@ -1,5 +1,5 @@
 import { useId, useState, type ChangeEvent, type DragEvent, type ReactNode, type Ref } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { importedMessage, importMessage, readImport } from '../domain/persistence';
 import type { Doc } from '../domain/types';
 import { ACCEPT, parseFile } from '../import';

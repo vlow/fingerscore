@@ -204,7 +204,7 @@ The PDF code and fonts load on the first click of Download PDF (see "PDF"). Play
 
 The build has three layers. `npm run check:bundle` measures each after a build, in brotli bytes, and fails when one is over its limit in `bundle-budget.json`.
 
-- **Shell:** the code every visitor downloads first: `src/shell/` (header, footer, theme, router, route table), React, React Router and zustand. 55,230 bytes today, limit 61,440. The check fails when any other module ends up in the shell and names the import chain that pulled it in.
+- **Shell:** the code every visitor downloads first: `src/shell/` (header, footer, theme, router, route table), React, React Router and zustand. 60,436 bytes today, limit 61,440. The check fails when any other module ends up in the shell and names the import chain that pulled it in.
 - **Routes:** one per page, the page's own code beyond the shell. The sheet page is the largest: 64,754 bytes, limit 81,920.
 - **Features:** code a page loads with `import()`: play mode, the panels, the popover, the file readers, the PDF engine.
 

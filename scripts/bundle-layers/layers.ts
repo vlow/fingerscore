@@ -23,7 +23,7 @@ export interface LayerReport {
 /** Code the shell may hold: its own folder, the files below, and the framework packages. */
 // index.html is the build's entry module; it carries no code of its own.
 const SHELL_FILES = ['index.html', 'src/styles/global.css', 'src/styles/tokens.css', 'src/content/repository.ts'];
-const SHELL_PACKAGES = ['react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom', '@remix-run/router', 'zustand', '@fontsource/atkinson-hyperlegible'];
+const SHELL_PACKAGES = ['react', 'react-dom', 'scheduler', 'react-router', 'zustand', '@fontsource/atkinson-hyperlegible'];
 const SHELL_ENTRY = 'src/shell/main.tsx';
 
 /** The package a module ID belongs to, from its last node_modules segment; null for the app's own code. */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { previewTrack, stopPreview } from '../audio/player';
 import { displayName, inst, noteNameFlat } from '../domain/instruments';
 import { buildDoc } from '../import/buildDoc';

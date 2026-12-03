@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import s from './Steps.module.css';
 
 interface Props { current: 'track' | 'sheet' }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import type { FingeringOption, RecorderSystem } from '../../domain/fingerings';
 import { inst } from '../../domain/instruments';
 import type { InstId } from '../../domain/types';

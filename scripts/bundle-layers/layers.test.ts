@@ -44,7 +44,7 @@ describe('computeLayers', () => {
   });
 
   it('allows the listed packages and files', () => {
-    const allowed = ['node_modules/react-router/dist/index.js', 'node_modules/@remix-run/router/dist/router.js', 'node_modules/zustand/esm/vanilla.mjs',
+    const allowed = ['node_modules/react-router/dist/development/index.mjs', 'node_modules/zustand/esm/vanilla.mjs',
       'node_modules/scheduler/index.js', 'src/styles/global.css', 'src/styles/tokens.css', 'src/content/repository.ts', '\0vite/preload-helper.js', 'index.html'];
     const graph = GRAPH.map(c => (c.isEntry ? { ...c, moduleIds: [...c.moduleIds, ...allowed] } : c));
     expect(computeLayers(graph, ROUTES, noImporters).shell.outside).toEqual([]);
