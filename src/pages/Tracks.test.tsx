@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { act, render, screen, within } from '@testing-library/react';
 import { previewTrack, stopPreview } from '../audio/player';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { DEFAULT_PREFS } from '../domain/transpose';
 import { parseMidi } from '../import/midi';
 import { useApp } from '../state/store';

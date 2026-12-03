@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { sampleDoc } from '../domain/fixture';
 import App from './App';
 import { routeModule, routePath } from './routes';

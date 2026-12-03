@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { optionsFor, type RecorderSystem } from '../domain/fingerings';
 import { FAMILIES, familyMembers, inst, isTransposing } from '../domain/instruments';
 import type { InstId } from '../domain/types';

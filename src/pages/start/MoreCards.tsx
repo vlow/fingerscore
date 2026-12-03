@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { inst } from '../../domain/instruments';
 import type { InstId } from '../../domain/types';
 import { routeIntent } from '../../shell/routes';
