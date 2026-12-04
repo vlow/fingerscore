@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import type { Derived } from '../../domain/derive';
 import type { Doc } from '../../domain/types';
-import { SHEET, type SheetLayout } from '../../render/layout';
+import { type SheetLayout } from '../../render/layout';
 import { lazyComponent, lazyModule } from '../../shell/lazy';
 import { LoadBoundary } from '../../shell/LoadBoundary';
 import type { Mode } from '../../ui/ModeSwitch';
@@ -99,7 +99,7 @@ export function useEditPanelSlot(p: PanelSlot) {
   const renderUnderSystem = (systemIndex: number) => {
     const at = selectedId === null ? undefined : place.get(selectedId);
     if (mode === 'view' || selectedId === null || !at || at.system !== systemIndex) return null;
-    const left = Math.round(Math.max(0, Math.min(SHEET.systemWidth - PANEL_WIDTH, at.x - PANEL_WIDTH / 2)));
+    const left = Math.round(Math.max(0, Math.min(layout.format.systemWidth - PANEL_WIDTH, at.x - PANEL_WIDTH / 2)));
     return (
       <LoadBoundary compact key={mode}>
         <Suspense fallback={<div className={s.panel} style={{ left, visibility: 'hidden' }} aria-hidden="true" />}>

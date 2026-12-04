@@ -5,7 +5,7 @@ import { SystemView, tieSegments } from './SystemView';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
 import { DEFAULT_PREFS } from '../domain/transpose';
-import { SHEET } from './layout';
+import { NARROW_FORMAT, SHEET } from './layout';
 import { layoutSheet } from './sheetLayout';
 import { pathBox } from './pathBox';
 import { hasPill, spreadPills } from './pillSpread';
@@ -25,6 +25,42 @@ function renderDoc(doc: Doc, playingId: string | null = null, extra: Partial<Par
 
 const setup = (id: InstId, patch: Partial<Doc> = {}, extra: Partial<Parameters<typeof Paper>[0]> = {}) =>
   renderDoc({ ...sampleDoc(id), ...patch }, null, extra);
+
+describe('Paper width', () => {
+  const doc = sampleDoc('asax');
+  const derived = derive(doc, DEFAULT_PREFS);
+
+  it('draws systems at the narrow width', () => {
+    const { container } = render(
+      <Paper doc={doc} derived={derived} layout={layoutSheet(doc, derived, {}, NARROW_FORMAT)} playingId={null} />,
+    );
+    const systems = container.querySelectorAll('[data-testid="system"]');
+    expect(systems.length).toBeGreaterThan(0);
+    for (const s of systems) {
+      expect(s).toHaveAttribute('width', '430');
+      expect(s.getAttribute('viewBox')).toMatch(/^0 0 430 /);
+    }
+    expect((screen.getByTestId('paper') as HTMLElement).style.getPropertyValue('--system-w')).toBe('430px');
+    expect((screen.getByTestId('paper') as HTMLElement).style.getPropertyValue('--paper-w')).toBe('510px');
+  });
+
+  it('desktop paper is unchanged', () => {
+    const { container } = renderDoc(doc);
+    const paper = screen.getByTestId('paper') as HTMLElement;
+    expect(paper.style.getPropertyValue('--system-w')).toBe('');
+    expect(paper.style.getPropertyValue('--paper-w')).toBe('');
+    for (const s of container.querySelectorAll('[data-testid="system"]')) expect(s).toHaveAttribute('width', '860');
+  });
+
+  it('touch paper scales the systems only', () => {
+    const { container } = renderDoc(doc, null, { touch: true, zoom: 0.76 });
+    expect(screen.getByTestId('paper').className).toContain('paperTouch');
+    const zoomed = container.querySelector('[data-systems]') as HTMLElement;
+    expect(zoomed.style.zoom).toBe('0.76');
+    expect(zoomed.querySelectorAll('[data-testid="system"]').length).toBeGreaterThan(0);
+    expect(zoomed.contains(screen.getByLabelText('Sheet title'))).toBe(false);
+  });
+});
 
 describe('Paper', () => {
   it('readOnly draws plain headings and nothing to click', () => {

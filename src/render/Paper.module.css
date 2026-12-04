@@ -1,6 +1,6 @@
 /* The printed sheet, after the prototype paper (Editor.dc.html). */
 .paper {
-  width: 940px;
+  width: var(--paper-w, 940px);
   margin: 0 auto;
   padding: 48px 40px 36px;
   background: var(--c-paper);
@@ -8,6 +8,11 @@
   box-shadow: 0 1px 2px color-mix(in srgb, var(--c-shadow) 35%, transparent), 0 8px 28px color-mix(in srgb, var(--c-shadow) 45%, transparent);
   color: var(--c-ink);
   font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+.paperTouch {
+  width: 100%;
+  padding: 24px 16px 36px;
 }
 
 .heading {
@@ -95,7 +100,7 @@
 /* One system; slot content (alt-fingering pills) is positioned absolutely in system coordinates. */
 .system {
   position: relative;
-  width: 860px;
+  width: var(--system-w, 860px);
   height: 290px;
 }
 

@@ -107,7 +107,7 @@ function Sheet({ doc }: { doc: Doc }) {
   const { playerRef, playing, playingId, playError, togglePlay, stopPlay } = usePlayback(doc, selectedId);
   // The popover's "Show on instrument" opens the Fingering panel, which is set up further down.
   const showOnInstrument = useRef<(id: string) => void>(() => {});
-  const { openAlt, closeAlt, renderUnderChart, altLoadFailed } = useAltFingering(doc, firstBar, i.kind, id => showOnInstrument.current(id));
+  const { openAlt, closeAlt, renderUnderChart, altLoadFailed } = useAltFingering(doc, firstBar, i.kind, layout.format.systemWidth, id => showOnInstrument.current(id));
   const { onSheetKey, onToolbarKey } = useSheetKeys({
     doc, derived, mode, selectedId, openAlt, stops, paperRef, select, applyNoteEdit, togglePlay,
   });

@@ -1,9 +1,9 @@
-import { Fragment, useId, useMemo, type ReactNode } from 'react';
+import { Fragment, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { Derived } from '../domain/derive';
 import type { Doc } from '../domain/types';
 import { usePaper } from '../shell/theme';
 import { ChartDefs } from './FingeringChart';
-import type { SheetLayout } from './layout';
+import { DESKTOP_FORMAT, type SheetLayout } from './layout';
 import type { BandForce } from './sheetLayout';
 import styles from './Paper.module.css';
 import { chartedOptions, SystemView, tieSegments, type UnderChart } from './SystemView';
@@ -26,6 +26,10 @@ export interface PaperProps {
   forceShow?: BandForce;
   /** HTML directly below system i (the editing panels); not printed. */
   renderUnderSystem?(systemIndex: number): ReactNode;
+  /** A touch layout: narrower padding, the paper as wide as its column. */
+  touch?: boolean;
+  /** Scales the systems (not the heading) to fit the column; see `zoom` in CSS. */
+  zoom?: number;
 }
 
 /** The printed sheet: editable heading, tempo and key line, systems, legend. */
@@ -33,7 +37,6 @@ export function Paper(p: PaperProps): JSX.Element {
   const { doc, derived, layout } = p;
   const { paper } = usePaper();
   const ties = useMemo(() => tieSegments(derived, layout), [derived, layout]);
-  const last = layout.systems.length - 1;
   const forcedLyrics = !!p.forceShow?.lyrics && !doc.show.lyrics;
   const forcedChords = !!p.forceShow?.chords && !doc.show.chords;
   const show = useMemo(
@@ -43,8 +46,25 @@ export function Paper(p: PaperProps): JSX.Element {
   // Every system's charts are drawn once here and placed with <use>; ids must be unique on the page, and may not hold colons.
   const chartPrefix = `fc${useId().replace(/:/g, '')}`;
   const charts = useMemo(() => chartedOptions(derived, layout.systems, show), [derived, layout, show]);
+  // Desktop sets nothing, so the CSS fallbacks (940px, 860px) apply.
+  const { systemWidth } = layout.format;
+  const widths = systemWidth === DESKTOP_FORMAT.systemWidth
+    ? undefined
+    : { '--system-w': `${systemWidth}px`, '--paper-w': `${systemWidth + 80}px` } as CSSProperties;
+  const systems = layout.systems.map(s => {
+    const under = p.readOnly ? null : p.renderUnderSystem?.(s.index);
+    return (
+      <Fragment key={s.index}>
+        <SystemView doc={doc} show={show} derived={derived} system={s} beams={layout.beams} tuplets={layout.tuplets} ties={ties[s.index]}
+          systemWidth={systemWidth}
+          playingId={p.playingId} selectedId={p.readOnly ? null : p.selectedId ?? null} onSelect={p.onSelect} readOnly={p.readOnly} lastSystem={s.index === layout.systems.length - 1}
+          renderUnderChart={p.readOnly ? undefined : p.renderUnderChart} onChartClick={p.readOnly ? undefined : p.onChartClick} chartPrefix={chartPrefix} />
+        {under != null && under !== false && <div className={styles.underSystem} data-under-system="" data-print-hide="">{under}</div>}
+      </Fragment>
+    );
+  });
   return (
-    <article className={`paper ${styles.paper}`} data-testid="paper" data-paper={paper}
+    <article className={`paper ${styles.paper}${p.touch ? ` ${styles.paperTouch}` : ''}`} style={widths} data-testid="paper" data-paper={paper}
       data-forced-lyrics={forcedLyrics ? '' : undefined} data-forced-chords={forcedChords ? '' : undefined}>
       {p.readOnly ? (
         <header className={styles.heading}>
@@ -68,17 +88,7 @@ export function Paper(p: PaperProps): JSX.Element {
       <svg className={styles.chartDefs} data-chart-defs="" width={0} height={0} aria-hidden="true">
         <ChartDefs prefix={chartPrefix} kind={derived.inst.kind} style={doc.chartStyle} options={charts} />
       </svg>
-      {layout.systems.map(s => {
-        const under = p.readOnly ? null : p.renderUnderSystem?.(s.index);
-        return (
-          <Fragment key={s.index}>
-            <SystemView doc={doc} show={show} derived={derived} system={s} beams={layout.beams} tuplets={layout.tuplets} ties={ties[s.index]}
-              playingId={p.playingId} selectedId={p.readOnly ? null : p.selectedId ?? null} onSelect={p.onSelect} readOnly={p.readOnly} lastSystem={s.index === last}
-              renderUnderChart={p.readOnly ? undefined : p.renderUnderChart} onChartClick={p.readOnly ? undefined : p.onChartClick} chartPrefix={chartPrefix} />
-            {under != null && under !== false && <div className={styles.underSystem} data-under-system="" data-print-hide="">{under}</div>}
-          </Fragment>
-        );
-      })}
+      {p.zoom === undefined ? systems : <div data-systems="" style={{ zoom: p.zoom }}>{systems}</div>}
       <footer className={styles.legend}>
         <span>{derived.legend}</span>
         <span>fingerscore.eu</span>
