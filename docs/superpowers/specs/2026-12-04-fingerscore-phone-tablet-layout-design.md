@@ -1,0 +1,191 @@
+# fingerscore: phone and tablet layout, phase 1 (reading and playing) — design
+
+Date: 2026-12-04 · Status: approved by the owner in conversation on 2026-12-04
+
+This document defines how fingerscore lays itself out on a phone and on a tablet, for reading a sheet and for Play mode. It is written for the builder. The design comes from the owner's boards on the fingerscore design canvas: "App · iPhone (390 × 844)" (`AppPhone.dc.html`), "App · iPad landscape (1180 × 820)" (`AppIPad.dc.html`) and "App · iPad portrait (820 × 1180)" (`AppIPadPortrait.dc.html`). The canvas is the owner's "fingerscore" Design artifact on claude.ai; the boards are its files `project/AppPhone.dc.html`, `project/AppIPad.dc.html` and `project/AppIPadPortrait.dc.html`. They are not in the repository: the builder reads them with the artifact tools, and each board's "notes" list states its rules. Where this document says "after the board", the board decides paddings, sizes and contents.
+
+## 1. Intent
+
+fingerscore is used today at a desk. The sheet paper is 940 px wide and scrolls sideways on anything narrower. A player who puts a phone or an iPad on the music stand cannot read the sheet without zooming and panning. Phase 1 makes a sheet readable and playable on those screens: the notes fit the width, a tap on a note shows its fingering, and Play mode turns pages by touch.
+
+## 2. Goals, non-goals, anti-goals
+
+**Goals**
+
+1. Three layouts besides the desktop one, after the boards: phone, tablet portrait, tablet landscape (§4).
+2. The sheet fits the screen width: fewer, wider bars per line instead of a sideways scroll (§5).
+3. On the sheet page in View mode, every layout shows the selected note's fingering, the key with its − / + stepper and fit check, and the Show on sheet switches.
+4. Play mode on a phone and a tablet: tap the edges to turn, the middle to show the controls (§7).
+5. The desktop layout and its download do not change for a visitor with a mouse (§8).
+
+**Non-goals (later phases)**
+
+- The phone and tablet forms of editing (the docked note editor, the inspector as editor), import (the import sheet, drag and drop onto a drop area), the Sheets list of the phone board, Scales and Fingerings. Until then these pages keep today's reflowed layout inside the new frame (§4.4).
+- Share target and offline cache (the boards' "share from Mail" and "offline cache"). The owner dropped both on 2026-12-04: no service worker (decision of 2026-11-26), and iOS Safari has no share target.
+- App Store packaging. The app stays a web app.
+- Edit on the phone. The Edit button is hidden in the phone layout until the touch editor comes (owner, 2026-12-04; §6.4).
+- The two-page spread in Play mode on a tablet held sideways (owner, 2026-12-04; §7).
+
+**Anti-goals**
+
+- A desktop visitor sees a change, or downloads more.
+- A sheet that scrolls sideways in any of the new layouts.
+- A form factor guessed from the user agent string. iPadOS Safari presents itself as a Mac.
+- Content components that branch on form factor throughout. A page picks its frame in one place (§3).
+
+## 3. Approaches considered
+
+| | Approach | Trade-off |
+|---|---|---|
+| **A** | **One component tree; a `useFormFactor()` hook picks the frame pieces (tab bar, sidebar, toolbar, inspector, bottom sheet); content components are shared** (chosen by the owner, 2026-12-04) | One sheet page to maintain; frame pieces can load as their own chunk per form factor. Risk: branching spreads into content; the rule in §2 holds it. |
+| B | A page per form factor (`PhoneSheetPage`, `TabletSheetPage`, …) sharing store and hooks | Each layout reads cleanly, but page logic exists three times: duplication that SonarCloud flags, and every sheet feature lands three times. |
+| C | CSS media queries only | Cannot change structure (tab bar against header, inspector against side cards), and the line width is computed in JavaScript (§5). |
+
+## 4. Form factors and the frame
+
+### 4.1 Detection
+
+`useFormFactor()` returns `'phone' | 'tabletPortrait' | 'tabletLandscape' | 'desktop'` from two media queries, read with `matchMedia` before the first render and updated on change (rotation, Split View, window resize):
+
+| Width (CSS px) | `pointer: coarse` | `pointer: fine` |
+|---|---|---|
+| under 768 | phone | phone |
+| 768–1023 | tabletPortrait | desktop |
+| 1024 and up | tabletLandscape | desktop |
+
+The primary pointer decides. An iPad with a Magic Keyboard keeps `pointer: coarse` (the trackpad is a secondary pointer), so it keeps the tablet layout. A desktop window under 768 px gets the phone layout: it has nothing better today. A touch laptop has a fine primary pointer and keeps the desktop layout.
+
+The names are the layouts, not devices: an Android tablet gets the tablet layouts, an iPad in narrow Split View gets the phone layout.
+
+### 4.2 Phone frame (under 768)
+
+- **Tab bar** at the bottom: Sheets (`/`) · Scales · Fingerings, icon over label, with the safe-area inset for the home indicator. It replaces the header's nav. It hides on the sheet page and in Play mode, as on the board.
+- **Top:** a large title per page ("Sheets", "Scales", "Fingerings"). The header's brand and theme menu move: theme into the More sheet on the sheet page and to the end of the Sheets page, with the footer links.
+- **Footer links** (About, Terms, Privacy, Imprint) stay reachable from every page: at the end of the content on pages with the tab bar, in the More sheet on the sheet page (§6.1).
+- **Naming:** the header's "Songs" (which covers `/`, `/tracks` and `/sheet`) is "Sheets" in the tab bar, as on the board.
+
+### 4.3 Tablet frame (768 and up, coarse pointer)
+
+- **Sidebar**, 320 px: the instrument ("I play …"), Sheets · Scales · Fingerings, the footer links and the theme menu. The board's list of sheets in the sidebar comes with the library work of a later phase.
+- **Landscape:** the sidebar is fixed on the left; the toolbar's sidebar button hides it for more room.
+- **Portrait:** the sidebar is hidden and slides in over the content from the sidebar button, over a dim layer. A tap on the dim layer or on a link closes it. The board's swipe from the left edge is left out: Safari uses that edge for Back.
+
+### 4.4 Pages without a phase 1 design
+
+Start, Tracks, Scales, Fingerings and the static pages render their content as today inside the new frame. Their existing `max-width` queries already reflow them (`e2e/pages.spec.ts` checks no sideways scroll at 320 px for `/` and `/terms`, and `/imprint` in a test of its own). The phone frame adds the title and the tab bar; the tablet frame the sidebar.
+
+## 5. The sheet at the screen's width
+
+The line breaker (`breakSystems` in `src/render/layout.ts`) fills up to `MAX_BARS_PER_SYSTEM = 4` bars into `SHEET.systemWidth = 860` units. A bar of eighths or longer always takes a quarter of the line, so a narrower line with the same maximum would only squeeze the notes.
+
+**Desktop keeps today's sheet:** 940 px paper, 4 bars, sideways scroll when the window is narrow. Everything in this section applies only in the touch layouts (anti-goal 1).
+
+- `layoutSystems` (`src/render/layout.ts`) and `layoutSheet` (`src/render/sheetLayout.ts`) take a **line format** `{ systemWidth, maxBars }` instead of reading `SHEET.systemWidth` and `MAX_BARS_PER_SYSTEM`. Desktop, PDF (its own `UNITS = 860` in `src/pdf/pageModel.ts`) and print pass today's `{ 860, 4 }`; their output does not change (the existing layout tests pin it).
+- Every other reader of the fixed width takes the format from the layout: `SystemView.tsx` (SVG width, viewBox, `pillCentres`), `Paper.module.css` (`.paper` 940 px, `.system` 860 px become custom properties), `useEditPanelSlot.tsx`, `useAltFingering.tsx`. `ScaleStaff.tsx` and Play mode's `fitZoom` stay as they are in phase 1 (§7, §4.4).
+- **Paper in touch layouts:** side padding 16 px instead of 40, top 24 px instead of 48. The paper is as wide as its container.
+- **Scale:** the whole system box (SVG and the HTML placed in it) scales with CSS `zoom` = available system width ÷ format width, as Play mode already scales its paper. Pills and charts stay aligned because they scale with the notes.
+- **Format by available system width** (the paper's inner width, after padding), in two steps, so lines break the same way across small width changes:
+
+  | Available system width | Format | Example |
+  |---|---|---|
+  | 480 px and up | 860 units, 4 bars | iPad portrait (≈ 790 px, zoom 0.92); iPad landscape with sidebar and inspector open (≈ 500 px, zoom 0.58); iPhone sideways (≈ 700 px, zoom 0.81) |
+  | under 480 px | 430 units, 2 bars | iPhone upright (≈ 326 px, zoom 0.76) |
+
+  (Builder's call to move the boundary by up to 60 px after seeing it on the emulated devices.)
+- **Touch targets on the paper:** in touch layouts the ⇅ pills are hidden; alternates are picked in the Note sheet or the inspector (§6). A tap anywhere in a note's column (head, stem, chart) selects that note, so the scaled note is not the only target.
+- A change of format re-lays the sheet once. The selected note and the reading position (the system at the top of the view) stay: after the re-layout the page scrolls to the system that holds the bar that was at the top.
+
+## 6. The sheet page in View mode
+
+### 6.1 Phone
+
+After the phone board:
+
+- **Top bar:** "‹ Sheets", the title, and a More button (⋯).
+- **Under the title:** "{instrument} · {key} Change". It opens the Key sheet.
+- **Paper:** full width, two bars per line (§5).
+- **Bottom toolbar** (blurred, safe-area inset): Key, Listen, Play mode (the board also shows Edit; see §6.4).
+- **Tap a note:** selects it, as a click does today, and opens the **Note sheet**. It starts from today's `FingeringPanel` (`src/ui/fingering/FingeringPanel.tsx`), which already becomes a bottom sheet under 768 px and already sets a picked alternate with `setFingering`, one undo step per pick. Changes against today's panel: title "{note} · fingering" after the board; the note's lyric under its name; the link reads "See it on the instrument". It keeps its ‹ › buttons for stepping through the song.
+- **Undo after a pick:** a toast "Fingering changed · Undo" after each pick in the Note sheet or inspector. On a tablet in Edit mode the toolbar also holds Undo and Redo (§6.4).
+- **Key sheet** (from the Key button or the line under the title): the instrument, − key +, the "sounds" line, the fit check, key chips, Show on sheet switches. It reuses the Fingerings for, Key & transposition and Show on sheet card contents. The key chips are new: one chip per key that fits the instrument's range, after the board; a tap sets that key.
+- **More sheet:** Save state, Share… (the Web Share API with the sheet's file, shown only where the browser can share files), Download (the fingerscore file, always), Save as PDF, Print, the imported file with "Change track" when the sheet came from a multi-part file, Detected in file, Delete sheet, the theme, and the footer links (About, Terms, Privacy, Imprint).
+- **Tempo:** the Listen button plays as today; a long press, or the ▾ beside it, opens the tempo field of today's `Transport`.
+- **Banners and the jump notice** stay above the paper, as today.
+- **Edit:** hidden on the phone in phase 1 (§6.4).
+
+### 6.2 Tablet landscape
+
+After the iPad landscape board:
+
+- **Toolbar:** sidebar button, "‹ Sheets", title, Listen, Edit, Play mode, Share and more (⋯), inspector button.
+- **Paper:** four bars per line, also with the sidebar and the inspector both open (§5: about 500 px, zoom 0.58). Hiding either makes the notes larger.
+- **Share and more (⋯):** a popover with the More sheet's items (§6.1).
+- **Inspector**, 300 px on the right, toggled from the toolbar: the selected note's fingering (or "No note selected · Tap a note to see its fingering here."), the instrument, the key stepper with the "sounds" line and fit check, Show on sheet. A tap on a note fills it; no sheet opens.
+
+### 6.3 Tablet portrait
+
+After the iPad portrait board:
+
+- **Toolbar:** as landscape; Play mode is an icon with its name as `aria-label`; the title truncates first.
+- **Paper:** full width, four bars per line.
+- **Inspector** docks under the paper in three columns: the selected note, the key, Show on sheet with the instrument. The toolbar button hides it.
+
+### 6.4 Edit in phase 1
+
+The touch forms of editing come later.
+
+- **Phone:** no Edit button (owner, 2026-12-04). Today's 360 px edit panel does not fit a phone's line of about 326 px, and a squeezed desktop editor would be thrown away when the board's docked editor comes. A sheet opened on a phone can still be read, played, transposed and given alternate fingerings.
+- **Tablet:** the Edit button enters today's Edit mode: the mode switch (Notes · Lyrics · Chords) appears under the title, Undo and Redo join the toolbar, Edit reads Done, and the 360 px edit panels open under the system as today.
+
+### 6.5 The desktop side cards
+
+The desktop sheet page shows six cards beside the paper. In the touch layouts:
+
+| Card | Phone | Tablet |
+|---|---|---|
+| Fingerings for (instrument) | Key sheet, top row | Inspector |
+| Key & transposition | Key sheet | Inspector |
+| Show on sheet | Key sheet | Inspector |
+| Range check | Key sheet, as the fit check | Inspector, as the fit check |
+| Detected in file | More sheet | More menu |
+| Lyrics & chords | not in phase 1 (an Edit card) | Edit mode only |
+
+The page bar's controls: Undo and Redo go to the tablet's Edit toolbar; the Fingering button is replaced by the tap on a note; the shortcuts (Keys) button shows only when a keyboard is known (`useHasKeyboard`, as today); Open file and New live on the Sheets page (`/`), which keeps them today; Download and the file chip go to the More sheet.
+
+## 7. Play mode
+
+Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), turns pages on PageUp / PageDown (pedals), turns on a tap at the left or right edge, and scrolls by a share of the visible height. Phase 1 adds:
+
+- **Controls on demand (phone and tablet):** today's toolbar, with all its controls (Done, page n of m, first, ‹ ›, last, auto-scroll, tempo, metronome, A− A+, paper), is hidden while playing. A tap in the middle zone shows it and a tap there again hides it. The boards' Listen button is left out: Play mode has no audio by design. Desktop keeps today's toolbar.
+- **Tap zones:** today the edges are 12 % of the width (`EDGE` in `PlayMode.tsx`). In touch layouts they become a third on the phone and a quarter on the tablet, as on the boards; the rest is the middle zone. Desktop keeps 12 %.
+- **Line format and zoom:** Play mode keeps its stored zoom (75–200 %). In touch layouts it picks the line format (§5) from its width divided by the zoom, so a larger zoom gives fewer bars per line instead of a paper wider than the screen. On a phone held upright that is two bars per line, turned sideways four ("turn the phone for bigger notes").
+- **Scales:** the Scales page uses the same `PlayMode`. Controls on demand and the tap zones apply there too; the scale's own staff keeps its width in phase 1.
+- **Tablet, both orientations:** one column, today's scroll model. The board's two-page spread comes later (owner, 2026-12-04): it needs a second page model beside today's.
+- **Hint line:** "Tap the edges to turn" on touch layouts; today's keys card stays on desktop.
+
+## 8. Modules, download and speed
+
+- **Chunks.** The frame pieces load as one chunk per touch layout: `frame-phone` (tab bar, bottom sheet, toolbar) and `frame-tablet` (sidebar, inspector, toolbar). `useFormFactor()` knows the layout before the first render, so the shell requests only that chunk; desktop requests neither. The builder measures both with the bundle check and states their size against today's first visit; if a chunk is under about 3 KB brotli, bundling it into the shell may beat a separate request.
+- **No new dependencies.** Touch handling, media queries, Wake Lock and the Web Share API are browser APIs.
+- **Re-layout cost.** Lines break in two width steps (§5), so resizing a window or opening the sidebar re-lays the sheet only when it crosses a step. Rotating a tablet re-lays once.
+- **More systems on a phone.** Two bars per line doubles the systems; the sheet renders all systems at once today. The builder measures a long sheet (the longest sample, and a 200-bar sheet) on a throttled phone profile: time to first paint of the sheet page and scroll smoothness. If it falls short, `content-visibility: auto` on systems is the first remedy.
+
+## 9. Tests
+
+- **Unit:** `useFormFactor()` for each cell of the table in §4.1, and on change; `breakSystems` with `{ 430, 2 }` and `{ 860, 4 }`; the format step for container widths at each boundary.
+- **E2E (Playwright):** projects for a phone (390 × 844, touch, coarse) and a tablet in both orientations (1180 × 820, 820 × 1180, touch, coarse). For each: the sheet page has no sideways scroll; a tap on a note shows its fingering (sheet on phone, inspector on tablet); Play mode turns on edge taps and shows controls on a middle tap. Desktop specs run unchanged.
+- **Accessibility:** the existing axe check runs on the new projects; touch targets are at least 44 px in the touch layouts (the boards' rule), against 36 px on desktop.
+- **Not tested:** a real phone and a real iPad (open point 9 in `docs/open-points.md`). The emulated projects run in Chromium; WebKit projects are added where the CI image allows.
+
+## 10. Decisions
+
+- **Edit on the phone:** hidden in phase 1 (owner, 2026-12-04).
+- **Two-page spread:** later, not phase 1 (owner, 2026-12-04).
+- **Share target and offline cache:** dropped (owner, 2026-12-04).
+- **Detection by touch:** the primary pointer decides between tablet and desktop (§4.1), as the owner asked on 2026-12-04.
+
+## 11. Left to the builder
+
+- Component and file names beyond `useFormFactor()`, and how the frame chunk is split.
+- Exact paddings, blur and safe-area handling, after the boards.
+- How the bottom sheet handles drag to close (the board shows a grabber).
