@@ -27,7 +27,7 @@ export default function KeySheet({ parts }: { parts: SheetParts }) {
   const setShift = useApp(st => st.setShift);
   return (
     <>
-      <section className={s.section}>
+      <section className={`${s.section} ${s.field}`}>
         <label htmlFor="inst" className={s.sectionTitle}>Fingerings for</label>
         <div className={s.card}>{cards.instrument}</div>
       </section>

@@ -1,8 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openState, PHONE_STATES, STATES } from './states';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { openState, PHONE_STATES, STATES, type AppState } from './states';
 
 /**
  * Accessibility scan and two measured checks (target size, visible focus) over the named states; each requires zero
@@ -134,7 +134,7 @@ window.__a11y = (() => {
 const CONTROLS = 'button, a[href], input, select, textarea, [role=button], [role=menuitem], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])';
 
 async function prepare(page: Page, id: string) {
-  const state = STATES.find(s => s.id === id)!;
+  const state = [...STATES, ...PHONE_STATES].find(s => s.id === id)!;
   await state.open(page);
   await page.addScriptTag({ content: HELPERS });
 }
@@ -336,8 +336,38 @@ declare global {
   }
 }
 
-for (const state of STATES) {
+/** The touch projects (playwright.config.ts) run the state checks below and the touch target check; everything after them is the desktop's. */
+const touchProject = (info: TestInfo) => info.project.name !== 'desktop';
+const DOCK_STATES = new Set(['sheet-edit-selected', 'sheet-jump-notice', 'sheet-lyrics', 'sheet-chords', 'sheet-out-of-range']);
+const PHONE_IDS = new Set(PHONE_STATES.map(s => s.id));
+/**
+ * Not in the touch layouts: Play mode has no keys card there, the paper has no alternate-fingering pills (a tap on a note opens
+ * its fingering in the inspector), the toolbar has no File menu (Share and more holds its items), the Fingering panel is the
+ * inspector, and the shortcuts panel waits for a keyboard.
+ */
+const NO_TOUCH = new Set(['play-mode-keys', 'sheet-alt-popover', 'sheet-file-menu', 'sheet-pdf-message', 'sheet-fingering-panel', 'sheet-keys-panel']);
+/** Pages without a phase 1 design (design 4.4): they render as today inside the new frame, so the 44 px rule does not reach them. */
+const NO_PHASE_1_DESIGN = new Set(['start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks', 'scales', 'scales-alt-popover', 'scales-fingering-panel', 'fingerings', 'about', 'imprint', 'privacy', 'terms']);
+const TOUCH_TARGETS = 'touch targets of 44 px';
+
+test.beforeEach(({}, info) => {
+  const section = info.titlePath[1];
+  const states = new Set([...STATES, ...PHONE_STATES].map(s => s.id));
+  test.skip(touchProject(info) && !states.has(section) && section !== TOUCH_TARGETS, 'desktop layout');
+});
+
+/** The states a project checks: the phone has no Edit, page bar or docked panels and has sheets of its own; the tablets show every state but the desktop-only ones on a coarse pointer. */
+function appliesHere(state: AppState, info: TestInfo): boolean {
+  if (!touchProject(info)) return !PHONE_IDS.has(state.id);
+  if (NO_TOUCH.has(state.id)) return false;
+  if (info.project.name === 'phone') return PHONE_IDS.has(state.id) || !state.desktop;
+  return !PHONE_IDS.has(state.id) && !NO_TOUCH.has(state.id);
+}
+
+for (const state of [...STATES, ...PHONE_STATES]) {
   test.describe(state.id, () => {
+    test.beforeEach(({}, info) => { test.skip(!appliesHere(state, info), 'not a state of this layout'); });
+
     test('landmark', async ({ page }) => {
       await state.open(page);
       await expect(state.landmark(page).first()).toBeVisible();
@@ -360,7 +390,10 @@ for (const state of STATES) {
       judge('axe', state.id, await axeFindings(page, state.id));
     });
 
-    test('targets', async ({ page }) => {
+    test('targets', async ({ page }, info) => {
+      test.skip(touchProject(info) && NO_PHASE_1_DESIGN.has(state.id), 'no phase 1 design (design 4.4): the page is as today');
+      // The measure takes a control for hidden when the paper lies over it. In portrait the inspector docks under the paper and scrolls inside itself (max 330 px), and so does the edit panel there.
+      test.skip(info.project.name === 'tablet-portrait' && DOCK_STATES.has(state.id), 'the docked inspector scrolls inside itself');
       await prepare(page, state.id);
       const { failures, near, measured, inside, overlayOpen } = await smallTargets(page);
       expect(measured, 'controls measured').toBeGreaterThan(0);
@@ -369,7 +402,9 @@ for (const state of STATES) {
       judge('targets', state.id, counted(failures));
     });
 
-    test('focus', async ({ page }) => {
+    test('focus', async ({ page }, info) => {
+      // On touch the toolbar is away until a tap or Tab shows it, so the page's last control at the start is the sheet.
+      test.skip(touchProject(info) && state.id === 'play-mode', 'the controls show on demand on touch');
       await prepare(page, state.id);
       const { failures, ratios } = await unmarkedStops(page);
       if (process.env.A11Y_NEAR) for (const line of ratios) console.log(`FOCUS ${state.id}: ${line}`);
@@ -598,8 +633,8 @@ test.describe('narrow screens', () => {
       test.setTimeout(180_000);
       await page.setViewportSize({ width, height });
       const wide: string[] = [];
-      // Under 768 px the sheet page is the phone's: it has no Edit, page bar or docked panels, and sheets of its own.
-      const states = width < 768 ? [...STATES.filter(s => !s.desktop), ...PHONE_STATES] : STATES;
+      // Under 768 px the sheet page is the phone's: it has no Edit, page bar or docked panels, and sheets of its own. Play mode there has no keys card.
+      const states = width < 768 ? [...STATES.filter(s => !s.desktop && !NO_TOUCH.has(s.id)), ...PHONE_STATES] : STATES;
       for (const state of states) {
         await state.open(page);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -722,4 +757,26 @@ test.describe('click areas on the paper', () => {
     expect(Math.min(...widths.map(w => w.height)), 'every column is at least 24 px high').toBeGreaterThanOrEqual(24);
     expect(smallest.taken, 'the narrowest column takes at least 16 px').toBeGreaterThanOrEqual(16);
   });
+});
+
+/** In the touch layouts a button is a target of 44 × 44 px (design 4.1). The check lists the buttons that a person can see and that are smaller. */
+test.describe(TOUCH_TARGETS, () => {
+  const LAYOUT_STATES = ['sheet-view', 'sheet-edit-selected', 'sheet-keys-panel', 'sheet-out-of-range', 'sheet-file-menu', 'play-mode', 'phone-key-sheet', 'phone-out-of-range', 'phone-note-sheet', 'phone-jump-notice', 'phone-more-sheet'];
+
+  for (const id of LAYOUT_STATES) {
+    test(id, async ({ page }, info) => {
+      const state = [...STATES, ...PHONE_STATES].find(s => s.id === id)!;
+      test.skip(!touchProject(info), 'the desktop keeps 36 px');
+      test.skip(!appliesHere(state, info), 'not a state of this layout');
+      await state.open(page);
+      const small = await page.evaluate(() => Array.from(document.querySelectorAll('button')).flatMap(b => {
+        const r = b.getBoundingClientRect();
+        const style = getComputedStyle(b);
+        const seen = r.width > 0 && r.height > 0 && style.visibility !== 'hidden' && !b.closest('[inert]');
+        if (!seen || (r.width >= 44 && r.height >= 44)) return [];
+        return [`${(b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40)} ${Math.round(r.width)} × ${Math.round(r.height)}`];
+      }));
+      expect(small, `buttons under 44 × 44 in ${id}`).toEqual([]);
+    });
+  }
 });

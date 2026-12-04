@@ -17,6 +17,17 @@
   text-transform: uppercase;
 }
 
+/* A section whose title is the label of the control below: the label reaches down over the 6 px gap and the card's 12 px padding, so a tap there reaches the control. */
+.field > .sectionTitle {
+  position: relative;
+}
+
+.field > .sectionTitle::after {
+  position: absolute;
+  inset: 100% 0 -18px;
+  content: '';
+}
+
 .card {
   display: flex;
   flex-direction: column;

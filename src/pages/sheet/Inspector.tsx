@@ -51,7 +51,7 @@ export default function Inspector({ parts, placement }: Props) {
     </Section>
   );
   const instrument = (
-    <section className={m.section}>
+    <section className={`${m.section} ${m.field}`}>
       <label htmlFor="inst" className={m.sectionTitle}>Fingerings for</label>
       <div className={m.card}>{cards.instrument}</div>
     </section>

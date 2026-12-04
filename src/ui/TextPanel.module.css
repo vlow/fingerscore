@@ -98,6 +98,17 @@
 
 /* A finger: touch targets of at least 44 px. A mouse keeps 36 px buttons and a 40 px field. */
 @media (pointer: coarse) {
+  /* The label reaches down over the 6 px gap to its field, so a tap there reaches the field. */
+  .label {
+    position: relative;
+  }
+
+  .label::after {
+    position: absolute;
+    inset: 100% 0 -6px;
+    content: '';
+  }
+
   .field {
     min-height: 44px;
   }

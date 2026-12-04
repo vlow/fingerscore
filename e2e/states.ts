@@ -24,8 +24,12 @@ const status = (page: Page, text: string) => page.getByRole('status').filter({ h
 const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
 const gallery = (page: Page) => page.getByRole('region', { name: 'Your sheets' });
 const system = (page: Page) => page.getByTestId('system').first();
-const mode = (page: Page, name: 'View' | 'Edit notes' | 'Lyrics' | 'Chords') =>
-  page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name }).click();
+async function mode(page: Page, name: 'View' | 'Edit notes' | 'Lyrics' | 'Chords') {
+  // On a tablet the mode switch shows after the Edit button (design 6.4); the desktop shows it always.
+  const edit = page.getByRole('button', { name: 'Edit', exact: true });
+  if (await edit.count() > 0) await edit.click();
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name }).click();
+}
 const heading = (name: string | RegExp) => (page: Page) => page.getByRole('heading', { level: 1, name });
 const scalesPage = (page: Page) => page.getByRole('heading', { name: 'Scales with fingerings' });
 
@@ -44,9 +48,9 @@ async function sheet(page: Page) {
 /** The sheet, saved once, back on the start page. */
 async function startWithSavedSheet(page: Page) {
   await sheet(page);
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    // The phone keeps Save in the More sheet.
-    await page.getByRole('button', { name: 'More' }).click();
+  if (await page.getByRole('button', { name: /^(More|Share and more)$/ }).count() > 0) {
+    // The touch layouts keep Save in the More sheet (the phone) or the Share and more popover (the tablet).
+    await page.getByRole('button', { name: /^(More|Share and more)$/ }).click();
     await page.getByRole('dialog').getByRole('button', { name: /^Save(?! as)/ }).click();
     await expect(page.getByRole('dialog').getByText('Saved', { exact: true })).toBeVisible();
   } else {
@@ -68,7 +72,8 @@ const RAW: AppState[] = [
     landmark: page => page.getByTestId('drop-zone'),
     open: async page => {
       await clean(page);
-      await expect(page.getByRole('navigation', { name: 'Site' })).toBeVisible();
+      // Attached, not visible: the tablet in portrait keeps its sidebar, with the footer links, closed.
+      await expect(page.locator('nav[aria-label="Site"]').first()).toBeAttached();
     },
   },
   {
@@ -153,6 +158,8 @@ const RAW: AppState[] = [
     open: async page => {
       await sheet(page);
       for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Octave up' }).click();
+      // The banner stands above the paper: show it, not what the click scrolled under the toolbar.
+      await page.evaluate(() => scrollTo(0, 0));
     },
   },
   {
@@ -282,6 +289,8 @@ const PHONE_RAW: AppState[] = [
       await tools(page).getByRole('button', { name: 'Key' }).click();
       for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Octave up' }).click();
       await page.getByRole('button', { name: 'Done' }).click();
+      // The banner stands above the paper: show it, not the paper it scrolled under the top bar.
+      await page.evaluate(() => scrollTo(0, 0));
     },
   },
   {
@@ -290,6 +299,20 @@ const PHONE_RAW: AppState[] = [
     open: async page => {
       await sheet(page);
       await page.locator('[data-hit]').nth(1).click();
+    },
+  },
+  {
+    // The amber notice of the jump marks (a D.S. without a Segno) above the paper, on a sheet imported with it: the phone cannot edit.
+    id: 'phone-jump-notice',
+    landmark: page => page.getByRole('status', { name: 'Jump marks' }).filter({ hasText: 'needs a Segno' }),
+    open: async page => {
+      await clean(page);
+      await page.getByTestId('drop-zone').locator('input[type=file]').setInputFiles({
+        name: 'ds.abc', mimeType: 'text/plain',
+        buffer: Buffer.from('X:1\nT:D.S. without a Segno\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D E F | G A B c | d c B !D.S.!A |]\n'),
+      });
+      await page.getByRole('button', { name: /Continue/ }).click();
+      await expect(system(page)).toBeVisible();
     },
   },
   {

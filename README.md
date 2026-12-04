@@ -219,6 +219,27 @@ A new route or feature without its own entry in `bundle-budget.json` gets `route
 - Notes shorter than a sixteenth and tuplets other than triplets are rounded to the sixteenth grid. So are half-note triplets and loosely played MIDI triplets (see "Triplets"). The "Detected in file" card says so.
 - Keys: major, minor, Dorian, Phrygian, Lydian, Mixolydian and Locrian, named in full ("D Dorian"). ABC and MusicXML give the mode. MIDI and MuseScore do not, so the key finder picks major or minor.
 
+### Phone and tablet
+
+The app picks a layout from the screen width and the primary pointer, never from the user agent:
+
+| Screen | Layout |
+|---|---|
+| under 768 px wide, or a touch screen whose shorter side is under 500 px | Phone: tab bar (Sheets, Scales, Fingerings) at the bottom, Key, Note and More sheets sliding up on the sheet page. |
+| 768 to 1023 px, touch | Tablet portrait: sidebar that slides over the page, inspector under the paper. |
+| 1024 px and up, touch | Tablet landscape: fixed sidebar, inspector at the right of the paper. |
+| 768 px and up, mouse | Desktop, as before. |
+
+A phone turned sideways stays a phone. Touch controls are at least 44 px. On a screen under 480 px of paper the sheet breaks into two bars per line, otherwise four.
+
+Phase 1 covers:
+
+- The sheet page in View mode: read, play (Listen), transpose, pick alternate fingerings, save, share, download and print. A tap on a note opens its fingering (a sheet on the phone, the inspector on a tablet).
+- Play mode: a tap on the left or right edge turns the page (a third of the width on a phone, a quarter on a tablet); a tap in the middle shows or hides the controls.
+- Start, Tracks, Scales, Fingerings and the text pages as before, inside the new frame.
+
+Edit is hidden on phones. Tablets keep today's Edit mode. No shortcut is new: a tablet with a keyboard keeps the sheet and Play mode keys. There is no offline mode and no two-page spread.
+
 ## What it does not do
 
 - Editing repeats and endings, or changing the time signature, or the key signature other than by transposing.
@@ -232,6 +253,8 @@ There is no sync between browsers or devices, and none is planned: the app has n
 ## Checks
 
 Three end-to-end files test the finished app in Chromium. All run in CI on every push with the other end-to-end tests.
+
+Playwright runs four projects. `desktop` runs every spec but `touch-*.spec.ts`. `phone` (390 × 844), `tablet-landscape` (1180 × 820) and `tablet-portrait` (820 × 1180) emulate a touch device (`hasTouch`, `isMobile`, so Chromium reports a coarse pointer) and run `touch-*.spec.ts` and `accessibility.spec.ts`. The touch specs cover the frame, the sheet page, Play mode on touch, a phone turned sideways, and the speed of long sheets on a phone with the CPU slowed four times. In the touch projects the accessibility file runs the states that have a phone or tablet design, and requires every button of those states to be at least 44 × 44 px. Run one project with `npx playwright test --project=phone`.
 
 ### Acceptance: `e2e/acceptance.spec.ts`
 
@@ -300,7 +323,7 @@ There is no exclusion from any rule. Run one state with `npx playwright test e2e
 ### Not tested
 
 - A real screen reader (VoiceOver, NVDA, TalkBack).
-- A real phone.
+- A real phone or tablet. The touch projects emulate the device in Chromium.
 - Browsers other than Chromium.
 
 ## Run it

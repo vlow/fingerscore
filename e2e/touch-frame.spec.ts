@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { projectOf } from './touch-helpers';
 
-// Task 9 moves this into proper projects; until then the file sets the phone viewport itself.
-test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-
+// The phone checks run in the `phone` project, the tablet checks in `tablet-landscape` (playwright.config.ts).
 for (const path of ['/', '/scales', '/fingerings', '/terms']) {
-  test(`phone: no sideways scroll on ${path}, tab bar and footer links in reach`, async ({ page }) => {
+  test(`phone: no sideways scroll on ${path}, tab bar and footer links in reach`, async ({ page }, info) => {
+    test.skip(projectOf(info) !== 'phone');
     await page.goto(path);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Imprint' })).toBeAttached();
@@ -16,9 +16,8 @@ for (const path of ['/', '/scales', '/fingerings', '/terms']) {
 }
 
 test.describe('tablet', () => {
-  test.use({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
-
-  test('tablet Edit: the mode switch, the Note panel and Show on sheet are touch targets of 44 px, and the panel fits', async ({ page }) => {
+  test('tablet Edit: the mode switch, the Note panel and Show on sheet are touch targets of 44 px, and the panel fits', async ({ page }, info) => {
+    test.skip(projectOf(info) !== 'tablet-landscape');
     await page.goto('/');
     await page.getByRole('button', { name: 'or try a sample song' }).click();
     await page.getByRole('button', { name: /Make the sheet from/ }).click();
