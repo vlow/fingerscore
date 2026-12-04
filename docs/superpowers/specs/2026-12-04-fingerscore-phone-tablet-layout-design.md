@@ -158,7 +158,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 
 - **Controls on demand (phone and tablet):** today's toolbar, with all its controls (Done, page n of m, first, ‹ ›, last, auto-scroll, tempo, metronome, A− A+, paper), is hidden while playing. A tap in the middle zone shows it and a tap there again hides it. The boards' Listen button is left out: Play mode has no audio by design. Desktop keeps today's toolbar.
 - **Tap zones:** today the edges are 12 % of the width (`EDGE` in `PlayMode.tsx`). In touch layouts they become a third on the phone and a quarter on the tablet, as on the boards; the rest is the middle zone. Desktop keeps 12 %.
-- **Line format and zoom:** Play mode keeps its stored zoom (75–200 %). In touch layouts it picks the line format (§5) from its width divided by the zoom, so a larger zoom gives fewer bars per line instead of a paper wider than the screen. On a phone held upright that is two bars per line, turned sideways four ("turn the phone for bigger notes").
+- **Full width and zoom (touch layouts):** the paper always fills the screen's width. The zoom (75–200 %, steps of 25) sets only how big the score is. A line holds as many whole bars as fit at that size: a bar gets at least the width it has on the desktop's 4-bar line (860 ÷ 4 = 215 px of system), more when its sixteenths need it, and the line's spare width is shared among its bars. A bar never breaks over two lines. So zooming in mostly means fewer bars per line, zooming out more; A+ and A− work at every step up to the limits. Touch Play mode opens at 75 % on a phone (2 bars upright, 4 sideways) and 100 % on a tablet (3 bars portrait, 5 landscape on an 11" iPad); a zoom the player chose is kept per device. Desktop Play mode is unchanged.
 - **Scales:** the Scales page uses the same `PlayMode`. Controls on demand and the tap zones apply there too; the scale's own staff keeps its width in phase 1.
 - **Tablet, both orientations:** one column, today's scroll model. The board's two-page spread comes later (owner, 2026-12-04): it needs a second page model beside today's.
 - **Hint line:** "Tap the edges to turn" on touch layouts; today's keys card stays on desktop.
@@ -182,6 +182,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **Edit on the phone:** hidden in phase 1 (owner, 2026-12-04).
 - **Two-page spread:** later, not phase 1 (owner, 2026-12-04).
 - **Share target and offline cache:** dropped (owner, 2026-12-04).
+- **Full-width touch Play mode:** bars per line follow the zoom, the paper always fills the width; opening zoom 75 % on a phone, 100 % on a tablet (owner, 2026-12-04, after trying the iPad).
 - **Detection by touch:** the primary pointer decides between tablet and desktop (§4.1), as the owner asked on 2026-12-04.
 
 ## 11. Left to the builder
