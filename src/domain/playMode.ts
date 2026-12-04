@@ -1,4 +1,4 @@
-import { SHEET, formatFor, type LineFormat, type SystemLayout } from '../render/layout';
+import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, type LineFormat, type SystemLayout } from '../render/layout';
 import { TPQ } from './time';
 import type { Doc, TimeSig } from './types';
 
@@ -122,14 +122,36 @@ export function fitZoom(clientWidth: number, paperWidth: number = SHEET.width): 
   return clientWidth > 0 ? ((clientWidth - SIDE_PAD) / paperWidth) * 100 : Infinity;
 }
 
-/** The line format of a touch layout's Play mode: from the scroller's width at the chosen zoom, so a larger zoom gives fewer bars per line. */
-export function touchFormat(clientWidth: number, zoom: number): LineFormat {
-  return formatFor(clientWidth / (zoom / 100) - SIDE_PAD);
+/** The touch paper's side padding (px, each side). */
+const TOUCH_PAPER_PAD = 16;
+/** The line formats a touch layout's Play mode chooses from, most bars first. */
+const TOUCH_FORMATS = [DESKTOP_FORMAT, NARROW_FORMAT];
+
+/** The width of the touch paper for a line format: its systems and the paper's padding on both sides. */
+export function touchPaperWidth(format: LineFormat): number {
+  return format.systemWidth + 2 * TOUCH_PAPER_PAD;
 }
 
-/** The width of the paper for a line format: its systems and the paper's padding on both sides. */
-export function paperWidthOf(format: LineFormat): number {
-  return format.systemWidth + 2 * SHEET.pad;
+export interface PlayFit { format: LineFormat; zoom: number }
+
+/**
+ * A touch layout's Play mode at the chosen `zoom` in a scroller `clientWidth` wide: the format with the most bars
+ * whose systems fit at that zoom, so a larger zoom gives fewer bars per line, and the zoom it shows at. When no format
+ * fits, the narrow one shows at the zoom that fits.
+ */
+export function touchPlayFit(clientWidth: number, zoom: number): PlayFit {
+  const room = clientWidth - SIDE_PAD - 2 * TOUCH_PAPER_PAD;
+  const format = TOUCH_FORMATS.find(f => (f.systemWidth * zoom) / 100 <= room) ?? NARROW_FORMAT;
+  return { format, zoom: shownZoom(zoom, fitZoom(clientWidth, touchPaperWidth(format))) };
+}
+
+/** A+ in a touch layout's Play mode: whether the next zoom step changes the format or the size on screen. */
+export function touchCanGrow(clientWidth: number, zoom: number): boolean {
+  const next = stepZoom(zoom, 1);
+  if (next === zoom) return false;
+  const now = touchPlayFit(clientWidth, zoom);
+  const then = touchPlayFit(clientWidth, next);
+  return then.format !== now.format || then.zoom !== now.zoom;
 }
 
 /** The zoom on screen: the chosen one, or less when the screen is narrower than the paper at that size. */

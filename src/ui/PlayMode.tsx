@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
-  READ_AT, ZOOM, clampTempo, edgeTarget, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, paperWidthOf, scrollSpeed, shownZoom, speedLabel,
-  stepZoom, systemAt, tempoRange, touchFormat, turnTarget, zoomBelow, type PlayLine,
+  READ_AT, ZOOM, clampTempo, edgeTarget, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, scrollSpeed, shownZoom, speedLabel, stepZoom,
+  systemAt, tempoRange, touchCanGrow, touchPaperWidth, touchPlayFit, turnTarget, zoomBelow, type PlayLine,
 } from '../domain/playMode';
 import { DESKTOP_FORMAT, type LineFormat, type SheetLayout } from '../render/layout';
 import { isTouchLayout, useFormFactor, type FormFactor } from '../shell/formFactor';
-import { systemTopOf, topBar } from '../pages/sheet/usePaperFit';
+import { systemTopOf, topBar } from '../render/readingPosition';
 import type { TimeSig } from '../domain/types';
 import { createMetronome, type Metronome } from '../audio/metronome';
 import { listEntries } from '../state/library';
@@ -134,17 +134,21 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
   const [page, setPage] = useState({ n: 1, of: 1 });
   // The scroller's width, read when the window changes; 0 while it is not known.
   const [width, setWidth] = useState(0);
-  const format = touch ? touchFormat(width, prefs.zoom) : DESKTOP_FORMAT;
+  // On touch a sheet is laid out again in the format its zoom fits; a node child (a scale) keeps its width.
+  const fitsFormat = touch && typeof children === 'function';
+  const touchFit = touchPlayFit(width, prefs.zoom);
+  const format = fitsFormat ? touchFit.format : DESKTOP_FORMAT;
   const content = useMemo<PlayContent>(
     () => (typeof children === 'function' ? children(format) : { node: children, lines: givenLines ?? NO_LINES }),
     [children, format, givenLines],
   );
   const { lines: playLines, layout } = content;
   // The paper is never wider than the screen: the chosen zoom is kept, a narrow screen shows less of it.
-  const fit = fitZoom(width, paperWidthOf(format));
-  const zoom = shownZoom(prefs.zoom, fit);
-  const canGrow = prefs.zoom < ZOOM.max && prefs.zoom < fit;
-  const canShrink = zoom > ZOOM.min;
+  const fit = fitZoom(width);
+  const zoom = fitsFormat ? touchFit.zoom : shownZoom(prefs.zoom, fit);
+  // On touch A+ goes on while it changes the format or the size on screen; A− while the chosen zoom can go lower.
+  const canGrow = fitsFormat ? touchCanGrow(width, prefs.zoom) : prefs.zoom < ZOOM.max && prefs.zoom < fit;
+  const canShrink = (fitsFormat ? prefs.zoom : zoom) > ZOOM.min;
   const regionRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -423,7 +427,7 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
       <div ref={scrollerRef} data-testid="play-scroller" role="region" aria-label="Sheet music" tabIndex={0} className={s.scroller} onScroll={onScroll} // NOSONAR typescript:S6845
         onWheel={() => { goingTo.current = null; }} onTouchMove={() => { goingTo.current = null; }} onClick={onTap}>
         <div className={s.pad}>
-          <div data-testid="play-zoom" className={s.zoomed} style={{ zoom: zoom / 100 }}>
+          <div data-testid="play-zoom" className={s.zoomed} style={fitsFormat ? { zoom: zoom / 100, width: touchPaperWidth(format) } : { zoom: zoom / 100 }}>
             {content.node}
           </div>
         </div>

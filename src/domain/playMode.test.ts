@@ -3,7 +3,7 @@ import { DEFAULT_PREFS } from './transpose';
 import { layoutSheet } from '../render/sheetLayout';
 import { mkDoc, type BarSpec } from '../test/helpers';
 import {
-  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, paperWidthOf, touchFormat, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
+  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, touchCanGrow, touchPaperWidth, touchPlayFit, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
 } from './playMode';
 import type { TimeSig } from './types';
 import { DESKTOP_FORMAT, NARROW_FORMAT } from '../render/layout';
@@ -178,13 +178,38 @@ describe('play mode maths', () => {
     expect(shownZoom(125, Infinity)).toBe(125);
   });
 
-  it('fits a narrow paper by its own width, and picks a touch format from the width at the zoom', () => {
-    expect(paperWidthOf(DESKTOP_FORMAT)).toBe(940);
-    expect(paperWidthOf(NARROW_FORMAT)).toBe(510);
-    expect(fitZoom(534, paperWidthOf(NARROW_FORMAT))).toBeCloseTo(100);
-    expect(touchFormat(390, 125)).toBe(NARROW_FORMAT);    // 390 / 1.25 − 24 = 288
-    expect(touchFormat(844, 100)).toBe(DESKTOP_FORMAT);   // 844 − 24 = 820
-    expect(touchFormat(844, 175)).toBe(NARROW_FORMAT);    // 844 / 1.75 − 24 ≈ 458
+  it('fits a narrow paper by its own width', () => {
+    expect(touchPaperWidth(DESKTOP_FORMAT)).toBe(892);
+    expect(touchPaperWidth(NARROW_FORMAT)).toBe(462);
+    expect(fitZoom(486, touchPaperWidth(NARROW_FORMAT))).toBeCloseTo(100);
+  });
+
+  it('picks the touch format with the most bars that fits at the zoom, so a larger zoom gives fewer bars', () => {
+    // A phone upright: 390 − 24 − 32 = 334 px for the systems.
+    expect(touchPlayFit(390, 75)).toEqual({ format: NARROW_FORMAT, zoom: 75 });
+    for (const zoom of [100, 125, 200]) {
+      const fit = touchPlayFit(390, zoom);
+      expect(fit.format).toBe(NARROW_FORMAT);
+      expect(fit.zoom).toBeCloseTo((366 / 462) * 100);   // none fits: the narrow paper at the zoom that fits, ≈ 79 %
+    }
+    // The phone sideways: 788 px.
+    expect(touchPlayFit(844, 75)).toEqual({ format: DESKTOP_FORMAT, zoom: 75 });
+    expect(touchPlayFit(844, 100)).toEqual({ format: NARROW_FORMAT, zoom: 100 });
+    // A tablet upright: 764 px.
+    expect(touchPlayFit(820, 75)).toEqual({ format: DESKTOP_FORMAT, zoom: 75 });
+    expect(touchPlayFit(820, 125)).toEqual({ format: NARROW_FORMAT, zoom: 125 });
+    // Width not known yet: the narrow format at the chosen zoom.
+    expect(touchPlayFit(0, 125)).toEqual({ format: NARROW_FORMAT, zoom: 125 });
+  });
+
+  it('lets A+ on touch go on while the next step changes the format or the size on screen', () => {
+    expect(touchCanGrow(390, 75)).toBe(true);     // 75 % → the fit, ≈ 79 %
+    expect(touchCanGrow(390, 100)).toBe(false);   // stays at the fit
+    expect(touchCanGrow(844, 75)).toBe(true);     // four bars → two
+    expect(touchCanGrow(844, 150)).toBe(true);    // 150 % → 175 %
+    expect(touchCanGrow(844, 175)).toBe(true);    // 200 % shows at the fit, ≈ 177 %
+    expect(touchCanGrow(390, 125)).toBe(false);   // 150 % shows at the same fit as 125 %
+    expect(touchCanGrow(2000, 200)).toBe(false);  // the largest zoom
   });
 
   it('steps down from the size on screen to the next size on the grid', () => {

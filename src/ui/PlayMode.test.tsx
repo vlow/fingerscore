@@ -11,7 +11,7 @@ import { Paper } from '../render/Paper';
 import { layoutSheet } from '../render/sheetLayout';
 import { initTheme } from '../shell/theme';
 import { DESKTOP_FORMAT, NARROW_FORMAT, type LineFormat } from '../render/layout';
-import { systemTopOf, topBar } from '../pages/sheet/usePaperFit';
+import { systemTopOf, topBar } from '../render/readingPosition';
 import PlayMode, { edgeOf } from './PlayMode';
 
 const KEY = 'fingerscore.playmode';
@@ -716,7 +716,7 @@ describe('PlayMode on touch', () => {
     const derived = derive(doc, DEFAULT_PREFS);
     const sheet = vi.fn((format: LineFormat) => {
       const layout = layoutSheet(doc, derived, {}, format);
-      return { node: <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly />, lines: sheetLines(doc, layout.systems, layout.systemHeight), layout };
+      return { node: <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly touch />, lines: sheetLines(doc, layout.systems, layout.systemHeight), layout };
     });
     render(<PlayMode tempo={doc.tempo} timeSig={doc.timeSig} onExit={vi.fn()}>{sheet}</PlayMode>);
     const region = screen.getByRole('region', { name: 'Play mode' });
@@ -775,22 +775,59 @@ describe('PlayMode on touch', () => {
 
   it('format follows zoom: fewer bars per line at a larger size', () => {
     viewport(390, true);
-    const first = openSheet();
-    widen(first.scroller);
-    expect(first.sheet).toHaveBeenLastCalledWith(NARROW_FORMAT);   // 390 / 1.25 − 24 = 288
+    const upright = openSheet();
+    widen(upright.scroller);
+    expect(upright.sheet).toHaveBeenLastCalledWith(NARROW_FORMAT);
+    expect(Number(zoomOf())).toBeCloseTo(366 / 462);   // 125 % does not fit: the narrow paper at the fit
+    expect(screen.getByTestId('play-zoom').style.width).toBe('462px');
     cleanup();
-    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 100 }));
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 75 }));
     viewport(844, true, 390);   // a phone turned sideways
     const turned = openSheet();
     widen(turned.scroller);
-    expect(turned.sheet).toHaveBeenLastCalledWith(DESKTOP_FORMAT);   // 844 − 24 = 820
+    expect(turned.sheet).toHaveBeenLastCalledWith(DESKTOP_FORMAT);
+    expect(zoomOf()).toBe('0.75');
+    fireEvent.keyDown(turned.region, { key: '+' });   // 100 %: four bars no longer fit, two do
+    expect(turned.sheet).toHaveBeenLastCalledWith(NARROW_FORMAT);
+    expect(zoomOf()).toBe('1');
+  });
+
+  it('keeps A+ on touch while it changes the format or the size, and A− while the zoom can go lower', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
+    viewport(390, true);
+    const { scroller } = openSheet();
+    widen(scroller);
+    fireEvent.click(scroller, { clientX: 195 });
+    const larger = screen.getByRole('button', { name: 'A+ Larger' });
+    const smaller = screen.getByRole('button', { name: 'A− Smaller' });
+    expect(larger).toHaveAttribute('aria-disabled', 'true');   // at the fit, ≈ 79 %
+    expect(smaller).toHaveAttribute('aria-disabled', 'false');
+    await user.click(smaller);
+    expect(zoomOf()).toBe('0.75');
+    expect(smaller).toHaveAttribute('aria-disabled', 'true');
+    expect(larger).toHaveAttribute('aria-disabled', 'false');
+    await user.click(larger);
+    expect(Number(zoomOf())).toBeCloseTo(366 / 462);
+  });
+
+  it('keeps a node child at its own width on touch: a scale fits the screen', () => {
+    viewport(390, true);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    widen(screen.getByTestId('play-scroller'));
+    expect(Number(zoomOf())).toBeCloseTo(366 / 940);
+    expect(screen.getByTestId('play-zoom').style.width).toBe('');
   });
 
   it('keeps the bar at the top of the screen when a new zoom changes the line format', () => {
-    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 100 }));
     viewport(844, true, 390);
     const { sheet, scroller, region } = openSheet();
-    widen(scroller);   // 844 / 2 − 24 = 398: two bars a line, shown at 160 %, the most that fits
+    widen(scroller);   // 860 px of systems do not fit in 788 at 100 %: two bars a line
     const narrow = sheet.mock.results[sheet.mock.results.length - 1].value.layout;
     expect(narrow.format).toBe(NARROW_FORMAT);
     // jsdom has no layout: the systems start at the top of the scrolled content.
@@ -800,7 +837,7 @@ describe('PlayMode on touch', () => {
     size(scroller, 20000, 390, 2000);
     const bar = topBar(narrow, 2000, Number(zoomOf()));
     expect(bar).toBeGreaterThan(0);
-    fireEvent.keyDown(region, { key: '-' });   // 150 %: 844 / 1.5 − 24 = 539, four bars a line
+    fireEvent.keyDown(region, { key: '-' });   // 75 %: 645 px, four bars a line
     const wide = sheet.mock.results[sheet.mock.results.length - 1].value.layout;
     expect(wide.format).toBe(DESKTOP_FORMAT);
     expect(scroller.scrollTop).toBeCloseTo(systemTopOf(wide, bar, Number(zoomOf())));

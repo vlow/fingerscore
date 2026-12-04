@@ -126,14 +126,15 @@ function Sheet({ doc }: { doc: Doc }) {
   const layout = useMemo(() => layoutSheet(doc, derived, force, fit.format), [doc, derived, force, fit.format]);
   useReadingPosition(paperRef, layout, fit.zoom, fitted);
   // Play mode asks for the sheet in its own line format (design 7); in the page's format it shows the page's layout.
+  // Touch layouts show the touch paper there too.
   const playContent = useCallback((format: LineFormat): PlayContent => {
     const shown = format === layout.format ? layout : layoutSheet(doc, derived, force, format);
     return {
-      node: <Paper doc={doc} derived={derived} layout={shown} playingId={null} readOnly />,
+      node: <Paper doc={doc} derived={derived} layout={shown} playingId={null} readOnly touch={touch} />,
       lines: sheetLines(doc, shown.systems, shown.systemHeight),
       layout: shown,
     };
-  }, [doc, derived, force, layout]);
+  }, [doc, derived, force, layout, touch]);
   const { playerRef, playing, playingId, playError, togglePlay, stopPlay } = usePlayback(doc, selectedId);
   // The popover's "Show on instrument" opens the Fingering panel, which is set up further down.
   const showOnInstrument = useRef<(id: string) => void>(() => {});

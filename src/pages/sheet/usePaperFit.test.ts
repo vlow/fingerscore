@@ -4,7 +4,8 @@ import { DESKTOP_FORMAT, NARROW_FORMAT } from '../../render/layout';
 import { layoutSheet } from '../../render/sheetLayout';
 import { bar44of, mkDoc } from '../../test/helpers';
 import { act, renderHook } from '@testing-library/react';
-import { fitOf, systemTopOf, topBar, usePaperFit } from './usePaperFit';
+import { systemTopOf, topBar } from '../../render/readingPosition';
+import { fitOf, usePaperFit } from './usePaperFit';
 
 const doc16 = () => mkDoc(Array.from({ length: 16 }, () => bar44of(12, 12, 12, 12)));
 const lay = (format: typeof DESKTOP_FORMAT) => { const doc = doc16(); return layoutSheet(doc, derive(doc, DEFAULT_PREFS), {}, format); };
