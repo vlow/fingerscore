@@ -157,3 +157,20 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+/* A finger: touch targets of at least 44 px. The rows wrap inside the 360 px panel. A mouse keeps 36 px. */
+@media (pointer: coarse) {
+  .symb {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .select,
+  .action {
+    min-height: 44px;
+  }
+
+  .select {
+    height: 44px;
+  }
+}

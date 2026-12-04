@@ -6,23 +6,13 @@ import TouchPopover from '../../ui/touch/TouchPopover';
 import { UndoRedo } from '../../ui/UndoRedo';
 import Inspector from './Inspector';
 import MoreMenu from './MoreMenu';
+import { BACK, Icon, PLAY, PLAY_MODE, STOP } from './sheetIcons';
 import type { SheetParts } from './sheetParts';
 import { preloadPanel } from './useEditPanelSlot';
 import s from './TabletSheet.module.css';
 
-const Icon = ({ d, fill = false, size = 22 }: { d: string; fill?: boolean; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill={fill ? 'currentColor' : 'none'}
-    stroke={fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d={d} />
-  </svg>
-);
-
 // Icons from the iPad boards.
 const SIDEBAR = 'M4 4h16v16H4zM9 4v16';
-const BACK = 'M15 18l-6-6 6-6';
-const PLAY = 'M7 4.5v15l12-7.5z';
-const STOP = 'M7 6h10v12H7z';
-const PLAY_MODE = 'M4 5h16v11H4zM9 20h6M12 16v4';
 const SHARE = 'M12 3v12M8 7l4-4 4 4M5 13v7h14v-7';
 const INSPECTOR = 'M4 4h16v16H4zM15 4v16';
 
@@ -82,9 +72,9 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
       <header ref={top.ref} className={s.top} data-print-hide="">
         <div role="group" aria-label="Sheet tools" className={s.toolbar}>
           <button type="button" className={s.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
-            <Icon d={SIDEBAR} />
+            <Icon d={SIDEBAR} size={22} />
           </button>
-          <Link to="/" {...routeIntent('/')} className={s.back}><Icon d={BACK} />Sheets</Link>
+          <Link to="/" {...routeIntent('/')} className={s.back}><Icon d={BACK} size={22} />Sheets</Link>
           <span className={s.title} data-title="">{title}</span>
           {editing && (
             <UndoRedo canUndo={parts.undo.can} canRedo={parts.redo.can} onUndo={parts.undo.run} onRedo={parts.redo.run}
@@ -107,7 +97,7 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
             <Icon d={SHARE} size={20} />
           </button>
           <button type="button" className={s.icon} aria-label="Inspector" aria-pressed={inspectorShown} onClick={toggleInspector}>
-            <Icon d={INSPECTOR} />
+            <Icon d={INSPECTOR} size={22} />
           </button>
         </div>
         {tempo && <div className={s.row}>{listen.tempo}</div>}

@@ -95,3 +95,15 @@
 .invalid:empty {
   display: none;
 }
+
+/* A finger: touch targets of at least 44 px. A mouse keeps 36 px buttons and a 40 px field. */
+@media (pointer: coarse) {
+  .field {
+    min-height: 44px;
+  }
+
+  .symb {
+    min-width: 44px;
+    height: 44px;
+  }
+}

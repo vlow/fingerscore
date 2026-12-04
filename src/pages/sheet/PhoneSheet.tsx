@@ -6,23 +6,13 @@ import { fingeringTitle } from '../../ui/fingering/panelVariant';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import KeySheet from './KeySheet';
 import MoreMenu from './MoreMenu';
+import { BACK, Icon, PLAY, PLAY_MODE, STOP } from './sheetIcons';
 import type { SheetParts } from './sheetParts';
 import s from './PhoneSheet.module.css';
 
-const Icon = ({ d, fill = false, size = 24 }: { d: string; fill?: boolean; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill={fill ? 'currentColor' : 'none'}
-    stroke={fill ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d={d} />
-  </svg>
-);
-
 // Icons from the iPhone board.
-const BACK = 'M15 18l-6-6 6-6';
 const MORE = 'M5 12h0M12 12h0M19 12h0';
 const KEY = 'M4 17h16M7 13l3-8 3 8M8.2 10h3.6M16 7v6l3-1.5';
-const PLAY = 'M7 4.5v15l12-7.5z';
-const STOP = 'M7 6h10v12H7z';
-const PLAY_MODE = 'M4 5h16v11H4zM9 20h6M12 16v4';
 
 type Open = 'key' | 'more' | null;
 

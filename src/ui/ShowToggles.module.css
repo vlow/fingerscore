@@ -35,3 +35,10 @@
 .sup {
   font-size: 9px;
 }
+
+/* A finger: rows of at least 44 px (the tablet's inspector, the phone's Key sheet). A mouse keeps 36 px. */
+@media (pointer: coarse) {
+  .row {
+    min-height: 44px;
+  }
+}
