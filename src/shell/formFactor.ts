@@ -36,11 +36,12 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-function getSnapshot(): FormFactor {
+/** The form factor right now, outside React (the entry point loads the frame before its first render). */
+export function currentFormFactor(): FormFactor {
   return formFactorOf(window.innerWidth, window.innerHeight, isCoarse());
 }
 
 /** The current form factor. Only the primary pointer decides, never `any-pointer`. */
 export function useFormFactor(): FormFactor {
-  return useSyncExternalStore(subscribe, getSnapshot);
+  return useSyncExternalStore(subscribe, currentFormFactor);
 }

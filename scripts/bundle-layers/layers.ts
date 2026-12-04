@@ -103,8 +103,12 @@ export function computeLayers(chunks: ChunkNode[], routeModules: Record<string, 
   for (const c of chunks) {
     if (shell.has(c.file) || c.facadeModuleId?.startsWith('\0')) continue;   // \0: a bundler stub (vite.config.ts)
     const importers = chunks.filter(i => !shell.has(i.file) && i.dynamicImports.includes(c.file));
-    if (importers.length === 0) continue;
-    const loaders = [...routeSets.values()].filter(set => importers.some(i => set.has(i.file)));
+    // Loaded by the shell alone and part of no route (the touch frames): a feature of its own.
+    const shellLoaded = importers.length === 0 && chunks.some(i => shell.has(i.file) && i.dynamicImports.includes(c.file))
+      && ![...routeSets.values()].some(set => set.has(c.file));
+    if (importers.length === 0 && !shellLoaded) continue;
+    // The code a route holds too is no cost of the frame: the page that opens beside it loads it anyway.
+    const loaders = shellLoaded ? [...routeSets.values()] : [...routeSets.values()].filter(set => importers.some(i => set.has(i.file)));
     features[featureKey(c)] = { entry: c.file, files: minus(closure(c), shell, ...loaders) };
   }
 

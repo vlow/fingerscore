@@ -13,6 +13,8 @@
     "/about": 4096
   },
   "features": {
+    "src/shell/frame/PhoneFrame.tsx": 3072,
+    "src/shell/frame/TabletFrame.tsx": 4096,
     "src/ui/AltFingeringPopover.tsx": 2048,
     "src/ui/BulkCard.tsx": 3072,
     "src/ui/ChordPanel.tsx": 4096,

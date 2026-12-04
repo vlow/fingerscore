@@ -5,7 +5,7 @@ import { buildInfo, versionLabel, type BuildInfo } from './buildInfo';
 import { LogoMark, Wordmark } from './icons';
 import { routeIntent } from './routes';
 
-const LINKS = [['/about', 'About'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/imprint', 'Imprint']];
+export const FOOTER_LINKS = [['/about', 'About'], ['/terms', 'Terms'], ['/privacy', 'Privacy'], ['/imprint', 'Imprint']];
 
 export default function Footer({ repositoryUrl = ownerRepositoryUrl, build = buildInfo }: { repositoryUrl?: string; build?: BuildInfo }) {
   return (
@@ -19,7 +19,7 @@ export default function Footer({ repositoryUrl = ownerRepositoryUrl, build = bui
         </div>
         <span>Your sheets are stored in your browser, not on a server.</span>
         <nav aria-label="Site" className="footer-links">
-          {LINKS.map(([to, label]) => (
+          {FOOTER_LINKS.map(([to, label]) => (
             <Fragment key={to}>
               {to === '/terms' && repositoryUrl && (
                 <a href={repositoryUrl}>

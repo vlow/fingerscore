@@ -1,0 +1,109 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import App from '../App';
+import { phoneFrameModule, tabletFrameModule } from './frameModules';
+
+function stub(width: number, height: number, coarse: boolean) {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('innerHeight', height);
+  vi.stubGlobal('matchMedia', vi.fn((q: string) => ({
+    matches: q === '(pointer: coarse)' && coarse,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })));
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+async function renderAt(path: string) {
+  render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+  // The frame is a chunk of its own: wait until it has arrived.
+  await act(async () => { await Promise.all([phoneFrameModule.load(), tabletFrameModule.load()]); });
+}
+
+it('desktop keeps Header and Footer', async () => {
+  stub(1300, 900, false);
+  await renderAt('/');
+  expect(screen.getByRole('banner')).toBeInTheDocument();
+  expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+  // The only "Main" navigation is the header's, not a tab bar.
+  expect(within(screen.getByRole('banner')).getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  expect(screen.getAllByRole('navigation', { name: 'Main' })).toHaveLength(1);
+});
+
+describe('phone', () => {
+  beforeEach(() => stub(390, 844, true));
+
+  it('shows the tab bar with three tabs, Sheets current on /', async () => {
+    await renderAt('/');
+    const tabs = within(screen.getByRole('navigation', { name: 'Main' }));
+    expect(tabs.getAllByRole('link').map(l => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Sheets', '/'], ['Scales', '/scales'], ['Fingerings', '/fingerings'],
+    ]);
+    expect(tabs.getByRole('link', { name: 'Sheets' })).toHaveAttribute('aria-current', 'page');
+    expect(tabs.getByRole('link', { name: 'Scales' })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('banner')).toBeNull();
+  });
+
+  it('Sheets is current on /tracks', async () => {
+    await renderAt('/tracks');
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Sheets' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('hides the tab bar on /sheet', async () => {
+    await renderAt('/sheet');
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+  });
+
+  it.each(['/', '/scales', '/fingerings'])('Imprint is reachable on %s', async path => {
+    await renderAt(path);
+    expect(screen.getByRole('link', { name: 'Imprint' })).toHaveAttribute('href', '/imprint');
+  });
+
+  it('puts a large title on the section pages and none on a static page', async () => {
+    await renderAt('/scales');
+    expect(screen.getAllByText('Scales').some(e => e.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
+  it('adds no title to a static page', async () => {
+    await renderAt('/terms');
+    expect(document.querySelector('[aria-hidden="true"][class*="title"]')).toBeNull();
+  });
+});
+
+describe('tablet', () => {
+  it('landscape: the sidebar is open with the instrument, three sections, footer links', async () => {
+    stub(1180, 820, true);
+    await renderAt('/');
+    const side = within(screen.getByRole('complementary', { name: 'Sidebar' }));
+    expect(side.getByRole('button', { name: /I play/ })).toBeInTheDocument();
+    expect(side.getAllByRole('link', { name: /Sheets|Scales|Fingerings/ })).toHaveLength(3);
+    expect(side.getByRole('link', { name: 'Imprint' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide sidebar' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('portrait: sidebar closed, opens over the content, closes on Esc', async () => {
+    stub(820, 1180, true);
+    await renderAt('/');
+    const toggle = screen.getByRole('button', { name: 'Show sidebar' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Close sidebar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide sidebar' })).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
+  });
+
+  it('portrait: a tap on the dim layer or on a link closes it', async () => {
+    stub(820, 1180, true);
+    await renderAt('/');
+    await userEvent.click(screen.getByRole('button', { name: 'Show sidebar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close sidebar' }));
+    expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show sidebar' }));
+    await userEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar' })).getByRole('link', { name: 'Scales' }));
+    expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
+  });
+});

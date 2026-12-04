@@ -28,6 +28,12 @@ describe('computeLayers', () => {
     expect(r.features).toEqual({ 'src/pdf/sheetPdf.ts': { entry: 'assets/pdf.js', files: ['assets/jspdf.js', 'assets/pdf.js'] } });
   });
 
+  it('counts a chunk only the shell loads, outside every route, as a feature without what routes hold', () => {
+    const frame = chunk('assets/Frame.js', { facadeModuleId: 'src/shell/frame/PhoneFrame.tsx', moduleIds: ['src/shell/frame/PhoneFrame.tsx'], imports: ['assets/store.js'], css: ['assets/Frame.css'] });
+    const graph = [...GRAPH.map(c => (c.isEntry ? { ...c, dynamicImports: [...c.dynamicImports, 'assets/Frame.js'] } : c)), frame];
+    expect(computeLayers(graph, ROUTES, noImporters).features['src/shell/frame/PhoneFrame.tsx']).toEqual({ entry: 'assets/Frame.js', files: ['assets/Frame.css', 'assets/Frame.js'] });
+  });
+
   it('reports a module outside the shell with its chain', () => {
     const graph = GRAPH.map(c => (c.isEntry ? { ...c, moduleIds: [...c.moduleIds, 'src/state/store.ts'] } : c));
     const importers: Record<string, string[]> = { 'src/state/store.ts': ['src/shell/App.tsx'], 'src/shell/App.tsx': ['src/shell/main.tsx'] };

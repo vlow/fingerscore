@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
 import '../styles/global.css';
+import { currentFormFactor } from './formFactor';
+import { phoneFrameModule, tabletFrameModule } from './frame/frameModules';
 import { routeModule } from './routes';
 import { stylesheetsReady } from './stylesheets';
 import { initTheme } from './theme';
@@ -26,4 +28,7 @@ const render = () => createRoot(document.getElementById('root')!).render(
 // scripts/bundle-layers). Waiting for them means the first render shows the styled page, not the header above an empty
 // main area. A page that cannot load renders anyway and shows the reload notice.
 // Neither promise rejects (the page load's failure is caught, a failed stylesheet resolves), so nothing is left to handle.
-void Promise.all([routeModule(location.pathname).load().catch(() => {}), stylesheetsReady()]).finally(render);
+// A phone or a tablet waits for its frame too, so the page does not mount bare and then again inside the frame.
+const factor = currentFormFactor();
+const frame = factor === 'desktop' ? Promise.resolve() : (factor === 'phone' ? phoneFrameModule : tabletFrameModule).load().catch(() => {});
+void Promise.all([routeModule(location.pathname).load().catch(() => {}), frame, stylesheetsReady()]).finally(render);
