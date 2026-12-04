@@ -10,6 +10,7 @@ import type { Doc, InstId } from '../../domain/types';
 import { ToastHost } from '../../shell/Toast';
 import { useApp } from '../../state/store';
 import { mkDoc } from '../../test/helpers';
+import { PANEL_KEY } from './useKeysPanel';
 import { fingeringPanelModule } from '../../ui/fingering/useFingeringPanel';
 import SheetPage, { phoneSheetModule } from '../SheetPage';
 
@@ -25,7 +26,7 @@ function viewport(width: number, coarse: boolean) {
   vi.stubGlobal('innerWidth', width);
   vi.stubGlobal('innerHeight', 844);
   vi.stubGlobal('matchMedia', vi.fn((q: string) => ({
-    matches: q === '(pointer: coarse)' && coarse,
+    matches: q === (coarse ? '(pointer: coarse)' : '(pointer: fine)'),
     addEventListener: () => {},
     removeEventListener: () => {},
   })));
@@ -169,6 +170,32 @@ describe('phone (a finger at 390 px)', () => {
     expect(navigator.share).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.any(File)] }));
   });
 
+  it('Share stays quiet when the share sheet is cancelled, and says so when sharing fails', async () => {
+    const share = vi.fn(async () => { throw new DOMException('Share canceled', 'AbortError'); });
+    vi.stubGlobal('navigator', { ...navigator, canShare: () => true, share });
+    await openDoc(sampleDoc('asax'));
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(screen.getByRole('button', { name: 'Share…' }));
+    await act(async () => {});
+    expect(screen.queryByText('Could not share this sheet.')).toBeNull();
+    share.mockImplementation(async () => { throw new DOMException('Permission denied', 'NotAllowedError'); });
+    await user.click(screen.getByRole('button', { name: 'Share…' }));
+    expect(await screen.findByText('Could not share this sheet.')).toBeInTheDocument();
+  });
+
+  it('a window narrowed to a phone in Edit leaves Edit', async () => {
+    viewport(1300, false);
+    await openDoc(sampleDoc('asax'));
+    await user.click(screen.getByRole('radio', { name: 'Edit notes' }));
+    viewport(390, true);
+    await act(async () => { window.dispatchEvent(new Event('resize')); await phoneSheetModule.load(); });
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Edit notes panel' })).toBeNull();
+    const [first] = notes();
+    await user.click(hit(first.id));
+    expect(await screen.findByRole('dialog', { name: `${first.spelled.name} · fingering` })).toBeInTheDocument();
+  });
+
   it('the tempo field opens from the ▾ beside Listen', async () => {
     await openDoc(sampleDoc('asax'));
     expect(screen.queryByRole('slider')).toBeNull();
@@ -188,6 +215,20 @@ describe('mouse at 700 px wide', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('group', { name: /Sheet music/ })).toHaveFocus();
+  });
+
+  it('a known keyboard gets the Keys button; ? opens the Keys sheet and leaves the desktop panel\'s stored state alone', async () => {
+    localStorage.setItem(PANEL_KEY, 'open');
+    await openDoc(sampleDoc('asax'));
+    // The stored state is the docked panel's: the phone starts with its sheet closed.
+    expect(screen.queryByRole('dialog', { name: 'Keys' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keys' })).toBeInTheDocument();
+    await user.keyboard('?');
+    const sheet = screen.getByRole('dialog', { name: 'Keys' });
+    expect(within(sheet).getByRole('searchbox', { name: 'Find a key or action' })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('dialog', { name: 'Keys' })).toBeNull();
+    expect(localStorage.getItem(PANEL_KEY)).toBe('open');
   });
 });
 

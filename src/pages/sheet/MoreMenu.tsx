@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { fileName, serializeFile } from '../../domain/persistence';
 import { SiteLinks } from '../../shell/frame/shared';
 import ThemeMenu from '../../shell/ThemeMenu';
+import { showToast } from '../../shell/Toast';
 import type { SheetParts } from './sheetParts';
 import s from './PhoneSheet.module.css';
 
@@ -19,7 +20,10 @@ export default function MoreMenu({ parts, onClose }: { parts: SheetParts; onClos
   // Only where the browser can share files (Web Share API level 2); Download works everywhere.
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [sheetFile] });
   const share = () => {
-    navigator.share({ files: [sheetFile], title: doc.title }).catch(() => { /* Cancelling the share sheet rejects: nothing to report. */ });
+    navigator.share({ files: [sheetFile], title: doc.title }).catch((e: unknown) => {
+      // Cancelling the share sheet rejects with an AbortError: nothing to report.
+      if ((e as { name?: unknown } | null)?.name !== 'AbortError') showToast({ message: 'Could not share this sheet.' });
+    });
   };
   const closing = (run: () => void) => () => { onClose(); run(); };
   const { libraryId } = file;

@@ -262,3 +262,22 @@
     box-shadow: 0 0 0 100vmax var(--c-scrim);
   }
 }
+
+/* In the phone's Keys sheet: part of the sheet, at every width. */
+.panel.embedded {
+  position: static;
+  flex: none;
+  width: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.embedded .top {
+  position: static;
+  background: none;
+}

@@ -53,8 +53,8 @@ export interface SheetParts {
   fingering: { open: boolean; noteId: string | null; show(id: string): void; toggle(): void; close(): void };
   /** The Fingering panel while it is open and loaded, else null. */
   fingeringPanel(variant: FingeringVariant): ReactNode | null;
-  /** The shortcuts panel's button and the panel; both null without a keyboard. */
-  keys: { button: ReactNode; panel: ReactNode };
+  /** The shortcuts panel's button and the panel (on the phone, for its Keys sheet); both null without a keyboard. */
+  keys: { button: ReactNode; panel: ReactNode; close(): void };
   modeSwitch: ReactNode;
   mode: Mode;
   changeMode(mode: Mode, byClick: boolean): void;

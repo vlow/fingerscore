@@ -105,7 +105,10 @@ function Sheet({ doc }: { doc: Doc }) {
   const force = useMemo(() => ({ lyrics: mode === 'lyrics' && !printing, chords: mode === 'chords' && !printing }), [mode, printing]);
   // Touch layouts fit the paper to the screen's width (design 5); the desktop keeps today's 940 px paper.
   const formFactor = useFormFactor();
+  const phone = formFactor === 'phone';
   const touch = isTouchLayout(formFactor);
+  // The phone has no Edit (design 6.4): a window narrowed to a phone's width in Edit leaves it.
+  useEffect(() => { if (phone && mode !== 'view') changeMode('view', false); }, [phone, mode, changeMode]);
   // The paper's box arrives with the frame, which may load after this page: its ref says when it is there. Print
   // always lays out the desktop sheet.
   const [paperMounted, setPaperMounted] = useState(false);
@@ -168,7 +171,7 @@ function Sheet({ doc }: { doc: Doc }) {
 
   const hasKeyboard = useHasKeyboard();
   const apple = useMemo(isApple, []);
-  const keys = useKeysPanel({ mode, performing, paperRef });
+  const keys = useKeysPanel({ mode, performing, paperRef, remember: !phone });
 
   // The Fingering panel (design 4.3) shares the shortcuts panel's place: opening one closes the other. It shows the
   // selected note, and keeps its last note while nothing, or a tied continuation, is selected.
@@ -354,8 +357,9 @@ function Sheet({ doc }: { doc: Doc }) {
     keys: {
       button: hasKeyboard && <KeysButton ref={keys.buttonRef} open={keys.open} onToggle={keys.toggleFromButton} />,
       panel: hasKeyboard && keys.open && (
-        <KeysPanel mode={mode} apple={apple} flash={keys.flash} searchRef={keys.searchRef} onClose={keys.close} />
+        <KeysPanel mode={mode} apple={apple} flash={keys.flash} searchRef={keys.searchRef} onClose={keys.close} embedded={phone} />
       ),
+      close: keys.close,
     },
     modeSwitch: (
       <ModeSwitch mode={mode} keys={hasKeyboard ? { apple } : undefined} onIntent={preloadPanel} onMode={(m, byClick) => { preloadPanel(m); changeMode(m, byClick); }} />
@@ -366,5 +370,5 @@ function Sheet({ doc }: { doc: Doc }) {
   };
 
   // The page's only branch on the form factor. The tablet keeps the desktop page until it has a sheet of its own.
-  return formFactor === 'phone' ? <PhoneSheet parts={parts} /> : <DesktopSheet parts={parts} />;
+  return phone ? <PhoneSheet parts={parts} /> : <DesktopSheet parts={parts} />;
 }

@@ -49,6 +49,7 @@ export default function PhoneSheet({ parts }: { parts: SheetParts }) {
           </span>
           <span className={s.barTitle}>{title}</span>
           <span className={`${s.barSide} ${s.barEnd}`}>
+            {parts.keys.button}
             <button type="button" className={s.barButton} aria-label="More" onClick={() => setOpen('more')}>
               <Icon d={MORE} size={26} />
             </button>
@@ -86,6 +87,10 @@ export default function PhoneSheet({ parts }: { parts: SheetParts }) {
         </div>
       </div>
 
+      {/* The shortcuts list, where a keyboard is known (design 6.5): ? and the Keys button open it. */}
+      <BottomSheet title="Keys" open={Boolean(parts.keys.panel) && open === null} onClose={parts.keys.close}>
+        {parts.keys.panel}
+      </BottomSheet>
       <BottomSheet title="Key" open={open === 'key'} onClose={close}>
         <KeySheet parts={parts} />
       </BottomSheet>
