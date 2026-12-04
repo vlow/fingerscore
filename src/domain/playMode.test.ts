@@ -3,7 +3,7 @@ import { DEFAULT_PREFS } from './transpose';
 import { layoutSheet } from '../render/sheetLayout';
 import { mkDoc, type BarSpec } from '../test/helpers';
 import {
-  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, touchFormat, touchPaperWidth, defaultZoom, ZOOM, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
+  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, maxTouchZoom, touchFormat, touchPaperWidth, ZOOM, shownZoom, zoomBelow, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
 } from './playMode';
 import type { TimeSig } from './types';
 import { DESKTOP_FORMAT, NARROW_FORMAT } from '../render/layout';
@@ -206,11 +206,15 @@ describe('play mode maths', () => {
     }
   });
 
-  it('opens at 75 % on a phone, 100 % on a tablet and 125 % on the desktop', () => {
-    expect(defaultZoom('phone')).toBe(75);
-    expect(defaultZoom('tabletPortrait')).toBe(100);
-    expect(defaultZoom('tabletLandscape')).toBe(100);
-    expect(defaultZoom('desktop')).toBe(125);
+  it('stops A+ on touch where one bar still gets 215 px of system after the first line header', () => {
+    expect(maxTouchZoom(390, 0)).toBe(100);    // 125 %: 260 − 68 = 192 px
+    expect(maxTouchZoom(844, 0)).toBe(200);
+    expect(maxTouchZoom(820, 0)).toBe(200);
+    expect(maxTouchZoom(1180, 0)).toBe(200);
+    expect(maxTouchZoom(390, 5)).toBe(75);     // header 123 px: 100 % leaves 334 − 123 = 211
+    expect(maxTouchZoom(320, 5)).toBe(75);     // never below the minimum
+    expect(maxTouchZoom(844, -5)).toBe(200);   // flats count like sharps
+    expect(maxTouchZoom(0, 5)).toBe(200);      // width not known yet
   });
 
   it('steps down from the size on screen to the next size on the grid', () => {
@@ -219,14 +223,6 @@ describe('play mode maths', () => {
     expect(zoomBelow(100)).toBe(75);
     expect(zoomBelow(75)).toBe(75);
     expect(zoomBelow(40)).toBe(75);
-  });
-
-  it('falls back to the defaults for stored values it cannot use', () => {
-    expect(clampZoom('x')).toBe(125);
-    expect(clampZoom(300)).toBe(125);
-    expect(clampZoom(150)).toBe(150);
-    expect(clampZoom(undefined, 75)).toBe(75);   // the form factor's default
-    expect(clampZoom(150, 75)).toBe(150);        // a stored zoom wins
   });
 
   it('labels the tempo with its share of the sheet tempo', () => {

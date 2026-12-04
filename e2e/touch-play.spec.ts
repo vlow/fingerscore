@@ -39,7 +39,9 @@ test('Play mode: edge taps turn, a middle tap shows the controls, Exit leaves', 
 });
 
 // The paper fills the width at the opening zoom (75 % on a phone, 100 % on a tablet); the zoom sets how many bars a line holds.
-const BARS_AT_150 = { phone: 1, 'tablet-portrait': 2, 'tablet-landscape': 3 } as const;
+// A phone upright stops at 100 % (one bar), a tablet zooms on to 150 %.
+const LARGER = { phone: 1, 'tablet-portrait': 2, 'tablet-landscape': 2 } as const;
+const BARS_LARGER = { phone: 1, 'tablet-portrait': 2, 'tablet-landscape': 3 } as const;
 const OPENING_BARS = { phone: 2, 'tablet-portrait': 3, 'tablet-landscape': 5 } as const;
 
 test('Play mode: the paper fills the width and the line holds the bars that fit', async ({ page }, info) => {
@@ -55,11 +57,10 @@ test('Play mode: the paper fills the width and the line holds the bars that fit'
   // The sample starts with a pickup bar numbered 0, so the second line's first number is the first line's bar count.
   const secondLineStart = Number(await scroller.locator('[data-testid="system"]').nth(1).locator('[data-bar-number]').first().textContent());
   expect(secondLineStart).toBe(OPENING_BARS[project]);
-  // Two steps larger (150 %) keep the width and show fewer bars per line.
+  // Larger steps keep the width and show fewer bars per line.
   await page.getByTestId('play-scroller').tap({ position: { x: room / 2, y: 300 } });
-  await page.getByRole('button', { name: 'A+ Larger' }).tap();
-  await page.getByRole('button', { name: 'A+ Larger' }).tap();
+  for (let i = 0; i < LARGER[project]; i++) await page.getByRole('button', { name: 'A+ Larger' }).tap();
   await expect.poll(async () => Math.abs((await widths()).paper - (room - 24))).toBeLessThanOrEqual(2);
   const barsNow = async () => Number(await scroller.locator('[data-testid="system"]').nth(1).locator('[data-bar-number]').first().textContent());
-  await expect.poll(barsNow).toBe(BARS_AT_150[project]);
+  await expect.poll(barsNow).toBe(BARS_LARGER[project]);
 });

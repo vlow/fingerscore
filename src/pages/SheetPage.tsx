@@ -340,7 +340,7 @@ function Sheet({ doc }: { doc: Doc }) {
     enterPlayMode,
     playModeButton: { ref: playModeButton, intent: intentProps(playModeModule) },
     playMode: performing && PlayMode && (
-      <PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sheetId={libraryId} onExit={() => setPerforming(false)}>
+      <PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sig={derived.sig} sheetId={libraryId} onExit={() => setPerforming(false)}>
         {playContent}
       </PlayMode>
     ),

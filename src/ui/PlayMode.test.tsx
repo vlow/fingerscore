@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
-import { fullLineBeats, scrollSpeed, sheetLines, speedLabel, systemBeats, tempoRange } from '../domain/playMode';
+import { fullLineBeats, maxTouchZoom, scrollSpeed, sheetLines, speedLabel, systemBeats, tempoRange } from '../domain/playMode';
 import { forgetUnsavedTempo, readPlayTempo } from '../state/playTempos';
 import { WARMUP_SECONDS } from '../audio/metronome';
 import { FakeAudioContext, type FakeNode } from '../test/fakeAudio';
@@ -718,7 +718,7 @@ describe('PlayMode on touch', () => {
       const layout = layoutSheet(doc, derived, {}, format);
       return { node: <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly touch />, lines: sheetLines(doc, layout.systems, layout.systemHeight), layout };
     });
-    render(<PlayMode tempo={doc.tempo} timeSig={doc.timeSig} onExit={vi.fn()}>{sheet}</PlayMode>);
+    render(<PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sig={derived.sig} onExit={vi.fn()}>{sheet}</PlayMode>);
     const region = screen.getByRole('region', { name: 'Play mode' });
     const scroller = screen.getByTestId('play-scroller');
     const scrollTo = vi.fn();
@@ -800,6 +800,7 @@ describe('PlayMode on touch', () => {
     const portrait = openSheet();
     widen(portrait.scroller);
     expect(zoomOf()).toBe('1');
+    expect(window.localStorage.getItem(KEY)).toBeNull();   // opening stores nothing
     expect(portrait.sheet).toHaveBeenLastCalledWith({ systemWidth: 764, maxBars: 3 });
     cleanup();
     window.localStorage.setItem(KEY, JSON.stringify({ zoom: 150 }));
@@ -811,10 +812,10 @@ describe('PlayMode on touch', () => {
   it('keeps A+ on touch below 200 % and A− above 75 %: every step changes the size', async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
-    viewport(390, true);
+    viewport(844, true, 390);
     const { scroller } = openSheet();
     widen(scroller);
-    fireEvent.click(scroller, { clientX: 195 });
+    fireEvent.click(scroller, { clientX: 422 });
     const larger = screen.getByRole('button', { name: 'A+ Larger' });
     const smaller = screen.getByRole('button', { name: 'A− Smaller' });
     expect(larger).toHaveAttribute('aria-disabled', 'true');
@@ -828,6 +829,46 @@ describe('PlayMode on touch', () => {
     await user.click(larger);
     expect(zoomOf()).toBe('1');
     expect(smaller).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('stops A+ at the zoom where one bar still fits, shows a larger stored zoom at it and does not store that', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
+    viewport(390, true);
+    const cap = maxTouchZoom(390, derive(sampleDoc('asax'), DEFAULT_PREFS).sig);
+    expect(cap).toBeLessThan(200);
+    const { scroller } = openSheet();
+    widen(scroller);
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(zoomOf()).toBe(String(cap / 100));
+    expect(screen.getByRole('button', { name: 'A+ Larger' })).toHaveAttribute('aria-disabled', 'true');
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ zoom: 200 });
+    await user.click(screen.getByRole('button', { name: 'A− Smaller' }));
+    expect(zoomOf()).toBe(String((cap - 25) / 100));   // steps from the zoom on screen
+    expect(screen.getByRole('button', { name: 'A+ Larger' })).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('snaps a stored zoom off the grid down to it: 110 → 100', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 110 }));
+    viewport(844, true, 390);
+    const { scroller } = openSheet();
+    widen(scroller);
+    fireEvent.click(scroller, { clientX: 422 });
+    await user.click(screen.getByRole('button', { name: 'A− Smaller' }));
+    expect(zoomOf()).toBe('1');
+  });
+
+  it('follows the form factor while no zoom is stored, and writes nothing on opening', () => {
+    viewport(390, true);
+    const { scroller } = openSheet();
+    widen(scroller);
+    expect(zoomOf()).toBe('0.75');
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    viewport(820, true, 1180);
+    widen(scroller);
+    expect(zoomOf()).toBe('1');
+    expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
   it('keeps a node child at its own width on touch: a scale fits the screen', () => {

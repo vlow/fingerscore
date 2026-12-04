@@ -1,5 +1,4 @@
-import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, TOUCH_PAD, type LineFormat, type SystemLayout } from '../render/layout';
-import { isTouchLayout, type FormFactor } from '../shell/formFactor';
+import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, TOUCH_PAD, headerWidth, type LineFormat, type SystemLayout } from '../render/layout';
 import { TPQ } from './time';
 import type { Doc, TimeSig } from './types';
 
@@ -123,6 +122,19 @@ export function fitZoom(clientWidth: number, paperWidth: number = SHEET.width): 
   return clientWidth > 0 ? ((clientWidth - SIDE_PAD) / paperWidth) * 100 : Infinity;
 }
 
+/**
+ * The largest zoom step on touch at which one bar still gets BAR_SHARE of system after the widest header the sheet
+ * draws (the first line's, with the time signature), for a key of `sig` accidentals. Never below the minimum; no limit
+ * while the width is unknown.
+ */
+export function maxTouchZoom(clientWidth: number, sig: number): number {
+  if (clientWidth <= 0) return ZOOM.max;
+  for (let zoom = ZOOM.max; zoom > ZOOM.min; zoom -= ZOOM.step) {
+    if (touchFormat(clientWidth, zoom).systemWidth - headerWidth(sig, true) >= BAR_SHARE) return zoom;
+  }
+  return ZOOM.min;
+}
+
 /** The width of the touch paper for a line format: its systems and the paper's padding on both sides. */
 export function touchPaperWidth(format: LineFormat): number {
   return format.systemWidth + 2 * TOUCH_PAD;
@@ -135,9 +147,9 @@ const BAR_SHARE = DESKTOP_FORMAT.systemWidth / DESKTOP_FORMAT.maxBars;
  * A touch layout's line format at `zoom` in a scroller `clientWidth` wide. The paper fills the width (less SIDE_PAD),
  * so a system is `(clientWidth - SIDE_PAD) / zoom` wide in paper pixels, less the paper's padding, rounded down to
  * keep layouts stable. A line holds as many bars as give each at least BAR_SHARE of the whole system; `layoutSystems`
- * shares the spare width among them. The header is not taken off: that way a line never holds fewer bars than the
- * desktop's 4-bar line would at the same width, and each bar still gets more than 190 px after the header.
- * An unknown width (0) gives the narrow format.
+ * shares the spare width among them. The header is not taken off here, so a many-bar line gives each bar a little less
+ * than BAR_SHARE (about 195 px at worst on a first line). `maxTouchZoom` keeps the one-bar line, where the header
+ * weighs most, above BAR_SHARE. An unknown width (0) gives the narrow format.
  */
 export function touchFormat(clientWidth: number, zoom: number): LineFormat {
   if (clientWidth <= 0) return NARROW_FORMAT;
@@ -153,17 +165,6 @@ export function shownZoom(zoom: number, fit: number): number {
 /** A− from the size on screen: the next size below it on the 25-step grid, never under the minimum. */
 export function zoomBelow(shown: number): number {
   return Math.max(ZOOM.min, (Math.ceil(shown / ZOOM.step - 1e-9) - 1) * ZOOM.step);
-}
-
-/** The zoom Play mode opens at when none is stored: small on a phone, 100 % on a tablet, 125 % on the desktop. */
-export function defaultZoom(formFactor: FormFactor): number {
-  if (formFactor === 'phone') return ZOOM.min;
-  return isTouchLayout(formFactor) ? 100 : ZOOM.initial;
-}
-
-/** A stored zoom, or `fallback` when it is not a number in range. */
-export function clampZoom(v: unknown, fallback: number = ZOOM.initial): number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= ZOOM.min && v <= ZOOM.max ? v : fallback;
 }
 
 /** The whole BPMs Play mode offers for a sheet at this tempo. */

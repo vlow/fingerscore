@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
-  READ_AT, ZOOM, clampTempo, edgeTarget, defaultZoom, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, scrollSpeed, shownZoom, speedLabel, stepZoom,
-  systemAt, tempoRange, touchFormat, touchPaperWidth, turnTarget, zoomBelow, type PlayLine,
+  READ_AT, ZOOM, clampTempo, edgeTarget, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, scrollSpeed, shownZoom, speedLabel, stepZoom,
+  systemAt, tempoRange, maxTouchZoom, touchFormat, touchPaperWidth, turnTarget, zoomBelow, type PlayLine,
 } from '../domain/playMode';
 import { DESKTOP_FORMAT, type LineFormat, type SheetLayout } from '../render/layout';
 import { isTouchLayout, useFormFactor, type FormFactor } from '../shell/formFactor';
@@ -10,7 +10,7 @@ import { systemTopOf, topBar } from '../render/readingPosition';
 import type { TimeSig } from '../domain/types';
 import { createMetronome, type Metronome } from '../audio/metronome';
 import { listEntries } from '../state/library';
-import { readPlayModePrefs, writePlayModePrefs } from '../state/playModePrefs';
+import { defaultZoom, readStoredZoom, writePlayModePrefs } from '../state/playModePrefs';
 import { readPlayTempo, writePlayTempo } from '../state/playTempos';
 import { KeyCaps } from './KeyCaps';
 import PaperChoice from './PaperChoice';
@@ -28,11 +28,11 @@ export interface PlayContent { node: ReactNode; lines: PlayLine[]; layout?: Shee
  * What Play mode shows (`children`, read-only, as wide as the paper) and how auto-scroll paces it: one entry of `lines`
  * per element marked `data-play-line` in the content, top to bottom, and the tempo the beats count at. A sheet passes
  * a function instead, which lays the content out in the line format Play mode asks for and returns it with its lines.
- * `tempo` and `timeSig` also set where Play mode's own tempo starts and how the metronome counts. With `sheetId` (the
+ * `sig` (the key's accidentals) sets how far a touch layout can zoom in. `tempo` and `timeSig` also set where Play mode's own tempo starts and how the metronome counts. With `sheetId` (the
  * open sheet's library id, or null while it is not saved) Play mode remembers its tempo for that sheet; without it,
  * the tempo starts at `tempo` every time.
  */
-type Props = { tempo: number; timeSig: TimeSig; sheetId?: string | null; onExit(): void }
+type Props = { tempo: number; timeSig: TimeSig; sig?: number; sheetId?: string | null; onExit(): void }
   & ({ lines: PlayLine[]; children: ReactNode } | { lines?: undefined; children: (format: LineFormat) => PlayContent });
 
 const PLAY_KEYS = GROUPS.find(g => g.id === 'play')?.rows ?? [];
@@ -118,10 +118,12 @@ function useWakeLock(): void {
  * the screen edges, the arrow keys, Page Up/Down and Space (a page-turner pedal sends those); the sheet can scroll
  * by itself at the speed of the music. Nothing here changes the document.
  */
-export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, children, onExit }: Props): JSX.Element {
+export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, sheetId, children, onExit }: Props): JSX.Element {
   // Phone and tablet: the toolbar shows on a tap in the middle zone (or Tab), and the line format follows the zoom.
   const formFactor = useFormFactor();
-  const [prefs, setPrefs] = useState(() => readPlayModePrefs(defaultZoom(formFactor)));
+  // The zoom the player set (null: none, so the form factor's default applies, also after the window changes it).
+  const [stored, setStored] = useState(readStoredZoom);
+  const chosen = stored ?? defaultZoom(formFactor);
   const touch = isTouchLayout(formFactor);
   // The keys card and its button show where a keyboard is known: always on the desktop, on a tablet or phone once a key was pressed.
   const hasKeyboard = useHasKeyboard();
@@ -140,8 +142,15 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
   const [width, setWidth] = useState(0);
   // On touch a sheet is laid out again in the format its zoom fits; a node child (a scale) keeps its width.
   const fitsFormat = touch && typeof children === 'function';
-  // The paper fills the width and the zoom sets the size: the format holds the bars that fit. One object per size.
-  const { systemWidth, maxBars } = touchFormat(width, prefs.zoom);
+  // On touch the paper fills the width and the zoom sets the size, up to the largest at which one bar still fits.
+  // Elsewhere the paper is never wider than the screen: the chosen zoom is kept, a narrow screen shows less of it.
+  const fit = fitZoom(width);
+  const touchMax = maxTouchZoom(width, sig);
+  const zoom = fitsFormat ? Math.min(chosen, touchMax) : shownZoom(chosen, fit);
+  const canGrow = fitsFormat ? zoom < touchMax : chosen < ZOOM.max && chosen < fit;
+  const canShrink = zoom > ZOOM.min;
+  // The format holds the bars that fit. One object per size.
+  const { systemWidth, maxBars } = touchFormat(width, zoom);
   const touchLine = useMemo<LineFormat>(() => ({ systemWidth, maxBars }), [systemWidth, maxBars]);
   const format = fitsFormat ? touchLine : DESKTOP_FORMAT;
   const content = useMemo<PlayContent>(
@@ -149,12 +158,6 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
     [children, format, givenLines],
   );
   const { lines: playLines, layout } = content;
-  // On touch the zoom is the chosen one and every step changes the size. Elsewhere the paper is never wider than the
-  // screen: the chosen zoom is kept, a narrow screen shows less of it.
-  const fit = fitZoom(width);
-  const zoom = fitsFormat ? prefs.zoom : shownZoom(prefs.zoom, fit);
-  const canGrow = prefs.zoom < ZOOM.max && (fitsFormat || prefs.zoom < fit);
-  const canShrink = zoom > ZOOM.min;
   const regionRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -173,8 +176,8 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
   useWakeLock();
 
   const changeZoom = (next: number) => {
-    if (next === prefs.zoom) return;
-    setPrefs({ zoom: next });
+    if (next === chosen) return;
+    setStored(next);
     writePlayModePrefs({ zoom: next });
   };
 
@@ -338,8 +341,8 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
     if (e.detail > 0) regionRef.current?.focus();
   }
 
-  function larger() { if (canGrow) changeZoom(stepZoom(prefs.zoom, 1)); }
-  function smaller() { if (canShrink) changeZoom(fitsFormat ? stepZoom(zoom, -1) : zoomBelow(zoom)); }
+  function larger() { if (canGrow) changeZoom(stepZoom(zoom, 1)); }
+  function smaller() { if (canShrink) changeZoom(zoomBelow(zoom)); }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     // Tab moves on to the toolbar: it shows before the focus moves, so the keyboard reaches its controls.
