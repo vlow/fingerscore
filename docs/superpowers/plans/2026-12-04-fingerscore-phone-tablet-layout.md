@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Desktop (`pointer: fine` and width ≥ 768) does not change: same DOM, same CSS, same download. Every existing unit and e2e test passes unchanged.
-- Layout table (CSS px): under 768 → `phone`; 768–1023 → `tabletPortrait` if `(pointer: coarse)`, else `desktop`; ≥ 1024 → `tabletLandscape` if coarse, else `desktop`. Never the user agent.
+- Layout table (CSS px): under 768 → `phone` (and a coarse pointer whose shorter side is under 500 → `phone`, Task 1 ruling); 768–1023 → `tabletPortrait` if `(pointer: coarse)`, else `desktop`; ≥ 1024 → `tabletLandscape` if coarse, else `desktop`. Never the user agent.
 - Line formats: `DESKTOP_FORMAT = { systemWidth: 860, maxBars: 4 }`, `NARROW_FORMAT = { systemWidth: 430, maxBars: 2 }`. Touch layouts use desktop format when the available system width is ≥ 480 px, else narrow.
 - PDF, print and desktop always use `DESKTOP_FORMAT`.
 - Touch paper padding: 24 px top, 16 px sides (desktop 48 / 40).
@@ -62,17 +62,19 @@
 - Test: `src/shell/formFactor.test.ts`
 
 **Interfaces:**
-- Produces: `type FormFactor = 'phone' | 'tabletPortrait' | 'tabletLandscape' | 'desktop'`; `formFactorOf(width: number, coarse: boolean): FormFactor`; `useFormFactor(): FormFactor`; `isTouchLayout(f: FormFactor): boolean` (true for the three non-desktop values).
+- Produces: `type FormFactor = 'phone' | 'tabletPortrait' | 'tabletLandscape' | 'desktop'`; `formFactorOf(width: number, height: number, coarse: boolean): FormFactor`; `useFormFactor(): FormFactor`; `isTouchLayout(f: FormFactor): boolean` (true for the three non-desktop values).
+- Ruling (controller, 2026-12-04): a coarse pointer whose shorter screen side is under 500 px is always `phone`, so an iPhone turned sideways (844 × 390) keeps the phone layout instead of tablet portrait. Width alone decides otherwise, as in the spec's table.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
 describe('formFactorOf', () => {
   it.each([
-    [390, true, 'phone'], [767, false, 'phone'],
-    [768, true, 'tabletPortrait'], [1023, true, 'tabletPortrait'], [768, false, 'desktop'],
-    [1024, true, 'tabletLandscape'], [1180, true, 'tabletLandscape'], [1024, false, 'desktop'],
-  ])('%i px, coarse %s → %s', (w, c, f) => expect(formFactorOf(w, c)).toBe(f));
+    [390, 844, true, 'phone'], [767, 900, false, 'phone'],
+    [844, 390, true, 'phone'],                       // iPhone sideways
+    [768, 1024, true, 'tabletPortrait'], [1023, 1180, true, 'tabletPortrait'], [768, 900, false, 'desktop'],
+    [1024, 768, true, 'tabletLandscape'], [1180, 820, true, 'tabletLandscape'], [1024, 400, false, 'desktop'],
+  ])('%i × %i, coarse %s → %s', (w, h, c, f) => expect(formFactorOf(w, h, c)).toBe(f));
 });
 describe('useFormFactor', () => {
   it('reads matchMedia before the first render and follows a change', () => { /* stub matchMedia for '(pointer: coarse)' and innerWidth; render a probe; assert first render text; fire resize to 1100; assert 'tabletLandscape' */ });
@@ -81,7 +83,7 @@ describe('useFormFactor', () => {
 ```
 
 - [ ] **Step 2: Run** `npx vitest run src/shell/formFactor.test.ts`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement** in `src/shell/formFactor.ts`. The hook uses `useSyncExternalStore` over `matchMedia('(pointer: coarse)')` change events and `resize`; `getSnapshot` computes `formFactorOf(window.innerWidth, coarse)`. Only `pointer` decides, never `any-pointer`.
+- [ ] **Step 3: Implement** in `src/shell/formFactor.ts`. The hook uses `useSyncExternalStore` over `matchMedia('(pointer: coarse)')` change events and `resize`; `getSnapshot` computes `formFactorOf(window.innerWidth, window.innerHeight, coarse)`. Only `pointer` decides, never `any-pointer`.
 - [ ] **Step 4: Run** the test. Expected: PASS.
 - [ ] **Step 5: Commit** `feat: form factor from width and primary pointer`.
 
