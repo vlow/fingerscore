@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
@@ -10,7 +10,9 @@ import { DEFAULT_PREFS } from '../domain/transpose';
 import { Paper } from '../render/Paper';
 import { layoutSheet } from '../render/sheetLayout';
 import { initTheme } from '../shell/theme';
-import PlayMode from './PlayMode';
+import { DESKTOP_FORMAT, NARROW_FORMAT, type LineFormat } from '../render/layout';
+import { systemTopOf, topBar } from '../pages/sheet/usePaperFit';
+import PlayMode, { edgeOf } from './PlayMode';
 
 const KEY = 'fingerscore.playmode';
 const TEMPO_KEY = 'fingerscore.playtempo';
@@ -683,5 +685,191 @@ describe('PlayMode paper', () => {
     await user.click(screen.getByRole('button', { name: 'Paper: Night' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Dimmed' }));
     expect(region).toHaveFocus();
+  });
+});
+
+describe('edgeOf', () => {
+  it('gives the share of the width each edge zone takes', () => {
+    expect(edgeOf('desktop')).toBe(0.12);
+    expect(edgeOf('phone')).toBe(1 / 3);
+    expect(edgeOf('tabletPortrait')).toBe(0.25);
+    expect(edgeOf('tabletLandscape')).toBe(0.25);
+  });
+});
+
+describe('PlayMode on touch', () => {
+  /** A viewport of `width` × `height` whose primary pointer is coarse (a finger) or fine (a mouse). */
+  function viewport(width: number, coarse: boolean, height = 844) {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({
+      matches: q === (coarse ? '(pointer: coarse)' : '(pointer: fine)'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })));
+  }
+  const toolbar = () => screen.queryByRole('toolbar', { name: 'Play mode controls' });
+
+  /** Play mode with a sheet laid out for the format it asks for; `sheet` records each format asked for. */
+  function openSheet() {
+    const doc = sampleDoc('asax');
+    const derived = derive(doc, DEFAULT_PREFS);
+    const sheet = vi.fn((format: LineFormat) => {
+      const layout = layoutSheet(doc, derived, {}, format);
+      return { node: <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly />, lines: sheetLines(doc, layout.systems, layout.systemHeight), layout };
+    });
+    render(<PlayMode tempo={doc.tempo} timeSig={doc.timeSig} onExit={vi.fn()}>{sheet}</PlayMode>);
+    const region = screen.getByRole('region', { name: 'Play mode' });
+    const scroller = screen.getByTestId('play-scroller');
+    const scrollTo = vi.fn();
+    scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
+    return { sheet, region, scroller, scrollTo };
+  }
+
+  /** Gives the scroller the window's width, as it has on screen, and tells Play mode the window changed. */
+  function widen(scroller: HTMLElement) {
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: window.innerWidth });
+    fireEvent(window, new Event('resize'));
+  }
+
+  it('hides the controls until a tap in the middle, and turns with a tap on a third of the phone', () => {
+    viewport(390, true);
+    const { scroller, scrollTo } = openSheet();
+    expect(toolbar()).toBeNull();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.getByText('Tap the edges to turn')).toBeInTheDocument();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeNull();
+    expect(scrollTo).not.toHaveBeenCalled();
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 117 });   // 30 %
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 704, behavior: 'smooth' });
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 273 });   // 70 %
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1408, behavior: 'smooth' });
+    expect(toolbar()).toBeNull();
+  });
+
+  it('keeps the toolbar and the 12 % edges on the desktop', () => {
+    viewport(1280, false);
+    const { scroller, scrollTo } = openSheet();
+    expect(toolbar()).toBeInTheDocument();
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 384 });   // 30 %
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.queryByText('Tap the edges to turn')).toBeNull();
+  });
+
+  it('turns a quarter of the tablet into each edge zone', () => {
+    viewport(1024, true, 768);
+    const { scroller, scrollTo } = openSheet();
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 300 });   // 29 %: the middle on a tablet
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(toolbar()).toBeInTheDocument();
+    fireEvent.click(scroller, { clientX: 200 });   // 20 %
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 704, behavior: 'smooth' });
+  });
+
+  it('format follows zoom: fewer bars per line at a larger size', () => {
+    viewport(390, true);
+    const first = openSheet();
+    widen(first.scroller);
+    expect(first.sheet).toHaveBeenLastCalledWith(NARROW_FORMAT);   // 390 / 1.25 − 24 = 288
+    cleanup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 100 }));
+    viewport(844, true, 390);   // a phone turned sideways
+    const turned = openSheet();
+    widen(turned.scroller);
+    expect(turned.sheet).toHaveBeenLastCalledWith(DESKTOP_FORMAT);   // 844 − 24 = 820
+  });
+
+  it('keeps the bar at the top of the screen when a new zoom changes the line format', () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
+    viewport(844, true, 390);
+    const { sheet, scroller, region } = openSheet();
+    widen(scroller);   // 844 / 2 − 24 = 398: two bars a line, shown at 160 %, the most that fits
+    const narrow = sheet.mock.results[sheet.mock.results.length - 1].value.layout;
+    expect(narrow.format).toBe(NARROW_FORMAT);
+    // jsdom has no layout: the systems start at the top of the scrolled content.
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { top: this.hasAttribute('data-play-line') ? -scroller.scrollTop : 0 } as DOMRect;
+    });
+    size(scroller, 20000, 390, 2000);
+    const bar = topBar(narrow, 2000, Number(zoomOf()));
+    expect(bar).toBeGreaterThan(0);
+    fireEvent.keyDown(region, { key: '-' });   // 150 %: 844 / 1.5 − 24 = 539, four bars a line
+    const wide = sheet.mock.results[sheet.mock.results.length - 1].value.layout;
+    expect(wide.format).toBe(DESKTOP_FORMAT);
+    expect(scroller.scrollTop).toBeCloseTo(systemTopOf(wide, bar, Number(zoomOf())));
+    rects.mockRestore();
+  });
+
+  it('lays the sheet out in the desktop format on the desktop', () => {
+    viewport(1280, false);
+    const { sheet, scroller } = openSheet();
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 300 });
+    fireEvent(window, new Event('resize'));
+    expect(sheet).toHaveBeenLastCalledWith(DESKTOP_FORMAT);
+    expect(sheet.mock.calls.every(([f]) => f === DESKTOP_FORMAT)).toBe(true);
+  });
+
+  it('no Listen button in Play mode, and no keys card on touch', () => {
+    viewport(390, true);
+    const { scroller, region } = openSheet();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /listen/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /keyboard shortcuts/i })).toBeNull();
+    fireEvent.keyDown(region, { key: '?' });
+    expect(screen.queryByRole('dialog', { name: 'Play mode keys' })).toBeNull();
+  });
+
+  it('turns with the pedal keys while the controls are hidden', () => {
+    viewport(390, true);
+    const { region, scroller, scrollTo } = openSheet();
+    size(scroller, 3000, 800, 0);
+    fireEvent.keyDown(region, { key: 'PageDown' });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 704, behavior: 'smooth' });
+    expect(toolbar()).toBeNull();
+  });
+
+  it('shows the controls to the keyboard: Tab reaches them', async () => {
+    const user = userEvent.setup();
+    viewport(390, true);
+    const { region } = openSheet();
+    expect(region).toHaveFocus();
+    await user.tab();
+    await user.tab();
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exit play mode (Esc)' })).toHaveFocus();
+  });
+
+  it('gives the keys back to Play mode when a tap hides the controls under the focus', async () => {
+    const user = userEvent.setup();
+    viewport(390, true);
+    const { region, scroller } = openSheet();
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Exit play mode (Esc)' })).toHaveFocus();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeNull();
+    expect(region).toHaveFocus();
+  });
+
+  it('Scales Play mode on touch: controls on demand work with a node child', () => {
+    viewport(390, true);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    const scroller = screen.getByTestId('play-scroller');
+    expect(toolbar()).toBeNull();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.getByText('scale')).toBeInTheDocument();
   });
 });

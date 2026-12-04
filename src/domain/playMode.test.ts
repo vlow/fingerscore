@@ -3,9 +3,10 @@ import { DEFAULT_PREFS } from './transpose';
 import { layoutSheet } from '../render/sheetLayout';
 import { mkDoc, type BarSpec } from '../test/helpers';
 import {
-  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
+  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, paperWidthOf, touchFormat, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
 } from './playMode';
 import type { TimeSig } from './types';
+import { DESKTOP_FORMAT, NARROW_FORMAT } from '../render/layout';
 
 const bars = (n: number, ticks: number): BarSpec[] => Array.from({ length: n }, () => ({ ev: [[67, ticks]] }));
 
@@ -175,6 +176,15 @@ describe('play mode maths', () => {
     expect(shownZoom(125, fitZoom(1024))).toBeCloseTo(106.38, 1);
     expect(shownZoom(100, fitZoom(1024))).toBe(100);
     expect(shownZoom(125, Infinity)).toBe(125);
+  });
+
+  it('fits a narrow paper by its own width, and picks a touch format from the width at the zoom', () => {
+    expect(paperWidthOf(DESKTOP_FORMAT)).toBe(940);
+    expect(paperWidthOf(NARROW_FORMAT)).toBe(510);
+    expect(fitZoom(534, paperWidthOf(NARROW_FORMAT))).toBeCloseTo(100);
+    expect(touchFormat(390, 125)).toBe(NARROW_FORMAT);    // 390 / 1.25 − 24 = 288
+    expect(touchFormat(844, 100)).toBe(DESKTOP_FORMAT);   // 844 − 24 = 820
+    expect(touchFormat(844, 175)).toBe(NARROW_FORMAT);    // 844 / 1.75 − 24 ≈ 458
   });
 
   it('steps down from the size on screen to the next size on the grid', () => {

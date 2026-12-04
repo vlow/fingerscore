@@ -11,6 +11,7 @@ import type { Doc } from '../domain/types';
 import { usableTracks } from '../import/melody';
 import { Paper } from '../render/Paper';
 import { layoutSheet } from '../render/sheetLayout';
+import type { LineFormat } from '../render/layout';
 import { canRedo, canUndo, useApp } from '../state/store';
 import Banners from '../ui/Banners';
 import JumpNotice from '../ui/JumpNotice';
@@ -38,6 +39,7 @@ import HoldView from './sheet/HoldView';
 import { usePrinting } from './sheet/usePrinting';
 import { paperDescription } from './sheet/paperDescription';
 import { usePlayback } from './sheet/usePlayback';
+import type { PlayContent } from '../ui/PlayMode';
 import { PLAY_MODE_LOAD_FAILED, playModeModule, usePlayModeLoad } from '../ui/usePlayModeLoad';
 import { useSelection } from './sheet/useSelection';
 import { useHasKeyboard, useKeysPanel } from './sheet/useKeysPanel';
@@ -123,7 +125,15 @@ function Sheet({ doc }: { doc: Doc }) {
   const fit = usePaperFit(paperRef, fitted);
   const layout = useMemo(() => layoutSheet(doc, derived, force, fit.format), [doc, derived, force, fit.format]);
   useReadingPosition(paperRef, layout, fit.zoom, fitted);
-  const playLines = useMemo(() => sheetLines(doc, layout.systems, layout.systemHeight), [doc, layout]);
+  // Play mode asks for the sheet in its own line format (design 7); in the page's format it shows the page's layout.
+  const playContent = useCallback((format: LineFormat): PlayContent => {
+    const shown = format === layout.format ? layout : layoutSheet(doc, derived, force, format);
+    return {
+      node: <Paper doc={doc} derived={derived} layout={shown} playingId={null} readOnly />,
+      lines: sheetLines(doc, shown.systems, shown.systemHeight),
+      layout: shown,
+    };
+  }, [doc, derived, force, layout]);
   const { playerRef, playing, playingId, playError, togglePlay, stopPlay } = usePlayback(doc, selectedId);
   // The popover's "Show on instrument" opens the Fingering panel, which is set up further down.
   const showOnInstrument = useRef<(id: string) => void>(() => {});
@@ -330,8 +340,8 @@ function Sheet({ doc }: { doc: Doc }) {
     enterPlayMode,
     playModeButton: { ref: playModeButton, intent: intentProps(playModeModule) },
     playMode: performing && PlayMode && (
-      <PlayMode lines={playLines} tempo={doc.tempo} timeSig={doc.timeSig} sheetId={libraryId} onExit={() => setPerforming(false)}>
-        <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly />
+      <PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sheetId={libraryId} onExit={() => setPerforming(false)}>
+        {playContent}
       </PlayMode>
     ),
     undo: { can: undoable, run: () => travel('undo') },

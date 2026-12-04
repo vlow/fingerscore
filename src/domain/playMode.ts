@@ -1,4 +1,4 @@
-import { SHEET, type SystemLayout } from '../render/layout';
+import { SHEET, formatFor, type LineFormat, type SystemLayout } from '../render/layout';
 import { TPQ } from './time';
 import type { Doc, TimeSig } from './types';
 
@@ -114,9 +114,22 @@ export function stepZoom(zoom: number, dir: 1 | -1): number {
 /** Space left and right of the paper in play mode, in CSS pixels (both sides together). */
 const SIDE_PAD = 24;
 
-/** The largest zoom (percent) at which the paper fits a scroller this wide; no limit while the width is unknown. */
-export function fitZoom(clientWidth: number): number {
-  return clientWidth > 0 ? ((clientWidth - SIDE_PAD) / SHEET.width) * 100 : Infinity;
+/**
+ * The largest zoom (percent) at which a paper `paperWidth` wide (the desktop's by default) fits a scroller this wide;
+ * no limit while the width is unknown.
+ */
+export function fitZoom(clientWidth: number, paperWidth: number = SHEET.width): number {
+  return clientWidth > 0 ? ((clientWidth - SIDE_PAD) / paperWidth) * 100 : Infinity;
+}
+
+/** The line format of a touch layout's Play mode: from the scroller's width at the chosen zoom, so a larger zoom gives fewer bars per line. */
+export function touchFormat(clientWidth: number, zoom: number): LineFormat {
+  return formatFor(clientWidth / (zoom / 100) - SIDE_PAD);
+}
+
+/** The width of the paper for a line format: its systems and the paper's padding on both sides. */
+export function paperWidthOf(format: LineFormat): number {
+  return format.systemWidth + 2 * SHEET.pad;
 }
 
 /** The zoom on screen: the chosen one, or less when the screen is narrower than the paper at that size. */

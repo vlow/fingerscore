@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import {
-  READ_AT, ZOOM, clampTempo, edgeTarget, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, scrollSpeed, shownZoom, speedLabel, stepZoom,
-  systemAt, tempoRange, turnTarget, zoomBelow, type PlayLine,
+  READ_AT, ZOOM, clampTempo, edgeTarget, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, paperWidthOf, scrollSpeed, shownZoom, speedLabel,
+  stepZoom, systemAt, tempoRange, touchFormat, turnTarget, zoomBelow, type PlayLine,
 } from '../domain/playMode';
+import { DESKTOP_FORMAT, type LineFormat, type SheetLayout } from '../render/layout';
+import { isTouchLayout, useFormFactor, type FormFactor } from '../shell/formFactor';
+import { systemTopOf, topBar } from '../pages/sheet/usePaperFit';
 import type { TimeSig } from '../domain/types';
 import { createMetronome, type Metronome } from '../audio/metronome';
 import { listEntries } from '../state/library';
@@ -15,13 +18,21 @@ import { GROUPS, isApple, keysOf } from './shortcuts';
 import s from './PlayMode.module.css';
 
 /**
- * What Play mode shows (`children`, read-only, as wide as the paper) and how auto-scroll paces it: one entry of `lines`
- * per element marked `data-play-line` in the content, top to bottom, and the tempo the beats count at. `tempo` and
- * `timeSig` also set where Play mode's own tempo starts and how the metronome counts. With `sheetId` (the open
- * sheet's library id, or null while it is not saved) Play mode remembers its tempo for that sheet; without it, the
- * tempo starts at `tempo` every time.
+ * What Play mode shows for a line format: the content (`node`), its `lines`, and the sheet's `layout`, which keeps the
+ * reading position when the format changes.
  */
-interface Props { lines: PlayLine[]; tempo: number; timeSig: TimeSig; sheetId?: string | null; children: ReactNode; onExit(): void }
+export interface PlayContent { node: ReactNode; lines: PlayLine[]; layout?: SheetLayout }
+
+/**
+ * What Play mode shows (`children`, read-only, as wide as the paper) and how auto-scroll paces it: one entry of `lines`
+ * per element marked `data-play-line` in the content, top to bottom, and the tempo the beats count at. A sheet passes
+ * a function instead, which lays the content out in the line format Play mode asks for and returns it with its lines.
+ * `tempo` and `timeSig` also set where Play mode's own tempo starts and how the metronome counts. With `sheetId` (the
+ * open sheet's library id, or null while it is not saved) Play mode remembers its tempo for that sheet; without it,
+ * the tempo starts at `tempo` every time.
+ */
+type Props = { tempo: number; timeSig: TimeSig; sheetId?: string | null; onExit(): void }
+  & ({ lines: PlayLine[]; children: ReactNode } | { lines?: undefined; children: (format: LineFormat) => PlayContent });
 
 const PLAY_KEYS = GROUPS.find(g => g.id === 'play')?.rows ?? [];
 
@@ -50,8 +61,16 @@ function KeysCard({ onClose }: { onClose(): void }): JSX.Element {
 const END_SLACK = 2;
 /** A smooth page turn is over after this long at the latest, whatever became of it. */
 const TURN_MS = 1000;
-/** A tap on the outer part of the screen on either side turns the page. */
-const EDGE = 0.12;
+/** A tap on the outer part of the screen on either side turns the page: this share of the width on each side. */
+const EDGE: Record<FormFactor, number> = { desktop: 0.12, phone: 1 / 3, tabletPortrait: 0.25, tabletLandscape: 0.25 };
+
+/** The share of the screen's width that turns the page at each edge; between the two lies the middle zone. */
+export function edgeOf(f: FormFactor): number {
+  return EDGE[f];
+}
+
+/** The lines of a node child given none: one array, so the content does not change on every render. */
+const NO_LINES: PlayLine[] = [];
 /** The longest time one frame of auto-scroll counts for: frames stop while the tab is hidden, and the sheet must not jump on return. */
 const MAX_FRAME_MS = 100;
 /** Keys a range input needs for itself; every other key works from the slider as from anywhere. */
@@ -98,8 +117,13 @@ function useWakeLock(): void {
  * the screen edges, the arrow keys, Page Up/Down and Space (a page-turner pedal sends those); the sheet can scroll
  * by itself at the speed of the music. Nothing here changes the document.
  */
-export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, children, onExit }: Props): JSX.Element {
+export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, children, onExit }: Props): JSX.Element {
   const [prefs, setPrefs] = useState(readPlayModePrefs);
+  // Phone and tablet: the toolbar shows on a tap in the middle zone (or Tab), and the line format follows the zoom.
+  const formFactor = useFormFactor();
+  const touch = isTouchLayout(formFactor);
+  const [controlsOn, setControlsOn] = useState(false);
+  const showControls = !touch || controlsOn;
   // Play mode's own tempo for this sheet: it paces the scroll and the metronome. The sheet's tempo stays as it is.
   const [bpm, setBpm] = useState(() => clampTempo(sheetId === undefined ? null : readPlayTempo(sheetId), tempo));
   const range = tempoRange(tempo);
@@ -108,13 +132,22 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
   const [auto, setAuto] = useState(false);
   const [help, setHelp] = useState(false);
   const [page, setPage] = useState({ n: 1, of: 1 });
+  // The scroller's width, read when the window changes; 0 while it is not known.
+  const [width, setWidth] = useState(0);
+  const format = touch ? touchFormat(width, prefs.zoom) : DESKTOP_FORMAT;
+  const content = useMemo<PlayContent>(
+    () => (typeof children === 'function' ? children(format) : { node: children, lines: givenLines ?? NO_LINES }),
+    [children, format, givenLines],
+  );
+  const { lines: playLines, layout } = content;
   // The paper is never wider than the screen: the chosen zoom is kept, a narrow screen shows less of it.
-  const [fit, setFit] = useState(Infinity);
+  const fit = fitZoom(width, paperWidthOf(format));
   const zoom = shownZoom(prefs.zoom, fit);
   const canGrow = prefs.zoom < ZOOM.max && prefs.zoom < fit;
   const canShrink = zoom > ZOOM.min;
   const regionRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
   const beats = useMemo(() => playLines.map(l => l.beats), [playLines]);
   // The running scroll reads its pace here, so the slider, the zoom and the tempo apply without a restart.
@@ -173,13 +206,22 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
 
   // The page count depends on the zoom, the music and the window.
   useLayoutEffect(measure, [measure, zoom, playLines]);
+  // The first bar at the top of the screen, so a new line format opens where the player was reading (null: above the music).
+  const reading = useRef<{ layout?: SheetLayout; zoom: number; bar: number | null }>({ layout, zoom, bar: null });
+  useLayoutEffect(() => {
+    const before = reading.current;
+    reading.current = { layout, zoom, bar: before.bar };
+    const el = scrollerRef.current;
+    if (!el || !layout || !before.layout || before.layout.format === layout.format || before.bar === null) return;
+    el.scrollTop = lines.current.firstTop + systemTopOf(layout, before.bar, zoom / 100);
+  }, [layout, zoom]);
   // The width to fit depends on the window alone, and is read only when the window changes: the zoom it leads to
   // must never be a reason to read it again. (The scroller always shows its scrollbar, so the zoom cannot change
   // the width either; a width that followed the zoom would flip between two sizes without end.)
   useLayoutEffect(() => {
     const onResize = () => {
       const el = scrollerRef.current;
-      if (el) setFit(fitZoom(el.clientWidth));
+      if (el) setWidth(el.clientWidth);
       measure();
     };
     onResize();
@@ -237,6 +279,9 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
     const el = scrollerRef.current;
     if (el && goingTo.current && Math.abs(el.scrollTop - goingTo.current.top) < 1) goingTo.current = null;
     measure();
+    const r = reading.current;
+    const into = el ? el.scrollTop - lines.current.firstTop : 0;
+    r.bar = r.layout && into > 0 ? topBar(r.layout, into, r.zoom / 100) : null;
   }
 
   /** A page turn (`dir` 1 or -1), or a jump to the first or the last page (`'first'`, `'last'`). */
@@ -257,13 +302,22 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
   }
 
   /**
-   * A tap or click on the left or right edge of the screen turns the page. The scroller itself takes the click, so
-   * nothing lies over the sheet and a wheel or a finger scrolls at the edges as anywhere.
+   * A tap or click on the left or right edge of the screen turns the page; on a phone or tablet a tap between the
+   * edges shows or hides the toolbar. The scroller itself takes the click, so nothing lies over the sheet and a wheel
+   * or a finger scrolls at the edges as anywhere.
    */
   function onTap(e: MouseEvent<HTMLDivElement>) {
     const x = e.clientX / window.innerWidth;
-    if (x < EDGE) turn(-1);
-    else if (x > 1 - EDGE) turn(1);
+    const edge = edgeOf(formFactor);
+    if (x < edge) turn(-1);
+    else if (x > 1 - edge) turn(1);
+    else if (touch) toggleControls();
+  }
+
+  /** Shows or hides the toolbar. The keys stay with Play mode: when the toolbar goes, focus inside it returns to the region. */
+  function toggleControls() {
+    if (controlsOn && barRef.current?.contains(document.activeElement)) regionRef.current?.focus();
+    setControlsOn(on => !on);
   }
 
   /**
@@ -278,9 +332,12 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
   function smaller() { if (canShrink) changeZoom(zoomBelow(zoom)); }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    // Tab moves on to the toolbar: it shows before the focus moves, so the keyboard reaches its controls.
+    if (e.key === 'Tab' && !showControls) flushSync(() => setControlsOn(true));
     if (e.key === 'Escape') { e.preventDefault(); if (help) setHelp(false); else onExit(); return; }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === '?') { e.preventDefault(); setHelp(on => !on); return; }
+    // The keys card is the desktop's; a tablet's keyboard keeps the keys themselves.
+    if (e.key === '?' && !touch) { e.preventDefault(); setHelp(on => !on); return; }
     const from = e.target instanceof Element ? e.target : null;
     // The slider keeps its arrows; a focused button keeps Space and Enter.
     if (from?.closest('input') && SLIDER_KEYS.has(e.key)) return;
@@ -308,6 +365,58 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
     e.preventDefault();
   }
 
+  // A− and A+ at their limit stay focusable (aria-disabled): a disabled button would drop the focus, and the keys with it.
+  const toolbar = (
+    <div ref={barRef} role="toolbar" aria-label="Play mode controls" className={touch ? `${s.bar} ${s.docked}` : s.bar} onClick={onBarClick}>
+      <button type="button" className={s.btn} aria-label="Exit play mode (Esc)" title="Exit (Esc)" onClick={onExit}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        Exit
+      </button>
+      <span aria-hidden="true" className={s.rule} />
+      <button type="button" className={s.btn} aria-label="First page" aria-keyshortcuts="Home" title="First page (Home)"
+        aria-disabled={page.n <= 1} onClick={() => turn('first')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 5v14" /><path d="m17 18-6-6 6-6" /></svg>
+      </button>
+      <button type="button" className={s.btn} aria-label="Previous page" title="Previous page (←, Page Up)" onClick={() => turn(-1)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+      </button>
+      <span aria-live="polite" className={s.page}>Page {page.n} / {page.of}</span>
+      <button type="button" className={s.btn} aria-label="Next page" title="Next page (→, Space, Page Down)" onClick={() => turn(1)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+      </button>
+      <button type="button" className={s.btn} aria-label="Last page" aria-keyshortcuts="End" title="Last page (End)"
+        aria-disabled={page.n >= page.of} onClick={() => turn('last')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 5v14" /><path d="m7 18 6-6-6-6" /></svg>
+      </button>
+      <span aria-hidden="true" className={s.rule} />
+      <button type="button" className={`${s.btn} ${auto ? s.on : ''}`} aria-pressed={auto} title="Auto-scroll (A)" onClick={() => setAuto(on => !on)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></svg>
+        {auto ? 'Pause' : 'Auto-scroll'}
+      </button>
+      <label className={s.speed}>
+        Tempo
+        <input type="range" className={s.slider} aria-label="Tempo" min={range.min} max={range.max} step={1}
+          value={bpm} onChange={e => changeTempo(Number(e.target.value))} />
+        <span className={s.readout}>{speedLabel(fullLineBeats(beats), bpm, tempo, startsIn)}</span>
+      </label>
+      <button type="button" className={`${s.btn} ${clicking ? s.on : ''}`} aria-pressed={clicking} aria-keyshortcuts="M"
+        title="Metronome (M)" onClick={toggleMetronome}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z" /><path d="m12 15 5-9" /></svg>
+        Metronome
+      </button>
+      <span aria-hidden="true" className={s.rule} />
+      <button type="button" className={s.btn} aria-label="A− Smaller" title="Smaller (−)" aria-disabled={!canShrink}
+        onClick={smaller}>A−</button>
+      <button type="button" className={s.btn} aria-label="A+ Larger" title="Larger (+)" aria-disabled={!canGrow}
+        onClick={larger}>A+</button>
+      <PaperChoice variant="toolbar" buttonClassName={s.btn} />
+      {!touch && (
+        <button type="button" className={`${s.btn} ${help ? s.on : ''}`} aria-label="? Keyboard shortcuts" aria-expanded={help}
+          aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setHelp(on => !on)}>?</button>
+      )}
+    </div>
+  );
+
   return createPortal(
     <div ref={regionRef} role="region" aria-label="Play mode" tabIndex={-1} className={s.overlay} data-print-hide="" onKeyDown={onKey}>
       {/* A tap is a pointer shortcut; the keys on the region above do the same. Focusable on purpose: a scrolling area must be reachable by keyboard. */}
@@ -315,58 +424,17 @@ export default function PlayMode({ lines: playLines, tempo, timeSig, sheetId, ch
         onWheel={() => { goingTo.current = null; }} onTouchMove={() => { goingTo.current = null; }} onClick={onTap}>
         <div className={s.pad}>
           <div data-testid="play-zoom" className={s.zoomed} style={{ zoom: zoom / 100 }}>
-            {children}
+            {content.node}
           </div>
         </div>
       </div>
-      {/* A− and A+ at their limit stay focusable (aria-disabled): a disabled button would drop the focus, and the keys with it. */}
-      <div role="toolbar" aria-label="Play mode controls" className={s.bar} onClick={onBarClick}>
-        <button type="button" className={s.btn} aria-label="Exit play mode (Esc)" title="Exit (Esc)" onClick={onExit}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          Exit
-        </button>
-        <span aria-hidden="true" className={s.rule} />
-        <button type="button" className={s.btn} aria-label="First page" aria-keyshortcuts="Home" title="First page (Home)"
-          aria-disabled={page.n <= 1} onClick={() => turn('first')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 5v14" /><path d="m17 18-6-6 6-6" /></svg>
-        </button>
-        <button type="button" className={s.btn} aria-label="Previous page" title="Previous page (←, Page Up)" onClick={() => turn(-1)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-        </button>
-        <span aria-live="polite" className={s.page}>Page {page.n} / {page.of}</span>
-        <button type="button" className={s.btn} aria-label="Next page" title="Next page (→, Space, Page Down)" onClick={() => turn(1)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-        </button>
-        <button type="button" className={s.btn} aria-label="Last page" aria-keyshortcuts="End" title="Last page (End)"
-          aria-disabled={page.n >= page.of} onClick={() => turn('last')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 5v14" /><path d="m7 18 6-6-6-6" /></svg>
-        </button>
-        <span aria-hidden="true" className={s.rule} />
-        <button type="button" className={`${s.btn} ${auto ? s.on : ''}`} aria-pressed={auto} title="Auto-scroll (A)" onClick={() => setAuto(on => !on)}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></svg>
-          {auto ? 'Pause' : 'Auto-scroll'}
-        </button>
-        <label className={s.speed}>
-          Tempo
-          <input type="range" className={s.slider} aria-label="Tempo" min={range.min} max={range.max} step={1}
-            value={bpm} onChange={e => changeTempo(Number(e.target.value))} />
-          <span className={s.readout}>{speedLabel(fullLineBeats(beats), bpm, tempo, startsIn)}</span>
-        </label>
-        <button type="button" className={`${s.btn} ${clicking ? s.on : ''}`} aria-pressed={clicking} aria-keyshortcuts="M"
-          title="Metronome (M)" onClick={toggleMetronome}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z" /><path d="m12 15 5-9" /></svg>
-          Metronome
-        </button>
-        <span aria-hidden="true" className={s.rule} />
-        <button type="button" className={s.btn} aria-label="A− Smaller" title="Smaller (−)" aria-disabled={!canShrink}
-          onClick={smaller}>A−</button>
-        <button type="button" className={s.btn} aria-label="A+ Larger" title="Larger (+)" aria-disabled={!canGrow}
-          onClick={larger}>A+</button>
-        <PaperChoice variant="toolbar" buttonClassName={s.btn} />
-        <button type="button" className={`${s.btn} ${help ? s.on : ''}`} aria-label="? Keyboard shortcuts" aria-expanded={help}
-          aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setHelp(on => !on)}>?</button>
-      </div>
-      {help && <KeysCard onClose={() => { setHelp(false); regionRef.current?.focus(); }} />}
+      {touch ? showControls && (
+        <div className={s.dock}>
+          <p className={s.hint}>Tap the edges to turn</p>
+          {toolbar}
+        </div>
+      ) : toolbar}
+      {help && !touch && <KeysCard onClose={() => { setHelp(false); regionRef.current?.focus(); }} />}
     </div>,
     document.body,
   );
