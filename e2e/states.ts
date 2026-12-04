@@ -72,8 +72,10 @@ const RAW: AppState[] = [
     landmark: page => page.getByTestId('drop-zone'),
     open: async page => {
       await clean(page);
-      // Attached, not visible: the tablet in portrait keeps its sidebar, with the footer links, closed.
-      await expect(page.locator('nav[aria-label="Site"]').first()).toBeAttached();
+      const site = page.locator('nav[aria-label="Site"]').first();
+      // Visible everywhere but on a touch tablet in portrait, whose sidebar (with the footer links) is closed until the button opens it: attached there.
+      if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches) && (page.viewportSize()?.width ?? 0) >= 768 && (page.viewportSize()?.width ?? 0) < 1024) await expect(site).toBeAttached();
+      else await expect(site).toBeVisible();
     },
   },
   {

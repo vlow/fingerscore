@@ -167,8 +167,8 @@ interface TargetResult { failures: string[]; near: string[]; measured: number; i
  * controls are measured: the others lie under it. `near` lists every control measured within 2 px of its threshold.
  * `measured` counts the controls probed and `inside` those among them that lie in an open overlay.
  */
-async function smallTargets(page: Page): Promise<TargetResult> {
-  return page.evaluate(selector => {
+async function smallTargets(page: Page, frameOnly = false): Promise<TargetResult> {
+  return page.evaluate(({ selector, frameOnly }) => {
     const failures: string[] = [];
     const near: string[] = [];
     let measured = 0;
@@ -176,6 +176,7 @@ async function smallTargets(page: Page): Promise<TargetResult> {
     const overlays = window.__a11y.overlays();
     for (const el of [...document.querySelectorAll<HTMLElement>(selector)]) {
       if (!el.isConnected || (el as HTMLButtonElement).disabled || el.closest('[inert]')) continue;
+      if (frameOnly && el.closest('.app-main')) continue;
       if (overlays.length > 0 && !overlays.some(o => o.contains(el))) continue;
       // A link inside a sentence is exempt: its nearest paragraph or list item holds other text. A menu item is not a link in a sentence.
       const block = el.closest('p, li');
@@ -227,7 +228,7 @@ async function smallTargets(page: Page): Promise<TargetResult> {
       if (Math.abs(extent - need) <= 2) near.push(`${description}: ${passes ? 'passes' : 'fails'} at about ${extent.toFixed(1)} px, needs ${need}`);
     }
     return { failures, near, measured, inside, overlayOpen: overlays.length > 0 };
-  }, CONTROLS);
+  }, { selector: CONTROLS, frameOnly });
 }
 
 interface FocusResult { failures: string[]; ratios: string[] }
@@ -338,6 +339,7 @@ declare global {
 
 /** The touch projects (playwright.config.ts) run the state checks below and the touch target check; everything after them is the desktop's. */
 const touchProject = (info: TestInfo) => info.project.name !== 'desktop';
+const OVER_THE_FRAME = new Set(['scales-alt-popover', 'scales-fingering-panel']);
 const DOCK_STATES = new Set(['sheet-edit-selected', 'sheet-jump-notice', 'sheet-lyrics', 'sheet-chords', 'sheet-out-of-range']);
 const PHONE_IDS = new Set(PHONE_STATES.map(s => s.id));
 /**
@@ -391,11 +393,14 @@ for (const state of [...STATES, ...PHONE_STATES]) {
     });
 
     test('targets', async ({ page }, info) => {
-      test.skip(touchProject(info) && NO_PHASE_1_DESIGN.has(state.id), 'no phase 1 design (design 4.4): the page is as today');
+      // A page without a phase 1 design (design 4.4) is as today inside the new frame: its own controls keep their desktop size, the frame's (sidebar, tab bar, footer links) are measured.
+      const frameOnly = touchProject(info) && NO_PHASE_1_DESIGN.has(state.id);
+      // A popover or panel on such a page lies over the frame, so the frame's controls beneath it are not reachable to measure.
+      test.skip(frameOnly && OVER_THE_FRAME.has(state.id), 'an overlay of a page without a phase 1 design covers the frame');
       // The measure takes a control for hidden when the paper lies over it. In portrait the inspector docks under the paper and scrolls inside itself (max 330 px), and so does the edit panel there.
       test.skip(info.project.name === 'tablet-portrait' && DOCK_STATES.has(state.id), 'the docked inspector scrolls inside itself');
       await prepare(page, state.id);
-      const { failures, near, measured, inside, overlayOpen } = await smallTargets(page);
+      const { failures, near, measured, inside, overlayOpen } = await smallTargets(page, frameOnly);
       expect(measured, 'controls measured').toBeGreaterThan(0);
       if (overlayOpen) expect(inside, 'measured controls inside the open overlay').toBeGreaterThan(0);
       if (process.env.A11Y_NEAR) for (const line of near) console.log(`NEAR ${state.id}: ${line}`);
@@ -761,7 +766,7 @@ test.describe('click areas on the paper', () => {
 
 /** In the touch layouts a button is a target of 44 × 44 px (design 4.1). The check lists the buttons that a person can see and that are smaller. */
 test.describe(TOUCH_TARGETS, () => {
-  const LAYOUT_STATES = ['sheet-view', 'sheet-edit-selected', 'sheet-keys-panel', 'sheet-out-of-range', 'sheet-file-menu', 'play-mode', 'phone-key-sheet', 'phone-out-of-range', 'phone-note-sheet', 'phone-jump-notice', 'phone-more-sheet'];
+  const LAYOUT_STATES = ['sheet-view', 'sheet-edit-selected', 'sheet-jump-notice', 'sheet-lyrics', 'sheet-chords', 'sheet-out-of-range', 'play-mode', 'phone-key-sheet', 'phone-out-of-range', 'phone-note-sheet', 'phone-jump-notice', 'phone-more-sheet'];
 
   for (const id of LAYOUT_STATES) {
     test(id, async ({ page }, info) => {
@@ -769,6 +774,12 @@ test.describe(TOUCH_TARGETS, () => {
       test.skip(!touchProject(info), 'the desktop keeps 36 px');
       test.skip(!appliesHere(state, info), 'not a state of this layout');
       await state.open(page);
+      if (id === 'play-mode') {
+        // The controls are away until a tap in the middle shows them.
+        const { width, height } = page.viewportSize()!;
+        await page.touchscreen.tap(width / 2, height / 2);
+        await expect(page.getByRole('toolbar', { name: 'Play mode controls' })).toBeVisible();
+      }
       const small = await page.evaluate(() => Array.from(document.querySelectorAll('button')).flatMap(b => {
         const r = b.getBoundingClientRect();
         const style = getComputedStyle(b);

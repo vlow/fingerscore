@@ -853,15 +853,34 @@ describe('PlayMode on touch', () => {
     expect(sheet.mock.calls.every(([f]) => f === DESKTOP_FORMAT)).toBe(true);
   });
 
-  it('no Listen button in Play mode, and no keys card on touch', () => {
+  it('no Listen button in Play mode, and no keys button on touch while no keyboard is known', () => {
     viewport(390, true);
-    const { scroller, region } = openSheet();
+    const { scroller } = openSheet();
     fireEvent.click(scroller, { clientX: 195 });
     expect(toolbar()).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /listen/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /keyboard shortcuts/i })).toBeNull();
+  });
+
+  it('touch with a keyboard known: the ? button shows and opens the keys card', () => {
+    viewport(1180, true, 820);
+    const { scroller, region } = openSheet();
+    // A key press shows a keyboard is there (an iPad with a keyboard).
+    fireEvent.keyDown(region, { key: 'x' });
+    fireEvent.click(scroller, { clientX: 590 });
+    const button = screen.getByRole('button', { name: /keyboard shortcuts/i });
+    expect(button).toHaveAttribute('aria-keyshortcuts', '?');
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: 'Play mode keys' })).toBeInTheDocument();
     fireEvent.keyDown(region, { key: '?' });
     expect(screen.queryByRole('dialog', { name: 'Play mode keys' })).toBeNull();
+  });
+
+  it('touch: the ? key opens the keys card, a keyboard being proved by the press', () => {
+    viewport(1180, true, 820);
+    const { region } = openSheet();
+    fireEvent.keyDown(region, { key: '?' });
+    expect(screen.getByRole('dialog', { name: 'Play mode keys' })).toBeInTheDocument();
   });
 
   it('turns with the pedal keys while the controls are hidden', () => {

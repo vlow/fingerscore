@@ -62,29 +62,36 @@ test('the key steppers change the key', async ({ page }, info) => {
 test('Review Focus 1: turning the phone sideways keeps the selected note selected and its bar in view', async ({ page }, info) => {
   test.skip(projectOf(info) !== 'phone', 'the phone is the one that turns into another line format');
   await openSampleSheet(page);
-  const note = page.locator('[data-hit]').nth(5);
+  // The number of the second system's first bar tells the line format: the sample starts with a pickup bar, so
+  // two bars a line put bar 2 there and four bars a line put bar 4 there.
+  const secondSystemStartsAt = () => page.getByTestId('system').nth(1).locator('[data-bar-number]').textContent();
+  expect(await secondSystemStartsAt()).toBe('2');
+
+  // A note in the lower half of the sheet, scrolled to the middle of the screen: only a held view keeps it there.
+  const note = page.locator('[data-hit]').nth(await page.locator('[data-hit]').count() - 6);
+  await note.evaluate(el => el.scrollIntoView({ block: 'center' }));
   await note.tap();
-  await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).tap();
+  await page.getByRole('dialog', { name: / · fingering$/ }).getByRole('button', { name: 'Done' }).tap();
   const selected = page.locator('[data-ev][data-selected="true"]');
   await expect(selected).toHaveCount(1);
   const id = await selected.getAttribute('data-ev');
-  const lines = () => page.getByTestId('system').count();
-  const portraitLines = await lines();
-
-  // 844 × 390 keeps the phone layout (the shorter side is under 500) and changes the line format from 2 to 4 bars.
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect.poll(lines).not.toBe(portraitLines);
+  expect(await page.evaluate(() => scrollY), 'the sheet is scrolled down').toBeGreaterThan(400);
   const after = page.locator(`[data-ev="${id}"]`);
+  const inView = () => after.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight;
+  });
+  expect(await inView()).toBe(true);
+
+  // 844 x 390 keeps the phone layout (the shorter side is under 500) and changes the line format from 2 to 4 bars.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(secondSystemStartsAt).toBe('4');
   await expect(after).toHaveAttribute('data-selected', 'true');
   // Still the phone's sheet page: its Key button, no Edit, no sidebar.
   await expect(page.getByRole('group', { name: 'Sheet tools' }).getByRole('button', { name: 'Key' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Sidebar' })).toHaveCount(0);
-  await expect.poll(() => after.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-  }), 'the selected note is in the viewport').toBe(true);
+  await expect.poll(inView, 'the selected note stays in the viewport').toBe(true);
   expect(await fitsWidth(page)).toBe(true);
 });
 

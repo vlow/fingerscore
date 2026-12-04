@@ -15,6 +15,7 @@ import { readPlayTempo, writePlayTempo } from '../state/playTempos';
 import { KeyCaps } from './KeyCaps';
 import PaperChoice from './PaperChoice';
 import { GROUPS, isApple, keysOf } from './shortcuts';
+import { useHasKeyboard } from './useHasKeyboard';
 import s from './PlayMode.module.css';
 
 /**
@@ -122,6 +123,9 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
   // Phone and tablet: the toolbar shows on a tap in the middle zone (or Tab), and the line format follows the zoom.
   const formFactor = useFormFactor();
   const touch = isTouchLayout(formFactor);
+  // The keys card and its button show where a keyboard is known: always on the desktop, on a tablet or phone once a key was pressed.
+  const hasKeyboard = useHasKeyboard();
+  const keysCard = !touch || hasKeyboard;
   const [controlsOn, setControlsOn] = useState(false);
   const showControls = !touch || controlsOn;
   // Play mode's own tempo for this sheet: it paces the scroll and the metronome. The sheet's tempo stays as it is.
@@ -340,8 +344,8 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
     if (e.key === 'Tab' && !showControls) flushSync(() => setControlsOn(true));
     if (e.key === 'Escape') { e.preventDefault(); if (help) setHelp(false); else onExit(); return; }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    // The keys card is the desktop's; a tablet's keyboard keeps the keys themselves.
-    if (e.key === '?' && !touch) { e.preventDefault(); setHelp(on => !on); return; }
+    // A key press is a keyboard: the card opens on `?` on touch as well, and the button shows from then on.
+    if (e.key === '?') { e.preventDefault(); setHelp(on => !on); return; }
     const from = e.target instanceof Element ? e.target : null;
     // The slider keeps its arrows; a focused button keeps Space and Enter.
     if (from?.closest('input') && SLIDER_KEYS.has(e.key)) return;
@@ -414,7 +418,7 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
       <button type="button" className={s.btn} aria-label="A+ Larger" title="Larger (+)" aria-disabled={!canGrow}
         onClick={larger}>A+</button>
       <PaperChoice variant="toolbar" buttonClassName={s.btn} />
-      {!touch && (
+      {keysCard && (
         <button type="button" className={`${s.btn} ${help ? s.on : ''}`} aria-label="? Keyboard shortcuts" aria-expanded={help}
           aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setHelp(on => !on)}>?</button>
       )}
@@ -438,7 +442,7 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
           {toolbar}
         </div>
       ) : toolbar}
-      {help && !touch && <KeysCard onClose={() => { setHelp(false); regionRef.current?.focus(); }} />}
+      {help && <KeysCard onClose={() => { setHelp(false); regionRef.current?.focus(); }} />}
     </div>,
     document.body,
   );

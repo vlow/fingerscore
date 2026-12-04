@@ -103,6 +103,11 @@
   padding-left: calc(320px + env(safe-area-inset-left));
 }
 
+/* The page bar pulls itself up by .app-main's 40 px of padding. With less, it would reach up into the sidebar button above and cover it. */
+.tabletBody > .main {
+  padding-top: 40px;
+}
+
 .tabletBody {
   flex: 1 0 auto;
   display: flex;
