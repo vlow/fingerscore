@@ -31,6 +31,8 @@ export interface FingeringViewProps {
   /** The page's left column: above the chart the note picker, below it the note's fingerings. */
   aboveChart?: ReactNode;
   belowChart?: ReactNode;
+  /** The note's lyric on the sheet, shown with its name (the phone's Note sheet). */
+  lyric?: string;
 }
 
 /** Each key the option presses, with how far: 1 closed, 0.5 half (a half-hole, or a recorder's larger double hole). */
@@ -131,6 +133,7 @@ export function FingeringView(p: FingeringViewProps) {
       <header className={s.head}>
         <p className={s.note}>{name}</p>
         <div className={s.about}>
+          {p.lyric && <p className={s.lyric}>{p.lyric}</p>}
           {role && <p className={s.role}>{role}</p>}
           <p className={s.sub}>{displayName(i)}{p.option ? ` · ${p.optionLabel}` : ''}{note ? ` · ${note}` : ''}</p>
         </div>

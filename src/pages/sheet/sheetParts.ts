@@ -3,11 +3,9 @@ import type { Derived } from '../../domain/derive';
 import type { Doc } from '../../domain/types';
 import type { SheetLayout } from '../../render/layout';
 import type { IntentProps } from '../../shell/lazy';
+import type { FingeringVariant } from '../../ui/fingering/panelVariant';
 import type { Mode } from '../../ui/ModeSwitch';
 import type { useFileActions } from './useFileActions';
-
-/** Where the Fingering panel shows: beside the desktop sheet, in the phone's Note sheet, or in the tablet's inspector. */
-export type FingeringVariant = 'panel' | 'sheet' | 'inspector';
 
 interface Step { can: boolean; run(): void }
 

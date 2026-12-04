@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openState, STATES } from './states';
+import { openState, PHONE_STATES, STATES } from './states';
 
 /**
  * Accessibility scan and two measured checks (target size, visible focus) over the named states; each requires zero
@@ -598,7 +598,9 @@ test.describe('narrow screens', () => {
       test.setTimeout(180_000);
       await page.setViewportSize({ width, height });
       const wide: string[] = [];
-      for (const state of STATES) {
+      // Under 768 px the sheet page is the phone's: it has no Edit, page bar or docked panels, and sheets of its own.
+      const states = width < 768 ? [...STATES.filter(s => !s.desktop), ...PHONE_STATES] : STATES;
+      for (const state of states) {
         await state.open(page);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         if (over > 0) wide.push(`${state.id}: ${over} px too wide`);

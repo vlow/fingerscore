@@ -51,6 +51,12 @@
   color: var(--c-muted);
 }
 
+.lyric {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 15px;
+}
+
 /* The key tag: says "Point at a key" until one is pointed at, then names it. One line, so the page never moves. */
 .info {
   flex: 0 1 auto;

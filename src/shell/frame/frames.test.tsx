@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import App from '../App';
 import { phoneFrameModule, tabletFrameModule } from './frameModules';
+import PhoneFrame from './PhoneFrame';
 
 function stub(width: number, height: number, coarse: boolean) {
   vi.stubGlobal('innerWidth', width);
@@ -106,4 +107,10 @@ describe('tablet', () => {
     await userEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar' })).getByRole('link', { name: 'Scales' }));
     expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
   });
+});
+
+it('phone: the sheet page gets no footer links or theme at the end; its More sheet holds them', () => {
+  render(<MemoryRouter initialEntries={['/sheet']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
+  expect(screen.queryByRole('link', { name: 'Imprint' })).toBeNull();
+  expect(screen.queryByRole('contentinfo')).toBeNull();
 });

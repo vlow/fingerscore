@@ -7,6 +7,8 @@ export interface AppState {
   landmark: (page: Page) => Locator;
   /** Starts from cleared storage, reaches the state, waits for `landmark` and for the fonts. */
   open: (page: Page) => Promise<void>;
+  /** Only on the desktop sheet page: it needs Edit, the page bar, the ⇅ pills or a panel beside the sheet. */
+  desktop?: true;
 }
 
 /** Starts from an empty browser profile for the app's origin, then opens `path`. */
@@ -42,8 +44,15 @@ async function sheet(page: Page) {
 /** The sheet, saved once, back on the start page. */
 async function startWithSavedSheet(page: Page) {
   await sheet(page);
-  await saveButton(page).click();
-  await expect(status(page, 'Saved')).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    // The phone keeps Save in the More sheet.
+    await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Save(?! as)/ }).click();
+    await expect(page.getByRole('dialog').getByText('Saved', { exact: true })).toBeVisible();
+  } else {
+    await saveButton(page).click();
+    await expect(status(page, 'Saved')).toBeVisible();
+  }
   await page.goto('/');
 }
 
@@ -97,6 +106,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-edit-selected',
+    desktop: true,
     landmark: page => page.locator('[aria-live=polite]').filter({ hasText: /^Selected: / }),
     open: async page => {
       await sheet(page);
@@ -107,6 +117,7 @@ const RAW: AppState[] = [
   {
     // The Bar section of the panel and the amber notice: a D.S. without a Segno.
     id: 'sheet-jump-notice',
+    desktop: true,
     landmark: page => page.getByRole('status', { name: 'Jump marks' }).filter({ hasText: 'needs a Segno' }),
     open: async page => {
       await sheet(page);
@@ -117,6 +128,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-lyrics',
+    desktop: true,
     landmark: page => page.getByRole('group', { name: 'Lyrics panel' }).getByLabel('Lyric'),
     open: async page => {
       await sheet(page);
@@ -126,6 +138,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-chords',
+    desktop: true,
     landmark: page => page.getByRole('group', { name: 'Chords panel' }).getByLabel('Chord'),
     open: async page => {
       await sheet(page);
@@ -135,6 +148,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-out-of-range',
+    desktop: true,
     landmark: page => page.getByRole('alert').filter({ hasText: 'out of range' }),
     open: async page => {
       await sheet(page);
@@ -143,6 +157,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-alt-popover',
+    desktop: true,
     landmark: page => page.getByRole('dialog'),
     open: async page => {
       await sheet(page);
@@ -151,6 +166,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-file-menu',
+    desktop: true,
     landmark: page => page.getByRole('menu', { name: 'File' }),
     open: async page => {
       await sheet(page);
@@ -159,6 +175,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-pdf-message',
+    desktop: true,
     landmark: page => page.getByRole('alert').filter({ hasText: "The PDF can't show these characters" }),
     open: async page => {
       await sheet(page);
@@ -172,6 +189,7 @@ const RAW: AppState[] = [
   {
     // The keyboard shortcuts panel, docked beside the sheet, with Edit notes as the current group.
     id: 'sheet-keys-panel',
+    desktop: true,
     landmark: page => page.getByRole('complementary', { name: 'Keyboard shortcuts' }),
     open: async page => {
       await sheet(page);
@@ -216,6 +234,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-fingering-panel',
+    desktop: true,
     landmark: page => page.getByRole('complementary', { name: 'Fingering' }),
     open: async page => {
       await sheet(page);
@@ -243,14 +262,57 @@ const RAW: AppState[] = [
 ];
 
 /** Each state's `open` also waits for its landmark and for the fonts. */
-export const STATES: AppState[] = RAW.map(state => ({
+const tools = (page: Page) => page.getByRole('group', { name: 'Sheet tools' });
+
+/** The phone's sheet page (under 768 px): its Key, Note and More sheets, and the banner after a key change there. */
+const PHONE_RAW: AppState[] = [
+  {
+    id: 'phone-key-sheet',
+    landmark: page => page.getByRole('dialog', { name: 'Key' }),
+    open: async page => {
+      await sheet(page);
+      await tools(page).getByRole('button', { name: 'Key' }).click();
+    },
+  },
+  {
+    id: 'phone-out-of-range',
+    landmark: page => page.getByRole('alert').filter({ hasText: 'out of range' }),
+    open: async page => {
+      await sheet(page);
+      await tools(page).getByRole('button', { name: 'Key' }).click();
+      for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Octave up' }).click();
+      await page.getByRole('button', { name: 'Done' }).click();
+    },
+  },
+  {
+    id: 'phone-note-sheet',
+    landmark: page => page.getByRole('dialog', { name: / · fingering$/ }),
+    open: async page => {
+      await sheet(page);
+      await page.locator('[data-hit]').nth(1).click();
+    },
+  },
+  {
+    id: 'phone-more-sheet',
+    landmark: page => page.getByRole('dialog').getByRole('link', { name: 'Imprint' }),
+    open: async page => {
+      await sheet(page);
+      await page.getByRole('button', { name: 'More' }).click();
+    },
+  },
+];
+
+const ready = (state: AppState): AppState => ({
   ...state,
   open: async page => {
     await state.open(page);
     await expect(state.landmark(page).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
   },
-}));
+});
+
+export const STATES: AppState[] = RAW.map(ready);
+export const PHONE_STATES: AppState[] = PHONE_RAW.map(ready);
 
 /** Brings the app into the state `id`. */
 export async function openState(page: Page, id: string): Promise<void> {

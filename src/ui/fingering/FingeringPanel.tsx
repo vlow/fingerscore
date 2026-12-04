@@ -9,6 +9,7 @@ import { writeAddress } from '../../pages/fingerings/address';
 import { readSoprano } from '../../pages/fingerings/prefs';
 import { Segmented } from '../Segmented';
 import { FingeringView, fingeringNote } from './FingeringView';
+import { fingeringTitle, type FingeringVariant } from './panelVariant';
 import s from './FingeringPanel.module.css';
 
 /** One stop of what the panel steps through: a note of a song or a scale, or a rest of a song. */
@@ -39,6 +40,13 @@ export interface FingeringPanelProps {
   onClose(): void;
   /** ← → step the panel itself (the Scales page); on the sheet they move the selection, which the panel follows. */
   arrowKeys?: boolean;
+  /**
+   * 'panel' (the default) docks beside the desktop sheet with its own title and close button. 'sheet' fills the phone's
+   * Note sheet, which brings the title and Done. 'inspector' fills the tablet's inspector: its title, no close button.
+   */
+  variant?: FingeringVariant;
+  /** The current note's lyric, shown under its name in the sheet and the inspector. */
+  lyric?: string;
 }
 
 const optionLabel = (index: number) => (index === 0 ? 'Standard' : `Alternate ${index}`);
@@ -55,7 +63,11 @@ function whereText(note: PanelNote): string {
  * its alternates to pick from, ‹ › to the neighbouring notes (rests skipped) and a link to the Fingerings page.
  */
 export default function FingeringPanel(p: FingeringPanelProps) {
-  const panel = useRef<HTMLElement>(null);
+  const variant = p.variant ?? 'panel';
+  const docked = variant === 'panel';
+  const inSheet = variant === 'sheet';
+  const Root = inSheet ? 'div' : 'aside';
+  const panel = useRef<HTMLDivElement>(null);   // an aside, or a div in the Note sheet
   const i = inst(p.inst);
   const [soprano] = useState(readSoprano);
   const model = modelFor(p.inst, i.kind, soprano);
@@ -100,14 +112,20 @@ export default function FingeringPanel(p: FingeringPanelProps) {
   const href = `/fingerings?${writeAddress({ inst: p.inst, note: current.written, alt: chosen, system: p.recorderSystem, shape: soprano })}`;
 
   return (
-    <aside ref={panel} className={s.panel} aria-labelledby="fingering-panel-title" data-fingering-panel="" data-print-hide="">
+    // In the Note sheet the panel is the dialog's content, not a landmark of its own.
+    <Root ref={panel} className={docked ? s.panel : `${s.panel} ${s.embedded}`} aria-labelledby={inSheet ? undefined : 'fingering-panel-title'}
+      data-fingering-panel="" data-print-hide="">
       <header className={s.top}>
-        <div className={s.titleRow}>
-          <h2 id="fingering-panel-title" className={s.title}>Fingering</h2>
-          {at >= 0 && <span className={s.count}>note {at + 1} of {playable.length}</span>}
-          <button type="button" className={s.close} aria-label="Close the fingering panel" title="Close (Esc)" aria-keyshortcuts="Escape"
-            onClick={p.onClose}>✕</button>
-        </div>
+        {!inSheet && (
+          <div className={s.titleRow}>
+            <h2 id="fingering-panel-title" className={s.title}>{docked ? 'Fingering' : fingeringTitle(current)}</h2>
+            {docked && at >= 0 && <span className={s.count}>note {at + 1} of {playable.length}</span>}
+            {docked && (
+              <button type="button" className={s.close} aria-label="Close the fingering panel" title="Close (Esc)" aria-keyshortcuts="Escape"
+                onClick={p.onClose}>✕</button>
+            )}
+          </div>
+        )}
         <div className={s.stepRow}>
           <button type="button" className={s.step} aria-label="Previous note" disabled={!prev} onClick={() => prev && p.onStep(prev.id)}
             title={p.arrowKeys ? 'Previous note (←)' : 'Previous note'} aria-keyshortcuts={p.arrowKeys ? 'ArrowLeft' : undefined}>‹</button>
@@ -127,7 +145,7 @@ export default function FingeringPanel(p: FingeringPanelProps) {
               options={model.views.map(v => ({ value: v.id, content: v.label }))} />
           )}
           <FingeringView inst={p.inst} written={current.written} name={current.name} option={option} optionLabel={optionLabel(chosen)}
-            soprano={soprano} onlyView={view} />
+            soprano={soprano} onlyView={view} lyric={docked ? undefined : p.lyric} />
           {current.options.length > 1 && (
             <div className={s.alts}>
               <h3 className={s.altsTitle}>Fingerings for this note</h3>
@@ -152,7 +170,7 @@ export default function FingeringPanel(p: FingeringPanelProps) {
         </>
       )}
 
-      <Link className={s.open} to={href}>Open in Fingerings ↗</Link>
-    </aside>
+      <Link className={s.open} to={href}>{docked ? 'Open in Fingerings ↗' : 'See it on the instrument'}</Link>
+    </Root>
   );
 }

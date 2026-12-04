@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { DESKTOP_FORMAT, formatFor, type LineFormat, type SheetLayout } from '../../render/layout';
 
 export interface PaperFit { format: LineFormat; zoom: number }
@@ -65,4 +65,39 @@ export function usePaperFit(ref: RefObject<HTMLElement>, enabled: boolean): Pape
     return () => observer.disconnect();
   }, [ref, enabled]);
   return enabled ? fit : DESKTOP_FIT;
+}
+
+/** The top of the systems' wrapper in `paper`, in px from the top of the document; null without one. */
+function systemsTop(paper: HTMLElement | null): number | null {
+  const systems = paper?.querySelector('[data-systems]');
+  return systems ? systems.getBoundingClientRect().top + window.scrollY : null;
+}
+
+/**
+ * Keeps the reading position across a change of line format (design 5): the window scrolls to the system that holds
+ * the bar that was at the top before the sheet was laid out again. `paper` holds the systems' wrapper
+ * (`[data-systems]`); the window is what scrolls. While the top of the window is above the systems, nothing moves.
+ */
+export function useReadingPosition(paper: RefObject<HTMLElement>, layout: SheetLayout, zoom: number, enabled: boolean) {
+  const shown = useRef({ layout, zoom });
+  const bar = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const onScroll = () => {
+      const top = systemsTop(paper.current);
+      const into = top === null ? 0 : window.scrollY - top;
+      bar.current = into > 0 ? topBar(shown.current.layout, into, shown.current.zoom) : null;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [paper, enabled]);
+
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = { layout, zoom };
+    if (!enabled || before.layout.format === layout.format || bar.current === null) return;
+    const top = systemsTop(paper.current);
+    if (top !== null) window.scrollTo({ top: top + systemTopOf(layout, bar.current, zoom) });
+  }, [paper, layout, zoom, enabled]);
 }

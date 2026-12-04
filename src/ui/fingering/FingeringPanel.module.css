@@ -208,3 +208,24 @@
     display: none;
   }
 }
+
+/* In the phone's Note sheet or the tablet's inspector: part of the page around it, at every width. */
+.panel.embedded {
+  position: static;
+  flex: none;
+  width: auto;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.embedded .top {
+  position: static;
+  padding-top: 0;
+  background: none;
+}

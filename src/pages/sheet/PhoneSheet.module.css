@@ -1,0 +1,329 @@
+/* The phone's sheet page (design 6.1), after the iPhone board. Touch targets are at least 44 px. */
+
+/* The page brings its own bars: the frame's main gives it the full width and no padding. */
+:global(.app-main):has(> .page) {
+  max-width: none;
+  padding: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--c-bg);
+}
+
+/* Top bar: Sheets, the title, More; under it the instrument and key. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--c-pagebar);
+  border-bottom: 1px solid var(--c-border);
+  backdrop-filter: blur(20px);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.barSide {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.barEnd {
+  justify-content: flex-end;
+}
+
+.barTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.back,
+.barButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 17px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.barButton {
+  justify-content: center;
+}
+
+.keyLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+.dotWarn {
+  background: var(--c-warning);
+}
+
+.change {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+
+/* Banners, the paper, and room for the bottom toolbar. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px calc(49px + 24px + env(safe-area-inset-bottom));
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notices:empty {
+  display: none;
+}
+
+/* Bottom toolbar: Key, Listen with the tempo's ▾, Play mode. */
+.bottom {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--c-pagebar);
+  border-top: 1px solid var(--c-border);
+  backdrop-filter: blur(20px);
+}
+
+.tempo {
+  display: flex;
+  justify-content: center;
+  padding: 10px 16px 0;
+}
+
+.toolbar {
+  display: flex;
+  min-height: 49px;
+}
+
+.tool {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 49px;
+  padding: 4px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.accent {
+  color: var(--c-accent);
+}
+
+.listen {
+  display: flex;
+  flex: 1 1 0;
+}
+
+.tempoToggle {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  margin-left: -12px;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* The Key and More sheets: grouped sections and rows, after the board. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding: 0 16px;
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-raised);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--c-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+button.row:disabled {
+  color: var(--c-subtle);
+  cursor: progress;
+}
+
+.grow {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+.tick,
+.link {
+  color: var(--c-accent);
+  font-weight: 700;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.danger {
+  color: var(--c-error);
+}
+
+.error {
+  margin: 0;
+  color: var(--c-error);
+  font-size: 14px;
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media print {
+  :global(.app-main):has(> .page) {
+    padding: 0;
+  }
+
+  .content {
+    padding: 0;
+  }
+}

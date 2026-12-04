@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { derive } from '../domain/derive';
 import { locate } from '../domain/edit';
@@ -16,7 +16,9 @@ import Banners from '../ui/Banners';
 import JumpNotice from '../ui/JumpNotice';
 import { KeysButton, KeysPanel } from '../ui/KeysPanel';
 import KeyBridge from '../ui/KeyBridge';
+import { isTouchLayout, useFormFactor } from '../shell/formFactor';
 import { intentProps, lazyModule, lazyView } from '../shell/lazy';
+import { showToast } from '../shell/Toast';
 import { ModeSwitch } from '../ui/ModeSwitch';
 import RangeMeter from '../ui/RangeMeter';
 import PaperChoice from '../ui/PaperChoice';
@@ -25,6 +27,7 @@ import { TempoField } from '../ui/Transport';
 import { isApple } from '../ui/shortcuts';
 import { useSheetShortcuts } from '../ui/useSheetShortcuts';
 import DesktopSheet from './sheet/DesktopSheet';
+import { usePaperFit, useReadingPosition } from './sheet/usePaperFit';
 import type { SheetParts } from './sheet/sheetParts';
 import Toggle from './sheet/Toggle';
 import { useAltFingering } from './sheet/useAltFingering';
@@ -40,12 +43,17 @@ import { useSelection } from './sheet/useSelection';
 import { useHasKeyboard, useKeysPanel } from './sheet/useKeysPanel';
 import { FINGERING_LOAD_FAILED, useFingeringKey, useFingeringPanel } from '../ui/fingering/useFingeringPanel';
 import { useSheetKeys } from './sheet/useSheetKeys';
+import type { FingeringVariant } from '../ui/fingering/panelVariant';
 import '../styles/print.css';
 import s from './SheetPage.module.css';
 
 // The bulk card loads on demand; the side column shows nothing in its place until it has arrived, and a reload
 // notice when it cannot arrive.
 const BulkCard = lazyView(lazyModule(() => import('../ui/BulkCard').then(m => m.default)), { compact: true });
+
+// The phone sheet is its own chunk: the desktop never downloads it.
+export const phoneSheetModule = lazyModule(() => import('./sheet/PhoneSheet').then(m => m.default));
+const PhoneSheet = lazyView(phoneSheetModule);
 
 const SIMPLIFIED = 'Rhythm simplified: notes shorter than a sixteenth and tuplets other than triplets were rounded.';
 const SHEET_LABEL = 'Sheet music. Arrow keys select a note, Enter listens from it.';
@@ -95,7 +103,17 @@ function Sheet({ doc }: { doc: Doc }) {
   // Lyrics and Chords mode stack their band although the sheet draws nothing in it (somewhere to type); print never does.
   const printing = usePrinting();
   const force = useMemo(() => ({ lyrics: mode === 'lyrics' && !printing, chords: mode === 'chords' && !printing }), [mode, printing]);
-  const layout = useMemo(() => layoutSheet(doc, derived, force), [doc, derived, force]);
+  // Touch layouts fit the paper to the screen's width (design 5); the desktop keeps today's 940 px paper.
+  const formFactor = useFormFactor();
+  const touch = isTouchLayout(formFactor);
+  // The paper's box arrives with the frame, which may load after this page: its ref says when it is there. Print
+  // always lays out the desktop sheet.
+  const [paperMounted, setPaperMounted] = useState(false);
+  const paperBox = useCallback((el: HTMLDivElement | null) => { paperRef.current = el; setPaperMounted(el !== null); }, [paperRef]);
+  const fitted = touch && paperMounted && !printing;
+  const fit = usePaperFit(paperRef, fitted);
+  const layout = useMemo(() => layoutSheet(doc, derived, force, fit.format), [doc, derived, force, fit.format]);
+  useReadingPosition(paperRef, layout, fit.zoom, fitted);
   const playLines = useMemo(() => sheetLines(doc, layout.systems, layout.systemHeight), [doc, layout]);
   const { playerRef, playing, playingId, playError, togglePlay, stopPlay } = usePlayback(doc, selectedId);
   // The popover's "Show on instrument" opens the Fingering panel, which is set up further down.
@@ -163,6 +181,23 @@ function Sheet({ doc }: { doc: Doc }) {
     fingering.show();
   };
   showOnInstrument.current = openFingering;
+  // A tap on the paper in a touch layout (design 5): in View mode it opens the note's fingering, a tied continuation
+  // its tied note's. A tap on the selected note again reports null: it keeps the note.
+  const tapNote = (id: string | null) => {
+    if (mode !== 'view') { select(id); return; }
+    const tapped = id ?? selectedId;
+    if (tapped === null) return;
+    let k = derived.events.findIndex(e => e.id === tapped);
+    while (k > 0 && derived.events[k].tiedFrom) k--;
+    openFingering(derived.events[k].id);
+  };
+  // A pick in the Note sheet or the inspector says so, with Undo (design 6.1); the desktop panel has the page bar's Undo.
+  const pickFingering = (variant: FingeringVariant, id: string, option: number | null) => {
+    const before = useApp.getState().past.length;
+    setFingering(id, option);
+    if (variant === 'panel' || useApp.getState().past.length === before) return;
+    showToast({ message: 'Fingering changed', action: { label: 'Undo', run: () => travel('undo') } });
+  };
   const closeFingering = () => {
     fingering.close();
     paperRef.current?.focus();
@@ -215,14 +250,14 @@ function Sheet({ doc }: { doc: Doc }) {
         {/* Outside the group it describes: a description inside its own element is read twice. */}
         <p id={descriptionId} className={s.srOnly}>{paperDescription(doc, derived)}</p>
         {/* Focusable on purpose: a scrolling area must be reachable by keyboard, and the sheet keys act from here. */}
-        <div ref={paperRef} className={s.paperScroll} data-print-paper="" tabIndex={0} role="group" aria-label={SHEET_LABEL} // NOSONAR typescript:S6845
+        <div ref={paperBox} className={s.paperScroll} data-print-paper="" tabIndex={0} role="group" aria-label={SHEET_LABEL} // NOSONAR typescript:S6845
           aria-describedby={descriptionId} onKeyDown={onSheetKey}>
           <HoldView paper={paperRef} systemHeight={layout.systemHeight} selectedId={selectedId} />
           <p role="status" className={s.srOnly} aria-live="polite">{announcement}</p>
           <Paper doc={doc} derived={derived} layout={layout} playingId={playingId}
-            selectedId={selectedId} onSelect={id => select(id)} onChartClick={mode === 'view' ? openFingering : undefined}
+            selectedId={selectedId} onSelect={touch ? tapNote : id => select(id)} onChartClick={mode === 'view' ? openFingering : undefined}
             onTitle={title => patchDoc({ title }, 'title')} onSubtitle={subtitle => patchDoc({ subtitle }, 'subtitle')}
-            renderUnderChart={renderUnderChart}
+            renderUnderChart={touch ? undefined : renderUnderChart} touch={fitted} zoom={fitted ? fit.zoom : undefined}
             forceShow={force} renderUnderSystem={renderUnderSystem} />
         </div>
       </>
@@ -309,9 +344,12 @@ function Sheet({ doc }: { doc: Doc }) {
     selectedId,
     select,
     fingering: { open: fingering.wanted, noteId: fingeringId, show: openFingering, toggle: toggleFingering, close: closeFingering },
-    fingeringPanel: () => fingering.open && fingering.Panel && fingeringId !== null && !performing && (
+    fingeringPanel: variant => fingering.open && fingering.Panel && fingeringId !== null && !performing && (
+      // The docked panel hands the keys back to the sheet as it steps; a sheet or the inspector keeps the focus.
       <fingering.Panel inst={doc.inst} recorderSystem={doc.recorderSystem} notes={panelNotes} currentId={fingeringId}
-        onStep={id => { select(id, true); setFingeringId(id); }} onPick={(id, k) => setFingering(id, k)} onClose={closeFingering} />
+        variant={variant === 'panel' ? undefined : variant} lyric={derived.byId[fingeringId]?.lyric}
+        onStep={id => { select(id, variant === 'panel'); setFingeringId(id); }} onPick={(id, k) => pickFingering(variant, id, k)}
+        onClose={closeFingering} />
     ),
     keys: {
       button: hasKeyboard && <KeysButton ref={keys.buttonRef} open={keys.open} onToggle={keys.toggleFromButton} />,
@@ -327,5 +365,6 @@ function Sheet({ doc }: { doc: Doc }) {
     onToolbarKey,
   };
 
-  return <DesktopSheet parts={parts} />;
+  // The page's only branch on the form factor. The tablet keeps the desktop page until it has a sheet of its own.
+  return formFactor === 'phone' ? <PhoneSheet parts={parts} /> : <DesktopSheet parts={parts} />;
 }
