@@ -37,3 +37,29 @@ test('Play mode: edge taps turn, a middle tap shows the controls, Exit leaves', 
   await expect(region).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Play mode' })).toBeVisible();
 });
+
+// The paper fills the width at the opening zoom (75 % on a phone, 100 % on a tablet); the zoom sets how many bars a line holds.
+const BARS_AT_150 = { phone: 1, 'tablet-portrait': 2, 'tablet-landscape': 3 } as const;
+const OPENING_BARS = { phone: 2, 'tablet-portrait': 3, 'tablet-landscape': 5 } as const;
+
+test('Play mode: the paper fills the width and the line holds the bars that fit', async ({ page }, info) => {
+  const project = projectOf(info);
+  await openSampleSheet(page);
+  await page.getByRole('button', { name: 'Play mode' }).tap();
+  const scroller = page.getByTestId('play-scroller');
+  const zoomed = page.getByTestId('play-zoom');
+  await expect(zoomed).toBeVisible();
+  const widths = async () => ({ scroller: await scroller.evaluate(el => el.clientWidth), paper: (await zoomed.boundingBox())!.width });
+  const { scroller: room, paper } = await widths();
+  expect(Math.abs(paper - (room - 24))).toBeLessThanOrEqual(2);
+  // The sample starts with a pickup bar numbered 0, so the second line's first number is the first line's bar count.
+  const secondLineStart = Number(await scroller.locator('[data-testid="system"]').nth(1).locator('[data-bar-number]').first().textContent());
+  expect(secondLineStart).toBe(OPENING_BARS[project]);
+  // Two steps larger (150 %) keep the width and show fewer bars per line.
+  await page.getByTestId('play-scroller').tap({ position: { x: room / 2, y: 300 } });
+  await page.getByRole('button', { name: 'A+ Larger' }).tap();
+  await page.getByRole('button', { name: 'A+ Larger' }).tap();
+  await expect.poll(async () => Math.abs((await widths()).paper - (room - 24))).toBeLessThanOrEqual(2);
+  const barsNow = async () => Number(await scroller.locator('[data-testid="system"]').nth(1).locator('[data-bar-number]').first().textContent());
+  await expect.poll(barsNow).toBe(BARS_AT_150[project]);
+});

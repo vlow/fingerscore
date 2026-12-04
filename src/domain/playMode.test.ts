@@ -3,7 +3,7 @@ import { DEFAULT_PREFS } from './transpose';
 import { layoutSheet } from '../render/sheetLayout';
 import { mkDoc, type BarSpec } from '../test/helpers';
 import {
-  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, touchCanGrow, touchPaperWidth, touchPlayFit, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
+  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, touchFormat, touchPaperWidth, defaultZoom, ZOOM, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
 } from './playMode';
 import type { TimeSig } from './types';
 import { DESKTOP_FORMAT, NARROW_FORMAT } from '../render/layout';
@@ -184,32 +184,33 @@ describe('play mode maths', () => {
     expect(fitZoom(486, touchPaperWidth(NARROW_FORMAT))).toBeCloseTo(100);
   });
 
-  it('picks the touch format with the most bars that fits at the zoom, so a larger zoom gives fewer bars', () => {
-    // A phone upright: 390 − 24 − 32 = 334 px for the systems.
-    expect(touchPlayFit(390, 75)).toEqual({ format: NARROW_FORMAT, zoom: 75 });
-    for (const zoom of [100, 125, 200]) {
-      const fit = touchPlayFit(390, zoom);
-      expect(fit.format).toBe(NARROW_FORMAT);
-      expect(fit.zoom).toBeCloseTo((366 / 462) * 100);   // none fits: the narrow paper at the zoom that fits, ≈ 79 %
+  it('holds as many whole bars per line as fit at the zoom', () => {
+    const table: [number, number[]][] = [   // widths: phone upright, phone sideways, iPad portrait, iPad landscape
+      [75, [2, 4, 4, 7]], [100, [1, 3, 3, 5]], [125, [1, 2, 2, 4]], [150, [1, 2, 2, 3]], [200, [1, 1, 1, 2]],
+    ];
+    for (const [zoom, bars] of table) {
+      expect([390, 844, 820, 1180].map(w => touchFormat(w, zoom).maxBars)).toEqual(bars);
     }
-    // The phone sideways: 788 px.
-    expect(touchPlayFit(844, 75)).toEqual({ format: DESKTOP_FORMAT, zoom: 75 });
-    expect(touchPlayFit(844, 100)).toEqual({ format: NARROW_FORMAT, zoom: 100 });
-    // A tablet upright: 764 px.
-    expect(touchPlayFit(820, 75)).toEqual({ format: DESKTOP_FORMAT, zoom: 75 });
-    expect(touchPlayFit(820, 125)).toEqual({ format: NARROW_FORMAT, zoom: 125 });
-    // Width not known yet: the narrow format at the chosen zoom.
-    expect(touchPlayFit(0, 125)).toEqual({ format: NARROW_FORMAT, zoom: 125 });
+    expect(touchFormat(390, 75)).toEqual({ systemWidth: 456, maxBars: 2 });
+    expect(touchFormat(390, 200).maxBars).toBe(1);   // never fewer than one bar
+    expect(touchFormat(0, 125)).toBe(NARROW_FORMAT); // width not known yet
   });
 
-  it('lets A+ on touch go on while the next step changes the format or the size on screen', () => {
-    expect(touchCanGrow(390, 75)).toBe(true);     // 75 % → the fit, ≈ 79 %
-    expect(touchCanGrow(390, 100)).toBe(false);   // stays at the fit
-    expect(touchCanGrow(844, 75)).toBe(true);     // four bars → two
-    expect(touchCanGrow(844, 150)).toBe(true);    // 150 % → 175 %
-    expect(touchCanGrow(844, 175)).toBe(true);    // 200 % shows at the fit, ≈ 177 %
-    expect(touchCanGrow(390, 125)).toBe(false);   // 150 % shows at the same fit as 125 %
-    expect(touchCanGrow(2000, 200)).toBe(false);  // the largest zoom
+  it('fills the width at every zoom: the paper at that zoom is the width less the padding', () => {
+    for (const w of [390, 844, 820, 1180]) {
+      for (let zoom = ZOOM.min; zoom <= ZOOM.max; zoom += ZOOM.step) {
+        const paper = (touchPaperWidth(touchFormat(w, zoom)) * zoom) / 100;
+        expect(paper).toBeLessThanOrEqual(w - 24);
+        expect(paper).toBeGreaterThan(w - 24 - zoom / 100 - 1e-6);   // rounding the system down loses under one zoomed px
+      }
+    }
+  });
+
+  it('opens at 75 % on a phone, 100 % on a tablet and 125 % on the desktop', () => {
+    expect(defaultZoom('phone')).toBe(75);
+    expect(defaultZoom('tabletPortrait')).toBe(100);
+    expect(defaultZoom('tabletLandscape')).toBe(100);
+    expect(defaultZoom('desktop')).toBe(125);
   });
 
   it('steps down from the size on screen to the next size on the grid', () => {
@@ -224,6 +225,8 @@ describe('play mode maths', () => {
     expect(clampZoom('x')).toBe(125);
     expect(clampZoom(300)).toBe(125);
     expect(clampZoom(150)).toBe(150);
+    expect(clampZoom(undefined, 75)).toBe(75);   // the form factor's default
+    expect(clampZoom(150, 75)).toBe(150);        // a stored zoom wins
   });
 
   it('labels the tempo with its share of the sheet tempo', () => {

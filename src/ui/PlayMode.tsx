@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
-  READ_AT, ZOOM, clampTempo, edgeTarget, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, scrollSpeed, shownZoom, speedLabel, stepZoom,
-  systemAt, tempoRange, touchCanGrow, touchPaperWidth, touchPlayFit, turnTarget, zoomBelow, type PlayLine,
+  READ_AT, ZOOM, clampTempo, edgeTarget, defaultZoom, fitZoom, fullLineBeats, leadIn, pageCount, pageNumber, scrollSpeed, shownZoom, speedLabel, stepZoom,
+  systemAt, tempoRange, touchFormat, touchPaperWidth, turnTarget, zoomBelow, type PlayLine,
 } from '../domain/playMode';
 import { DESKTOP_FORMAT, type LineFormat, type SheetLayout } from '../render/layout';
 import { isTouchLayout, useFormFactor, type FormFactor } from '../shell/formFactor';
@@ -119,9 +119,9 @@ function useWakeLock(): void {
  * by itself at the speed of the music. Nothing here changes the document.
  */
 export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, children, onExit }: Props): JSX.Element {
-  const [prefs, setPrefs] = useState(readPlayModePrefs);
   // Phone and tablet: the toolbar shows on a tap in the middle zone (or Tab), and the line format follows the zoom.
   const formFactor = useFormFactor();
+  const [prefs, setPrefs] = useState(() => readPlayModePrefs(defaultZoom(formFactor)));
   const touch = isTouchLayout(formFactor);
   // The keys card and its button show where a keyboard is known: always on the desktop, on a tablet or phone once a key was pressed.
   const hasKeyboard = useHasKeyboard();
@@ -140,19 +140,21 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
   const [width, setWidth] = useState(0);
   // On touch a sheet is laid out again in the format its zoom fits; a node child (a scale) keeps its width.
   const fitsFormat = touch && typeof children === 'function';
-  const touchFit = touchPlayFit(width, prefs.zoom);
-  const format = fitsFormat ? touchFit.format : DESKTOP_FORMAT;
+  // The paper fills the width and the zoom sets the size: the format holds the bars that fit. One object per size.
+  const { systemWidth, maxBars } = touchFormat(width, prefs.zoom);
+  const touchLine = useMemo<LineFormat>(() => ({ systemWidth, maxBars }), [systemWidth, maxBars]);
+  const format = fitsFormat ? touchLine : DESKTOP_FORMAT;
   const content = useMemo<PlayContent>(
     () => (typeof children === 'function' ? children(format) : { node: children, lines: givenLines ?? NO_LINES }),
     [children, format, givenLines],
   );
   const { lines: playLines, layout } = content;
-  // The paper is never wider than the screen: the chosen zoom is kept, a narrow screen shows less of it.
+  // On touch the zoom is the chosen one and every step changes the size. Elsewhere the paper is never wider than the
+  // screen: the chosen zoom is kept, a narrow screen shows less of it.
   const fit = fitZoom(width);
-  const zoom = fitsFormat ? touchFit.zoom : shownZoom(prefs.zoom, fit);
-  // On touch A+ goes on while it changes the format or the size on screen; A− while the chosen zoom can go lower.
-  const canGrow = fitsFormat ? touchCanGrow(width, prefs.zoom) : prefs.zoom < ZOOM.max && prefs.zoom < fit;
-  const canShrink = (fitsFormat ? prefs.zoom : zoom) > ZOOM.min;
+  const zoom = fitsFormat ? prefs.zoom : shownZoom(prefs.zoom, fit);
+  const canGrow = prefs.zoom < ZOOM.max && (fitsFormat || prefs.zoom < fit);
+  const canShrink = zoom > ZOOM.min;
   const regionRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -337,7 +339,7 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sheetId, c
   }
 
   function larger() { if (canGrow) changeZoom(stepZoom(prefs.zoom, 1)); }
-  function smaller() { if (canShrink) changeZoom(zoomBelow(zoom)); }
+  function smaller() { if (canShrink) changeZoom(fitsFormat ? stepZoom(zoom, -1) : zoomBelow(zoom)); }
 
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     // Tab moves on to the toolbar: it shows before the focus moves, so the keyboard reaches its controls.

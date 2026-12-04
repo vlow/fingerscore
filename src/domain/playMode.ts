@@ -1,4 +1,5 @@
 import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, TOUCH_PAD, type LineFormat, type SystemLayout } from '../render/layout';
+import { isTouchLayout, type FormFactor } from '../shell/formFactor';
 import { TPQ } from './time';
 import type { Doc, TimeSig } from './types';
 
@@ -122,34 +123,26 @@ export function fitZoom(clientWidth: number, paperWidth: number = SHEET.width): 
   return clientWidth > 0 ? ((clientWidth - SIDE_PAD) / paperWidth) * 100 : Infinity;
 }
 
-/** The line formats a touch layout's Play mode chooses from, most bars first. */
-const TOUCH_FORMATS = [DESKTOP_FORMAT, NARROW_FORMAT];
-
 /** The width of the touch paper for a line format: its systems and the paper's padding on both sides. */
 export function touchPaperWidth(format: LineFormat): number {
   return format.systemWidth + 2 * TOUCH_PAD;
 }
 
-export interface PlayFit { format: LineFormat; zoom: number }
+/** The least system width a bar gets in a touch layout: its share of the desktop's line (860 ÷ 4 = 215 px). */
+const BAR_SHARE = DESKTOP_FORMAT.systemWidth / DESKTOP_FORMAT.maxBars;
 
 /**
- * A touch layout's Play mode at the chosen `zoom` in a scroller `clientWidth` wide: the format with the most bars
- * whose systems fit at that zoom, so a larger zoom gives fewer bars per line, and the zoom it shows at. When no format
- * fits, the narrow one shows at the zoom that fits.
+ * A touch layout's line format at `zoom` in a scroller `clientWidth` wide. The paper fills the width (less SIDE_PAD),
+ * so a system is `(clientWidth - SIDE_PAD) / zoom` wide in paper pixels, less the paper's padding, rounded down to
+ * keep layouts stable. A line holds as many bars as give each at least BAR_SHARE of the whole system; `layoutSystems`
+ * shares the spare width among them. The header is not taken off: that way a line never holds fewer bars than the
+ * desktop's 4-bar line would at the same width, and each bar still gets more than 190 px after the header.
+ * An unknown width (0) gives the narrow format.
  */
-export function touchPlayFit(clientWidth: number, zoom: number): PlayFit {
-  const room = clientWidth - SIDE_PAD - 2 * TOUCH_PAD;
-  const format = TOUCH_FORMATS.find(f => (f.systemWidth * zoom) / 100 <= room) ?? NARROW_FORMAT;
-  return { format, zoom: shownZoom(zoom, fitZoom(clientWidth, touchPaperWidth(format))) };
-}
-
-/** A+ in a touch layout's Play mode: whether the next zoom step changes the format or the size on screen. */
-export function touchCanGrow(clientWidth: number, zoom: number): boolean {
-  const next = stepZoom(zoom, 1);
-  if (next === zoom) return false;
-  const now = touchPlayFit(clientWidth, zoom);
-  const then = touchPlayFit(clientWidth, next);
-  return then.format !== now.format || then.zoom !== now.zoom;
+export function touchFormat(clientWidth: number, zoom: number): LineFormat {
+  if (clientWidth <= 0) return NARROW_FORMAT;
+  const systemWidth = Math.floor(((clientWidth - SIDE_PAD) * 100) / zoom - 2 * TOUCH_PAD);
+  return { systemWidth, maxBars: Math.max(1, Math.floor(systemWidth / BAR_SHARE)) };
 }
 
 /** The zoom on screen: the chosen one, or less when the screen is narrower than the paper at that size. */
@@ -162,9 +155,15 @@ export function zoomBelow(shown: number): number {
   return Math.max(ZOOM.min, (Math.ceil(shown / ZOOM.step - 1e-9) - 1) * ZOOM.step);
 }
 
-/** A stored zoom, or the default when it is not a number in range. */
-export function clampZoom(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= ZOOM.min && v <= ZOOM.max ? v : ZOOM.initial;
+/** The zoom Play mode opens at when none is stored: small on a phone, 100 % on a tablet, 125 % on the desktop. */
+export function defaultZoom(formFactor: FormFactor): number {
+  if (formFactor === 'phone') return ZOOM.min;
+  return isTouchLayout(formFactor) ? 100 : ZOOM.initial;
+}
+
+/** A stored zoom, or `fallback` when it is not a number in range. */
+export function clampZoom(v: unknown, fallback: number = ZOOM.initial): number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= ZOOM.min && v <= ZOOM.max ? v : fallback;
 }
 
 /** The whole BPMs Play mode offers for a sheet at this tempo. */
