@@ -35,6 +35,8 @@ interface PanelSlot {
   selectedId: string | null;
   fieldFocus: { id: string; n: number } | null;
   paperRef: RefObject<HTMLDivElement | null>;
+  /** The paper's zoom in a touch layout (1 on the desktop): the panel stays at 1:1 under the scaled system. */
+  zoom: number;
   select(picked: string | null, byKeyboard?: boolean): void;
   focusField(id: string): void;
   applyNoteEdit(next: Doc | null, selectId?: string, coalesceKey?: string): void;
@@ -43,7 +45,7 @@ interface PanelSlot {
 
 /** The editing panel of the current mode under the selected event's system, and how the focus moves into and out of it. */
 export function useEditPanelSlot(p: PanelSlot) {
-  const { doc, derived, layout, mode, selectedId, fieldFocus, paperRef, select, focusField, applyNoteEdit, applyTextEdit } = p;
+  const { doc, derived, layout, mode, selectedId, fieldFocus, paperRef, zoom, select, focusField, applyNoteEdit, applyTextEdit } = p;
 
   // Where each event sits: its system and its x in system coordinates, for the editing panel.
   const place = useMemo(() => {
@@ -99,7 +101,9 @@ export function useEditPanelSlot(p: PanelSlot) {
   const renderUnderSystem = (systemIndex: number) => {
     const at = selectedId === null ? undefined : place.get(selectedId);
     if (mode === 'view' || selectedId === null || !at || at.system !== systemIndex) return null;
-    const left = Math.round(Math.max(0, Math.min(layout.format.systemWidth - PANEL_WIDTH, at.x - PANEL_WIDTH / 2)));
+    // In px at 1:1: the system is systemWidth × zoom wide on screen, and the panel stays inside it where it fits.
+    const scale = zoom > 0 ? zoom : 1;
+    const left = Math.round(Math.max(0, Math.min(layout.format.systemWidth * scale - PANEL_WIDTH, at.x * scale - PANEL_WIDTH / 2)));
     return (
       <LoadBoundary compact key={mode}>
         <Suspense fallback={<div className={s.panel} style={{ left, visibility: 'hidden' }} aria-hidden="true" />}>

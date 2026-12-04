@@ -1,0 +1,74 @@
+/* The tablet's popover, after the iPad boards' "Share and more": 380 px, grouped background, the title with Done. */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+
+/* A tap outside the box closes it; nothing dims the page. */
+.outside {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+
+.box {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  box-shadow: 0 20px 60px var(--c-shadow);
+}
+
+.box:focus {
+  outline: none;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 16px;
+  background: var(--c-pagebar);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.title {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.done {
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

@@ -14,9 +14,9 @@ import { layoutSheet } from '../render/sheetLayout';
 import { canRedo, canUndo, useApp } from '../state/store';
 import Banners from '../ui/Banners';
 import JumpNotice from '../ui/JumpNotice';
-import { KeysButton, KeysPanel } from '../ui/KeysPanel';
+import { KeysButton, KeysPanel, type KeysPanelVariant } from '../ui/KeysPanel';
 import KeyBridge from '../ui/KeyBridge';
-import { isTouchLayout, useFormFactor } from '../shell/formFactor';
+import { isTouchLayout, useFormFactor, type FormFactor } from '../shell/formFactor';
 import { intentProps, lazyModule, lazyView } from '../shell/lazy';
 import { showToast } from '../shell/Toast';
 import { ModeSwitch } from '../ui/ModeSwitch';
@@ -54,6 +54,12 @@ const BulkCard = lazyView(lazyModule(() => import('../ui/BulkCard').then(m => m.
 // The phone sheet is its own chunk: the desktop never downloads it.
 export const phoneSheetModule = lazyModule(() => import('./sheet/PhoneSheet').then(m => m.default));
 const PhoneSheet = lazyView(phoneSheetModule);
+// So is the tablet's.
+export const tabletSheetModule = lazyModule(() => import('./sheet/TabletSheet').then(m => m.default));
+const TabletSheet = lazyView(tabletSheetModule);
+
+/** Where the shortcuts panel shows: docked beside the desktop sheet, in the phone's Keys sheet, in the tablet's inspector place. */
+const KEYS_PANEL: Record<FormFactor, KeysPanelVariant> = { desktop: 'panel', phone: 'sheet', tabletPortrait: 'inspector', tabletLandscape: 'inspector' };
 
 const SIMPLIFIED = 'Rhythm simplified: notes shorter than a sixteenth and tuplets other than triplets were rounded.';
 const SHEET_LABEL = 'Sheet music. Arrow keys select a note, Enter listens from it.';
@@ -236,7 +242,7 @@ function Sheet({ doc }: { doc: Doc }) {
   const setTempo = (tempo: number) => patchDoc({ tempo }, 'tempo');
 
   const { renderUnderSystem, focusSheet } = useEditPanelSlot({
-    doc, derived, layout, mode, selectedId, fieldFocus, paperRef, select, focusField, applyNoteEdit, applyTextEdit,
+    doc, derived, layout, mode, selectedId, fieldFocus, paperRef, zoom: fitted ? fit.zoom : 1, select, focusField, applyNoteEdit, applyTextEdit,
   });
 
   const sounding = doc.score.flatMap(b => b.ev).filter(e => !e.r).map(e => e.m);
@@ -357,18 +363,21 @@ function Sheet({ doc }: { doc: Doc }) {
     keys: {
       button: hasKeyboard && <KeysButton ref={keys.buttonRef} open={keys.open} onToggle={keys.toggleFromButton} />,
       panel: hasKeyboard && keys.open && (
-        <KeysPanel mode={mode} apple={apple} flash={keys.flash} searchRef={keys.searchRef} onClose={keys.close} embedded={phone} />
+        <KeysPanel mode={mode} apple={apple} flash={keys.flash} searchRef={keys.searchRef} onClose={keys.close} variant={KEYS_PANEL[formFactor]} />
       ),
       close: keys.close,
+      hide: keys.hide,
     },
     modeSwitch: (
-      <ModeSwitch mode={mode} keys={hasKeyboard ? { apple } : undefined} onIntent={preloadPanel} onMode={(m, byClick) => { preloadPanel(m); changeMode(m, byClick); }} />
+      <ModeSwitch mode={mode} keys={hasKeyboard ? { apple } : undefined} editOnly={touch} onIntent={preloadPanel} onMode={(m, byClick) => { preloadPanel(m); changeMode(m, byClick); }} />
     ),
     mode,
     changeMode,
     onToolbarKey,
   };
 
-  // The page's only branch on the form factor. The tablet keeps the desktop page until it has a sheet of its own.
-  return phone ? <PhoneSheet parts={parts} /> : <DesktopSheet parts={parts} />;
+  // The page's only branch on the form factor.
+  if (phone) return <PhoneSheet parts={parts} />;
+  if (touch) return <TabletSheet parts={parts} portrait={formFactor === 'tabletPortrait'} />;
+  return <DesktopSheet parts={parts} />;
 }

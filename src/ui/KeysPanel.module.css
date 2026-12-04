@@ -263,7 +263,7 @@
   }
 }
 
-/* In the phone's Keys sheet: part of the sheet, at every width. */
+/* In the phone's Keys sheet or the tablet's inspector place: part of the page around it, at every width. */
 .panel.embedded {
   position: static;
   flex: none;

@@ -49,6 +49,9 @@ export interface FingeringPanelProps {
   lyric?: string;
 }
 
+/** Beside the sheet a landmark of its own; in the Note sheet the dialog's content; in the inspector one of its parts. */
+const ROOT = { panel: 'aside', sheet: 'div', inspector: 'section' } as const;
+
 const optionLabel = (index: number) => (index === 0 ? 'Standard' : `Alternate ${index}`);
 
 /** The line between ‹ and ›: a rest says so; a note says its bar, where it has one. */
@@ -66,8 +69,8 @@ export default function FingeringPanel(p: FingeringPanelProps) {
   const variant = p.variant ?? 'panel';
   const docked = variant === 'panel';
   const inSheet = variant === 'sheet';
-  const Root = inSheet ? 'div' : 'aside';
-  const panel = useRef<HTMLDivElement>(null);   // an aside, or a div in the Note sheet
+  const Root = ROOT[variant];
+  const panel = useRef<HTMLDivElement>(null);   // an aside, a div in the Note sheet, or a section in the inspector
   const i = inst(p.inst);
   const [soprano] = useState(readSoprano);
   const model = modelFor(p.inst, i.kind, soprano);

@@ -3,7 +3,7 @@ import { keyName, mod12 } from '../../domain/keys';
 import type { Doc } from '../../domain/types';
 import { useApp } from '../../state/store';
 import type { SheetParts } from './sheetParts';
-import s from './PhoneSheet.module.css';
+import s from './sheetMenus.module.css';
 
 interface KeyChip { shift: number; pc: number; name: string }
 

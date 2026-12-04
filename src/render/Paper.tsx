@@ -59,7 +59,10 @@ export function Paper(p: PaperProps): JSX.Element {
           systemWidth={systemWidth}
           playingId={p.playingId} selectedId={p.readOnly ? null : p.selectedId ?? null} onSelect={p.onSelect} readOnly={p.readOnly} lastSystem={s.index === layout.systems.length - 1}
           renderUnderChart={p.readOnly ? undefined : p.renderUnderChart} onChartClick={p.readOnly ? undefined : p.onChartClick} chartPrefix={chartPrefix} />
-        {under != null && under !== false && <div className={styles.underSystem} data-under-system="" data-print-hide="">{under}</div>}
+        {under != null && under !== false && (
+          // The panels under a system stay at 1:1 in a zoomed paper, so their controls keep their size.
+          <div className={styles.underSystem} data-under-system="" data-print-hide="" style={p.zoom ? { zoom: 1 / p.zoom } : undefined}>{under}</div>
+        )}
       </Fragment>
     );
   });

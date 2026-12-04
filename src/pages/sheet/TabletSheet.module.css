@@ -1,0 +1,208 @@
+/* The tablet's sheet page and inspector (design 6.2, 6.3), after the iPad boards. Touch targets are at least 44 px. */
+
+/* The page brings its own toolbar: the frame's main gives it the full width and no padding. */
+:global(.app-main):has(> .page) {
+  max-width: none;
+  padding: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--c-bg);
+}
+
+/* Toolbar: sidebar, Sheets, the title, Listen, Edit, Play mode, Share and more, the inspector. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top);
+  background: var(--c-pagebar);
+  border-bottom: 1px solid var(--c-border);
+  backdrop-filter: blur(20px);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 12px;
+}
+
+.title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool,
+.icon,
+.back,
+.tempoToggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icon {
+  padding: 0;
+}
+
+.back {
+  padding: 0 4px;
+}
+
+.done {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.listen {
+  display: inline-flex;
+  flex: none;
+}
+
+.tempoToggle {
+  margin-left: -10px;
+  padding: 0;
+  font-size: 14px;
+}
+
+/* Under the toolbar: the tempo field, and in Edit the mode switch. */
+.row {
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 10px;
+}
+
+/* The paper's column beside (landscape) or above (portrait) the inspector. */
+.body {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.landscape .body {
+  align-items: flex-start;
+}
+
+.portrait .body {
+  flex-direction: column;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 24px 30px;
+}
+
+.portrait .column {
+  padding: 16px 16px 24px;
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notices:empty {
+  display: none;
+}
+
+/* The inspector's place, which the shortcuts panel takes while it is open. */
+.slot {
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-bg);
+}
+
+.landscape .slot {
+  position: sticky;
+  top: var(--sheet-top, 0px);
+  flex: 0 0 300px;
+  width: 300px;
+  height: calc(100dvh - var(--sheet-top, 0px));
+  padding-right: env(safe-area-inset-right);
+  border-left: 1px solid var(--c-border);
+}
+
+.portrait .slot {
+  position: sticky;
+  bottom: 0;
+  max-height: 330px;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--c-border);
+}
+
+.inspectorSide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 14px;
+}
+
+.inspectorBottom {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 16px 22px;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.empty {
+  gap: 4px;
+}
+
+.emptyTitle {
+  font-size: 17px;
+}
+
+.emptyText {
+  color: var(--c-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+@media print {
+  :global(.app-main):has(> .page) {
+    padding: 0;
+  }
+
+  .column {
+    padding: 0;
+  }
+}

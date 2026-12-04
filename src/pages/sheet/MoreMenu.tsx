@@ -5,7 +5,7 @@ import { SiteLinks } from '../../shell/frame/shared';
 import ThemeMenu from '../../shell/ThemeMenu';
 import { showToast } from '../../shell/Toast';
 import type { SheetParts } from './sheetParts';
-import s from './PhoneSheet.module.css';
+import s from './sheetMenus.module.css';
 
 const UNSAVED = { new: 'Not saved yet', dirty: 'Unsaved changes' } as const;
 

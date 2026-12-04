@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
+import { useModal } from './useModal';
 import s from './BottomSheet.module.css';
-
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface Props { title: string; open: boolean; onClose(): void; children: ReactNode }
 
@@ -13,27 +12,7 @@ interface Props { title: string; open: boolean; onClose(): void; children: React
 export default function BottomSheet({ title, open, onClose, children }: Props) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    box.current?.focus({ preventScroll: true });
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close.current();
-      } else if (e.key === 'Tab') {
-        keepTabInside(e, box.current);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [open]);
+  useModal(open, box, onClose);
 
   if (!open) return null;
   return (
@@ -49,22 +28,4 @@ export default function BottomSheet({ title, open, onClose, children }: Props) {
       </div>
     </div>
   );
-}
-
-/** Tab past the last control goes to the first, Shift+Tab before the first to the last. */
-function keepTabInside(e: KeyboardEvent, box: HTMLElement | null) {
-  if (!box) return;
-  const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  if (items.length === 0) { e.preventDefault(); return; }
-  const first = items[0];
-  const last = items[items.length - 1];
-  const at = document.activeElement;
-  const inside = at instanceof Node && box.contains(at) && at !== box;
-  let to: HTMLElement | null = null;
-  if (!inside) to = e.shiftKey ? last : first;
-  else if (e.shiftKey && at === first) to = last;
-  else if (!e.shiftKey && at === last) to = first;
-  if (!to) return;
-  e.preventDefault();
-  to.focus();
 }
