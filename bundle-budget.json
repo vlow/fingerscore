@@ -10,7 +10,7 @@
     "/terms": 2048,
     "/imprint": 3072,
     "/privacy": 3072,
-    "/about": 3072
+    "/about": 4096
   },
   "features": {
     "src/ui/AltFingeringPopover.tsx": 2048,

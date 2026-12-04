@@ -364,7 +364,7 @@ The packages in the build keep their own licences, listed in [THIRD-PARTY-NOTICE
 
 Do these steps before the site goes public.
 
-1. Fill in `src/content/operator.ts`. Every value that starts with `TODO:` is a placeholder. There are eleven: name, address, email, phone, responsibleForContent, hostName, hostAddress, logRetention, aboutLead, authorBio and story. The repository address is optional and lives in `src/content/repository.ts`; set it there once the repository is public.
+1. Fill in `src/content/operator.ts`. Every value that starts with `TODO:` is a placeholder. There are eleven: name, address, email, responsibleForContent, hostName, hostAddress, logRetention, aboutLead, authorName, authorBio and story. `supportIntro`, the text above the two support options on About, is optional: '' hides it. The repository address is optional and lives in `src/content/repository.ts`; set it there once the repository is public.
 2. Have a lawyer read the Terms, Privacy and Imprint pages. Ask whether the notice at the start-page drop zone, in the library view of "Your sheets" (beside Import…) and in the File menu is enough, and whether German versions are needed.
 3. Run `npm run check:release`. It builds the app, checks the bundle budget, compares `third-party-packages.json` with the build, and lists every placeholder that is left. It exits 1 until all eleven are filled in.
 4. Set up nginx and deploy, as below.

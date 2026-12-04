@@ -1,32 +1,45 @@
 import { Link } from 'react-router';
-import { isPlaceholder, operator, type Operator } from '../content/operator';
+import { operator, type Operator } from '../content/operator';
 import Article from '../ui/Article';
 import styles from './About.module.css';
 
-/** First letters of the first and last word of a real name; empty for a placeholder. */
-function initials(name: string): string {
-  if (isPlaceholder(name)) return '';
-  const words = name.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '';
-  const last = words.length > 1 ? words[words.length - 1] : '';
-  return (words[0][0] + (last ? last[0] : '')).toUpperCase();
-}
+// Plain links, no widget: the page loads no code from other sites, as Under the hood says.
+const DONATE_URL = 'https://buymeacoffee.com/vlow';
+const CLINIC_URL = 'https://kmfv.de/was-wir-tun/strassenambulanz/';
 
 export default function About({ details = operator }: { details?: Operator }) {
-  const mark = initials(details.name);
   return (
     <Article eyebrow="About" title="Why I made fingerscore" documentTitle="About – fingerscore">
       <p className={styles.lead}>{details.aboutLead}</p>
-      <div className={styles.author}>
-        {mark && <span className={styles.avatar} data-avatar aria-hidden="true">{mark}</span>}
-        <div>
-          <p className={styles.name}>{details.name}</p>
-          <p className={styles.bio}>{details.authorBio}</p>
-        </div>
-      </div>
       <h2>The story</h2>
       {details.story.map((p, i) => <p key={i}>{p}</p>)}
       {details.pullQuote !== '' && <blockquote className={styles.quote}>{details.pullQuote}</blockquote>}
+      {/* The story is the owner's own words, so the author signs it off. */}
+      <div className={styles.author}>
+        <div>
+          <p className={styles.name}>{details.authorName}</p>
+          <p className={styles.bio}>{details.authorBio}</p>
+        </div>
+      </div>
+      <h2>Support fingerscore</h2>
+      {details.supportIntro !== '' && <p className={styles.intro}>{details.supportIntro}</p>}
+      <div className={styles.support}>
+        <div className={styles.box}>
+          <p className={styles.label}>Keep it running</p>
+          <h3>Donate towards running costs</h3>
+          <p>If fingerscore got you playing instead of looking up fingerings, a donation helps pay for the server and its upkeep.</p>
+          <a href={DONATE_URL}><span aria-hidden="true">☕</span>Donate via Buy Me a Coffee<span aria-hidden="true">↗</span></a>
+        </div>
+        <div className={styles.box} lang="de">
+          <p className={`${styles.label} ${styles.flag}`}>Für deutschsprachige Besucher</p>
+          <h3>Lieber etwas Gutes tun?</h3>
+          <p>
+            Statt einer Spende an mich: Spende an die Straßenambulanz des KMFV in München. Sie versorgt obdachlose Menschen
+            kostenlos und unbürokratisch medizinisch. Eine Spende dort bedeutet mir mehr als eine an mich.
+          </p>
+          <a href={CLINIC_URL}>Zur Straßenambulanz<span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
       <h2>Under the hood</h2>
       <p>fingerscore runs in your browser. A song file never leaves your device. The page loads no code or fonts from other sites.</p>
       <p>

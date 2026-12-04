@@ -4,13 +4,12 @@ import { operator, type Operator } from '../content/operator';
 import Article from '../ui/Article';
 import styles from './Imprint.module.css';
 
-const LAST_CHANGED = '2026-11-24';
+const LAST_CHANGED = '2026-12-02';
 
 export default function Imprint({ details = operator }: { details?: Operator }) {
   const rows: [string, string | string[]][] = [
     ['Provider', [details.name, ...details.address]],
     ['E-mail', details.email],
-    ['Phone', details.phone],
   ];
   const optional: [string, string][] = [
     ['Represented by', details.representedBy],
@@ -34,8 +33,6 @@ export default function Imprint({ details = operator }: { details?: Operator }) 
       </section>
       <h2>Responsible for content (§ 18 (2) MStV)</h2>
       <p>{details.responsibleForContent}</p>
-      <h2>Consumer dispute resolution</h2>
-      <p>The provider does not take part in dispute resolution before a consumer arbitration board.</p>
       <h2>Liability for links</h2>
       <p>Linked sites are the responsibility of their operators. They were checked when the links were added.</p>
       <p>How fingerscore handles data is described in the <Link to="/privacy">Privacy</Link> notice.</p>

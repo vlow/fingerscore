@@ -13,8 +13,8 @@ const filled: Operator = {
   name: 'Ada Example',
   address: ['Sample Street 1', '12345 Sampletown', 'Germany'],
   email: 'ada@example.org',
-  phone: '+49 123 456',
   responsibleForContent: 'Ada Example, Sample Street 1',
+  repositoryUrl: '',
 };
 
 const inRouter = (ui: React.ReactElement, path = '/') => render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
@@ -36,17 +36,18 @@ describe('Terms', () => {
     expect(document.title).toBe('fingerscore');
   });
 
-  it('carries the text of the design verbatim', () => {
+  it('carries the text of the design and the owner\'s additions verbatim', () => {
     inRouter(<Terms />);
     for (const s of [
       'fingerscore runs in your browser.',
       'A file you open is read on your device.',
       'It is not sent to us and we do not store it.',
-      'Import only music that is in the public domain, that you wrote yourself, or that you have permission or a licence to copy and arrange.',
+      'Import only music that is in the public domain, that you wrote yourself, or that you have permission (including fair use where applicable) or a licence to copy and arrange.',
       'By importing a file you confirm that this is the case.',
       'A song in the public domain can still come in a protected edition or arrangement.',
       'You are responsible for the sheets you make and for what you do with them: printing, sharing, publishing.',
       'Do not pass on sheets of protected music without permission.',
+      'You may distribute copies of sheets you made with fingerscore as long as you have the rights to distribute the original works in the same way.',
       'The fingerings are taken from published fingering charts.',
       'They can contain errors.',
       'Check them against your instrument.',
@@ -57,13 +58,12 @@ describe('Terms', () => {
       'German law applies.',
       'Contact: see the Imprint.',
     ]) expect(bodyText()).toContain(s);
-    expect(bodyText()).toContain('Last changed: 24 November 2026');
+    expect(bodyText()).toContain('Last changed: 2 December 2026');
   });
 
-  it('links to the Imprint and never mentions fair use or private copying', () => {
+  it('links to the Imprint and never relies on private copying', () => {
     inRouter(<Terms />);
     expect(screen.getByRole('link', { name: 'Imprint' })).toHaveAttribute('href', '/imprint');
-    expect(bodyText()).not.toMatch(/fair use/i);
     expect(bodyText()).not.toMatch(/private (use|copy)/i);
   });
 });
@@ -73,12 +73,14 @@ describe('Imprint', () => {
     inRouter(<Imprint details={filled} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Imprint' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Information according to § 5 DDG' })).toBeInTheDocument();
-    for (const t of ['Ada Example', 'Sample Street 1', '12345 Sampletown', 'Germany', 'ada@example.org', '+49 123 456']) {
+    for (const t of ['Ada Example', 'Sample Street 1', '12345 Sampletown', 'Germany', 'ada@example.org']) {
       expect(screen.getAllByText(t).length).toBeGreaterThan(0);
     }
     expect(screen.getByRole('heading', { name: 'Responsible for content (§ 18 (2) MStV)' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Consumer dispute resolution' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Consumer dispute resolution' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Liability for links' })).toBeInTheDocument();
+    expect(screen.queryByText('Phone')).toBeNull();
+    expect(bodyText()).toContain('Last changed: 2 December 2026');
     expect(document.title).toBe('Imprint – fingerscore');
   });
 
@@ -155,15 +157,15 @@ describe('Privacy', () => {
 
 describe('About', () => {
   const story = ['First paragraph of the story.', 'Second paragraph of the story.'];
-  const owner: Operator = { ...filled, aboutLead: 'The lead words.', authorBio: 'Plays the flute.', story };
+  const owner: Operator = { ...filled, aboutLead: 'The lead words.', authorName: 'Ada', authorBio: 'Plays the flute.', story };
 
   it('shows the owner\'s words under the fixed headings', () => {
     inRouter(<About details={owner} />);
     expect(screen.getByText('About')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Why I made fingerscore' })).toBeInTheDocument();
     expect(document.title).toBe('About – fingerscore');
-    for (const s of ['The lead words.', 'Ada Example', 'Plays the flute.', ...story]) expect(bodyText()).toContain(s);
-    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual(['The story', 'Under the hood', 'Thanks & credits']);
+    for (const s of ['The lead words.', 'Ada', 'Plays the flute.', ...story]) expect(bodyText()).toContain(s);
+    expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual(['The story', 'Support fingerscore', 'Under the hood', 'Thanks & credits']);
     expect(bodyText()).not.toContain('Last changed');
   });
 
@@ -205,12 +207,28 @@ describe('About', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Why I made fingerscore');
   });
 
-  it('draws initials from a real name and no avatar for a placeholder', () => {
-    const { unmount } = inRouter(<About details={owner} />);
-    expect(screen.getByText('AE')).toBeInTheDocument();
+  it('shows the support intro only when there is one', () => {
+    const { unmount } = inRouter(<About details={{ ...owner, supportIntro: 'Thank you for reading.' }} />);
+    expect(screen.getByText('Thank you for reading.')).toBeInTheDocument();
     unmount();
-    inRouter(<About />);
+    inRouter(<About details={{ ...owner, supportIntro: '' }} />);
+    expect(screen.getByRole('heading', { name: 'Support fingerscore' }).nextElementSibling?.tagName).toBe('DIV');
+  });
+
+  it('links to the donation page and to the street clinic, as plain links', () => {
+    inRouter(<About details={owner} />);
+    expect(screen.getByRole('link', { name: 'Donate via Buy Me a Coffee' })).toHaveAttribute('href', 'https://buymeacoffee.com/vlow');
+    const clinic = screen.getByRole('link', { name: 'Zur Straßenambulanz' });
+    expect(clinic).toHaveAttribute('href', 'https://kmfv.de/was-wir-tun/strassenambulanz/');
+    expect(clinic.closest('[lang]')).toHaveAttribute('lang', 'de');
+    expect(document.querySelector('script, iframe')).toBeNull();
+  });
+
+  it('signs the story with the name and bio, without an avatar', () => {
+    inRouter(<About details={owner} />);
+    expect(screen.getByText('Plays the flute.').previousElementSibling).toHaveTextContent(/^Ada$/);
     expect(document.querySelector('[data-avatar]')).toBeNull();
+    expect(screen.queryByText('AE')).toBeNull();
   });
 });
 

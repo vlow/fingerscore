@@ -1,10 +1,9 @@
-import { formatDate, isPlaceholder, operator, placeholders, type Operator } from './operator';
+import { FIELDS, OPTIONAL, isPlaceholder, placeholders, type Operator } from './operator';
 
 const filled: Operator = {
   name: 'A. Person',
   address: ['Street 1', '12345 Town'],
   email: 'a@example.org',
-  phone: '+49 1',
   representedBy: '',
   register: '',
   vatId: '',
@@ -14,17 +13,24 @@ const filled: Operator = {
   logRetention: '7 days',
   repositoryUrl: '',
   aboutLead: 'Lead.',
+  authorName: 'A.',
   authorBio: 'Bio.',
   story: ['One.'],
   pullQuote: '',
+  supportIntro: '',
 };
 
-it('lists every required field of the shipped details and none of the optional ones', () => {
-  const open = placeholders(operator);
-  for (const f of ['name', 'address', 'email', 'phone', 'responsibleForContent', 'hostName', 'hostAddress', 'logRetention', 'aboutLead', 'authorBio', 'story']) {
+it('lists every required field that holds a placeholder and none of the optional ones', () => {
+  const todo: Operator = { ...filled, repositoryUrl: '' };
+  for (const [key, kind] of Object.entries(FIELDS)) {
+    if (OPTIONAL.has(key)) continue;
+    (todo as unknown as Record<string, unknown>)[key] = kind === 'lines' ? ['TODO: x'] : 'TODO: x';
+  }
+  const open = placeholders(todo);
+  for (const f of ['name', 'address', 'email', 'responsibleForContent', 'hostName', 'hostAddress', 'logRetention', 'aboutLead', 'authorName', 'authorBio', 'story']) {
     expect(open).toContain(f);
   }
-  for (const f of ['representedBy', 'register', 'vatId', 'repositoryUrl', 'pullQuote']) expect(open).not.toContain(f);
+  for (const f of ['representedBy', 'register', 'vatId', 'repositoryUrl', 'pullQuote', 'supportIntro']) expect(open).not.toContain(f);
 });
 
 it('lists nothing for filled details', () => {
@@ -44,9 +50,4 @@ it('counts a filled optional field only when it is a placeholder', () => {
 it('recognises a placeholder by its prefix', () => {
   expect(isPlaceholder('TODO: x')).toBe(true);
   expect(isPlaceholder('x TODO: y')).toBe(false);
-});
-
-it('formats an ISO date', () => {
-  expect(formatDate('2026-11-24')).toBe('24 November 2026');
-  expect(formatDate('2027-01-05')).toBe('5 January 2027');
 });
