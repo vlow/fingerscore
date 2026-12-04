@@ -34,11 +34,18 @@ export default function Transport({ playing, fromSelected = false, tempo, onTogg
         )}
         {playing ? 'Stop' : fromSelected ? 'Listen from selected' : 'Listen'}
       </button>
-      <label className={s.tempo}>
-        ♩ = {tempo}
-        <input type="range" className={s.slider} min={TEMPO_MIN} max={TEMPO_MAX} step={1} value={tempo}
-          onChange={e => onTempo(Number(e.target.value))} />
-      </label>
+      <TempoField tempo={tempo} onTempo={onTempo} />
     </div>
+  );
+}
+
+/** The tempo slider with its value. */
+export function TempoField({ tempo, onTempo }: { tempo: number; onTempo(tempo: number): void }) {
+  return (
+    <label className={s.tempo}>
+      ♩ = {tempo}
+      <input type="range" className={s.slider} min={TEMPO_MIN} max={TEMPO_MAX} step={1} value={tempo}
+        onChange={e => onTempo(Number(e.target.value))} />
+    </label>
   );
 }
