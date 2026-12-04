@@ -5,6 +5,9 @@ import { barCap, beatTicks } from '../domain/time';
 import { notatedLength, tripletGroups, type TripletGroup } from '../domain/triplets';
 import type { Doc } from '../domain/types';
 
+/** The touch paper's side padding (px, each side); `.paperTouch` in Paper.module.css repeats it. */
+export const TOUCH_PAD = 16;
+
 export const SHEET = { width: 940, pad: 40, systemWidth: 860, staffTop: 75, staffBottom: 115, chartY: 166, altButtonDy: 90, minPitch: 20, barPad: 16, barPadAfterRepeat: 26, barTail: 14 } as const;
 
 /**

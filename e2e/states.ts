@@ -7,7 +7,7 @@ export interface AppState {
   landmark: (page: Page) => Locator;
   /** Starts from cleared storage, reaches the state, waits for `landmark` and for the fonts. */
   open: (page: Page) => Promise<void>;
-  /** Only on the desktop sheet page: it needs Edit, the page bar, the ⇅ pills or a panel beside the sheet. */
+  /** Not on the phone, which has no Edit, page bar, ⇅ pills or docked panels. The desktop and the tablets run it. */
   desktop?: true;
 }
 

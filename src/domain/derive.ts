@@ -24,6 +24,14 @@ export interface Derived {
   legend: string;
 }
 
+/** The id of the note a tied continuation belongs to: the first note of its tie, or `id` itself for any other note. */
+export function headOf(events: DerivedEvent[], id: string): string {
+  let k = events.findIndex(e => e.id === id);
+  if (k < 0) return id;
+  while (k > 0 && events[k].tiedFrom) k--;
+  return events[k].id;
+}
+
 /** Rests sit on the middle staff line (written B4). */
 const REST_PITCH = 71;
 

@@ -7,7 +7,7 @@ import { sampleDoc } from '../../domain/fixture';
 import { DEFAULT_PREFS } from '../../domain/transpose';
 import type { Doc } from '../../domain/types';
 import { ToastHost } from '../../shell/Toast';
-import { useApp } from '../../state/store';
+import { HISTORY_LIMIT, useApp } from '../../state/store';
 import { mkDoc } from '../../test/helpers';
 import { fingeringPanelModule } from '../../ui/fingering/useFingeringPanel';
 import { panelModules } from './useEditPanelSlot';
@@ -108,6 +108,26 @@ describe('iPad landscape (1180 × 820)', () => {
     await user.click((await within(inspector()).findAllByRole('button', { name: /^Alternate 1/ }))[0]);
     expect(useApp.getState().doc!.fingering[withAlts.id]).toBe(1);
     expect(screen.getByText('Fingering changed')).toBeInTheDocument();
+  });
+
+  it('the undo toast shows when the history is full and a pick drops its oldest step', async () => {
+    const doc = sampleDoc('asax');
+    await openDoc(doc);
+    act(() => useApp.setState({ past: Array.from({ length: HISTORY_LIMIT }, () => doc) }));
+    const withAlts = notes().find(e => e.options.length > 1)!;
+    await user.click(hit(withAlts.id));
+    await user.click((await within(inspector()).findAllByRole('button', { name: /^Alternate 1/ }))[0]);
+    expect(useApp.getState().past).toHaveLength(HISTORY_LIMIT);
+    expect(screen.getByText('Fingering changed')).toBeInTheDocument();
+  });
+
+  it('a tied continuation selected in Edit shows its tied note in the inspector after Done', async () => {
+    await openDoc(mkDoc([{ ev: [[67, 12], [66, 12, { tie: true }], [66, 12], [72, 12]] }]));
+    const tied = derive(useApp.getState().doc!, DEFAULT_PREFS).events;
+    await user.click(within(toolbar()).getByRole('button', { name: 'Edit' }));
+    await user.click(hit(tied[2].id));
+    await user.click(within(toolbar()).getByRole('button', { name: 'Done' }));
+    expect(await within(inspector()).findByRole('heading', { name: `${tied[1].spelled.name} · fingering` })).toBeInTheDocument();
   });
 
   it('Edit enters today\'s Edit mode', async () => {

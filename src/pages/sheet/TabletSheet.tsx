@@ -69,7 +69,7 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
   return (
     <div className={`${s.page} ${portrait ? s.portrait : s.landscape}`} style={{ '--sheet-top': `${top.height}px` } as CSSProperties}>
       {parts.playMode}
-      <header ref={top.ref} className={s.top} data-print-hide="">
+      <header ref={top.ref} className={s.top} data-top-bar="" data-print-hide="">
         <div role="group" aria-label="Sheet tools" className={s.toolbar}>
           <button type="button" className={s.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
             <Icon d={SIDEBAR} size={22} />

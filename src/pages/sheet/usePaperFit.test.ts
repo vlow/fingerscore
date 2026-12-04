@@ -4,7 +4,7 @@ import { DESKTOP_FORMAT, NARROW_FORMAT } from '../../render/layout';
 import { layoutSheet } from '../../render/sheetLayout';
 import { bar44of, mkDoc } from '../../test/helpers';
 import { act, renderHook } from '@testing-library/react';
-import { systemTopOf, topBar } from '../../render/readingPosition';
+import { barAtTop, scrollYFor, systemTopOf, topBar } from '../../render/readingPosition';
 import { fitOf, usePaperFit } from './usePaperFit';
 
 const doc16 = () => mkDoc(Array.from({ length: 16 }, () => bar44of(12, 12, 12, 12)));
@@ -43,6 +43,25 @@ describe('topBar and systemTopOf', () => {
     expect(topBar(L, -50, 1)).toBe(L.systems[0].bars[0].bar);
     expect(topBar(L, 1e9, 1)).toBe(L.systems[L.systems.length - 1].bars[0].bar);
     expect(systemTopOf(L, 9999, 1)).toBe(L.systems[L.systems.length - 1].y);
+  });
+});
+
+describe('barAtTop and scrollYFor, below a sticky top bar', () => {
+  const L = lay(NARROW_FORMAT);
+  const second = L.systems[2];
+  it('read the system just under the bar, not the one hidden behind it', () => {
+    // The wrapper starts at 100; the window is scrolled so that system 2's top sits right under an 88 px bar.
+    const scrollY = 100 + second.y - 88;
+    expect(barAtTop(L, scrollY, 100, 88, 1)).toBe(second.bars[0].bar);
+    // Without the bar's height the same scroll reads the system above.
+    expect(barAtTop(L, scrollY, 100, 0, 1)).toBe(L.systems[1].bars[0].bar);
+  });
+  it('are null while the visible top is above the systems', () => {
+    expect(barAtTop(L, 0, 300, 88, 1)).toBeNull();
+  });
+  it('restore puts the system just under the bar', () => {
+    expect(scrollYFor(L, second.bars[0].bar, 100, 88, 1)).toBe(100 + second.y - 88);
+    expect(barAtTop(L, scrollYFor(L, second.bars[0].bar, 100, 88, 0.8), 100, 88, 0.8)).toBe(second.bars[0].bar);
   });
 });
 

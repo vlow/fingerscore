@@ -3,7 +3,7 @@ import type { Derived } from '../domain/derive';
 import type { Doc } from '../domain/types';
 import { usePaper } from '../shell/theme';
 import { ChartDefs } from './FingeringChart';
-import { DESKTOP_FORMAT, type SheetLayout } from './layout';
+import { DESKTOP_FORMAT, SHEET, type SheetLayout } from './layout';
 import type { BandForce } from './sheetLayout';
 import styles from './Paper.module.css';
 import { chartedOptions, SystemView, tieSegments, type UnderChart } from './SystemView';
@@ -50,7 +50,7 @@ export function Paper(p: PaperProps): JSX.Element {
   const { systemWidth } = layout.format;
   const widths = systemWidth === DESKTOP_FORMAT.systemWidth
     ? undefined
-    : { '--system-w': `${systemWidth}px`, '--paper-w': `${systemWidth + 80}px` } as CSSProperties;
+    : { '--system-w': `${systemWidth}px`, '--paper-w': `${systemWidth + 2 * SHEET.pad}px` } as CSSProperties;
   const systems = layout.systems.map(s => {
     const under = p.readOnly ? null : p.renderUnderSystem?.(s.index);
     return (

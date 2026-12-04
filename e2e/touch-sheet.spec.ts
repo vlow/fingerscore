@@ -82,6 +82,7 @@ test('Review Focus 1: turning the phone sideways keeps the selected note selecte
     return r.bottom > 0 && r.top < innerHeight;
   });
   expect(await inView()).toBe(true);
+  const barHeight = () => page.locator('[data-top-bar]').evaluate(el => el.getBoundingClientRect().height);
 
   // 844 x 390 keeps the phone layout (the shorter side is under 500) and changes the line format from 2 to 4 bars.
   await page.setViewportSize({ width: 844, height: 390 });
@@ -92,6 +93,10 @@ test('Review Focus 1: turning the phone sideways keeps the selected note selecte
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
   await expect(page.getByRole('complementary', { name: 'Sidebar' })).toHaveCount(0);
   await expect.poll(inView, 'the selected note stays in the viewport').toBe(true);
+  // The system that held the top bar sits right under the sticky top bar, not behind it.
+  const bar = await barHeight();
+  const systemTops = await page.getByTestId('system').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+  expect(systemTops.some(top => Math.abs(top - bar) <= 4), `a system starts at ${bar}: ${systemTops.join(', ')}`).toBe(true);
   expect(await fitsWidth(page)).toBe(true);
 });
 
@@ -99,6 +104,12 @@ test.describe('tablet landscape', () => {
   test.beforeEach(({}, info) => { test.skip(projectOf(info) !== 'tablet-landscape'); });
 
   const systemWidth = (page: import('@playwright/test').Page) => page.getByTestId('system').first().evaluate(el => el.getBoundingClientRect().width);
+
+  test('with the sidebar and the inspector open the sheet lays out four bars a line', async ({ page }) => {
+    await openSampleSheet(page);
+    // The sample starts with a pickup bar: four bars a line put bar 4 at the start of the second system.
+    await expect(page.getByTestId('system').nth(1).locator('[data-bar-number]')).toHaveText('4');
+  });
 
   test('hiding the sidebar and then the inspector makes the paper wider', async ({ page }) => {
     await openSampleSheet(page);

@@ -1,11 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { DESKTOP_FORMAT, formatFor, type LineFormat, type SheetLayout } from '../../render/layout';
-import { systemTopOf, topBar } from '../../render/readingPosition';
+import { DESKTOP_FORMAT, TOUCH_PAD, formatFor, type LineFormat, type SheetLayout } from '../../render/layout';
+import { barAtTop, scrollYFor } from '../../render/readingPosition';
 
 export interface PaperFit { format: LineFormat; zoom: number }
-
-/** The touch paper's side padding (px); the systems get the container's width minus both sides. */
-const TOUCH_PAD = 16;
 
 const DESKTOP_FIT: PaperFit = { format: DESKTOP_FORMAT, zoom: 1 };
 
@@ -53,9 +50,14 @@ function systemsTop(paper: HTMLElement | null): number | null {
   return systems ? systems.getBoundingClientRect().top + window.scrollY : null;
 }
 
+/** The height of the sticky top bar (phone and tablet mark it `data-top-bar`); 0 without one. */
+function stickyHeight(): number {
+  return document.querySelector('[data-top-bar]')?.getBoundingClientRect().height ?? 0;
+}
+
 /**
  * Keeps the reading position across a change of line format (design 5): the window scrolls to the system that holds
- * the bar that was at the top before the sheet was laid out again. `paper` holds the systems' wrapper
+ * the bar that was at the top, below the sticky top bar, before the sheet was laid out again. `paper` holds the systems' wrapper
  * (`[data-systems]`); the window is what scrolls. While the top of the window is above the systems, nothing moves.
  */
 export function useReadingPosition(paper: RefObject<HTMLElement>, layout: SheetLayout, zoom: number, enabled: boolean) {
@@ -66,8 +68,7 @@ export function useReadingPosition(paper: RefObject<HTMLElement>, layout: SheetL
     if (!enabled) return;
     const onScroll = () => {
       const top = systemsTop(paper.current);
-      const into = top === null ? 0 : window.scrollY - top;
-      bar.current = into > 0 ? topBar(shown.current.layout, into, shown.current.zoom) : null;
+      bar.current = top === null ? null : barAtTop(shown.current.layout, window.scrollY, top, stickyHeight(), shown.current.zoom);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -78,6 +79,6 @@ export function useReadingPosition(paper: RefObject<HTMLElement>, layout: SheetL
     shown.current = { layout, zoom };
     if (!enabled || before.layout.format === layout.format || bar.current === null) return;
     const top = systemsTop(paper.current);
-    if (top !== null) window.scrollTo({ top: top + systemTopOf(layout, bar.current, zoom) });
+    if (top !== null) window.scrollTo({ top: scrollYFor(layout, bar.current, top, stickyHeight(), zoom) });
   }, [paper, layout, zoom, enabled]);
 }

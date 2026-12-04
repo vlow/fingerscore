@@ -12,6 +12,7 @@
 
 .paperTouch {
   width: 100%;
+  /* The side padding is TOUCH_PAD in layout.ts. */
   padding: 24px 16px 36px;
 }
 

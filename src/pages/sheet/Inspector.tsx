@@ -1,3 +1,4 @@
+import { headOf } from '../../domain/derive';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { SheetParts } from './sheetParts';
 import m from './sheetMenus.module.css';
@@ -26,11 +27,13 @@ export default function Inspector({ parts, placement }: Props) {
   const { cards, selectedId, mode } = parts;
   const fingering = useRef(parts.fingering);
   fingering.current = parts.fingering;
+  const events = useRef(parts.derived.events);
+  events.current = parts.derived.events;
 
   // A note selected in View, by a tap or by the arrow keys, shows its fingering here. Closing the fingering (Esc) keeps
-  // it closed until another note is selected.
+  // it closed until another note is selected. A tied continuation shows its tied note's fingering.
   useEffect(() => {
-    if (selectedId !== null && mode === 'view' && !fingering.current.open) fingering.current.show(selectedId);
+    if (selectedId !== null && mode === 'view' && !fingering.current.open) fingering.current.show(headOf(events.current, selectedId));
   }, [selectedId, mode]);
 
   const note = (

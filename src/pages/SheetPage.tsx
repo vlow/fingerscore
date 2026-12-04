@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { derive } from '../domain/derive';
+import { derive, headOf } from '../domain/derive';
 import { locate } from '../domain/edit';
 import { hasSatellites } from '../domain/fingerings';
 import { FAMILIES, familyMembers } from '../domain/instruments';
@@ -208,15 +208,13 @@ function Sheet({ doc }: { doc: Doc }) {
     if (mode !== 'view') { select(id); return; }
     const tapped = id ?? selectedId;
     if (tapped === null) return;
-    let k = derived.events.findIndex(e => e.id === tapped);
-    while (k > 0 && derived.events[k].tiedFrom) k--;
-    openFingering(derived.events[k].id);
+    openFingering(headOf(derived.events, tapped));
   };
   // A pick in the Note sheet or the inspector says so, with Undo (design 6.1); the desktop panel has the page bar's Undo.
   const pickFingering = (variant: FingeringVariant, id: string, option: number | null) => {
-    const before = useApp.getState().past.length;
+    const before = useApp.getState().doc;
     setFingering(id, option);
-    if (variant === 'panel' || useApp.getState().past.length === before) return;
+    if (variant === 'panel' || useApp.getState().doc === before) return;
     showToast({ message: 'Fingering changed', action: { label: 'Undo', run: () => travel('undo') } });
   };
   const closeFingering = () => {

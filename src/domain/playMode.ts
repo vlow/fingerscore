@@ -1,4 +1,4 @@
-import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, type LineFormat, type SystemLayout } from '../render/layout';
+import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, TOUCH_PAD, type LineFormat, type SystemLayout } from '../render/layout';
 import { TPQ } from './time';
 import type { Doc, TimeSig } from './types';
 
@@ -122,14 +122,12 @@ export function fitZoom(clientWidth: number, paperWidth: number = SHEET.width): 
   return clientWidth > 0 ? ((clientWidth - SIDE_PAD) / paperWidth) * 100 : Infinity;
 }
 
-/** The touch paper's side padding (px, each side). */
-const TOUCH_PAPER_PAD = 16;
 /** The line formats a touch layout's Play mode chooses from, most bars first. */
 const TOUCH_FORMATS = [DESKTOP_FORMAT, NARROW_FORMAT];
 
 /** The width of the touch paper for a line format: its systems and the paper's padding on both sides. */
 export function touchPaperWidth(format: LineFormat): number {
-  return format.systemWidth + 2 * TOUCH_PAPER_PAD;
+  return format.systemWidth + 2 * TOUCH_PAD;
 }
 
 export interface PlayFit { format: LineFormat; zoom: number }
@@ -140,7 +138,7 @@ export interface PlayFit { format: LineFormat; zoom: number }
  * fits, the narrow one shows at the zoom that fits.
  */
 export function touchPlayFit(clientWidth: number, zoom: number): PlayFit {
-  const room = clientWidth - SIDE_PAD - 2 * TOUCH_PAPER_PAD;
+  const room = clientWidth - SIDE_PAD - 2 * TOUCH_PAD;
   const format = TOUCH_FORMATS.find(f => (f.systemWidth * zoom) / 100 <= room) ?? NARROW_FORMAT;
   return { format, zoom: shownZoom(zoom, fitZoom(clientWidth, touchPaperWidth(format))) };
 }
