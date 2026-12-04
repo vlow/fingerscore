@@ -9,7 +9,7 @@ import { SECTIONS, SectionIcon, SiteLinks, useSection } from './shared';
 import s from './Frame.module.css';
 
 interface Sidebar { open: boolean; toggle(): void }
-const SidebarContext = createContext<Sidebar>({ open: false, toggle() {} });
+const SidebarContext = createContext<Sidebar>({ open: false, toggle() { /* Outside the tablet frame there is no sidebar to toggle. */ } });
 
 /** The sidebar's state, for the sheet toolbar's sidebar button. Outside the tablet frame it is closed and does nothing. */
 export function useSidebar(): Sidebar {
