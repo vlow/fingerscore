@@ -148,8 +148,8 @@ const BAR_SHARE = DESKTOP_FORMAT.systemWidth / DESKTOP_FORMAT.maxBars;
  * so a system is `(clientWidth - SIDE_PAD) / zoom` wide in paper pixels, less the paper's padding, rounded down to
  * keep layouts stable. A line holds as many bars as give each at least BAR_SHARE of the whole system; `layoutSystems`
  * shares the spare width among them. The header is not taken off here, so a many-bar line gives each bar a little less
- * than BAR_SHARE (about 195 px at worst on a first line). `maxTouchZoom` keeps the one-bar line, where the header
- * weighs most, above BAR_SHARE. An unknown width (0) gives the narrow format.
+ * than BAR_SHARE (down to about 180 px a bar on a two-bar first line in C major). `maxTouchZoom` keeps the one-bar
+ * line, where the header weighs most, above BAR_SHARE. An unknown width (0) gives the narrow format.
  */
 export function touchFormat(clientWidth: number, zoom: number): LineFormat {
   if (clientWidth <= 0) return NARROW_FORMAT;

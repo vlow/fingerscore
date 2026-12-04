@@ -28,7 +28,8 @@ export interface PlayContent { node: ReactNode; lines: PlayLine[]; layout?: Shee
  * What Play mode shows (`children`, read-only, as wide as the paper) and how auto-scroll paces it: one entry of `lines`
  * per element marked `data-play-line` in the content, top to bottom, and the tempo the beats count at. A sheet passes
  * a function instead, which lays the content out in the line format Play mode asks for and returns it with its lines.
- * `sig` (the key's accidentals) sets how far a touch layout can zoom in. `tempo` and `timeSig` also set where Play mode's own tempo starts and how the metronome counts. With `sheetId` (the
+ * `sig` (the key's accidentals) sets how far a touch layout can zoom in. `tempo` and `timeSig` also set where Play
+ * mode's own tempo starts and how the metronome counts. With `sheetId` (the
  * open sheet's library id, or null while it is not saved) Play mode remembers its tempo for that sheet; without it,
  * the tempo starts at `tempo` every time.
  */
