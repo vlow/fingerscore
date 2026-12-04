@@ -126,9 +126,19 @@ export interface TupletMark { bar: number; ids: string[]; beamed: boolean }
 /** What the stack is measured from: the systems' bars, the beam groups and the triplet marks. `beams` and `tuplets` are indexed by bar: a system draws only the entries of its own bars. */
 export interface BarsLayout { systems: SystemBars[]; beams: BeamGroup[][]; tuplets: TupletMark[][] }
 /** `systemHeight` is the height of every system: everything that sizes a system reads it here (or from `stack`). */
-export interface SheetLayout extends BarsLayout { systems: SystemLayout[]; height: number; systemHeight: number; stack: Stack }
+export interface SheetLayout extends BarsLayout { systems: SystemLayout[]; height: number; systemHeight: number; stack: Stack; format: LineFormat }
 
-const MAX_BARS_PER_SYSTEM = 4;
+/** How a sheet breaks into lines: the width of a system (px) and the most bars on one. */
+export interface LineFormat { systemWidth: number; maxBars: number }
+export const DESKTOP_FORMAT: LineFormat = { systemWidth: 860, maxBars: 4 };
+export const NARROW_FORMAT: LineFormat = { systemWidth: 430, maxBars: 2 };
+/** The narrowest width (px) that still takes the desktop format. */
+const DESKTOP_MIN_WIDTH = 480;
+
+export function formatFor(availablePx: number): LineFormat {
+  return availablePx >= DESKTOP_MIN_WIDTH ? DESKTOP_FORMAT : NARROW_FORMAT;
+}
+
 const STAFF_MIDDLE = (SHEET.staffTop + SHEET.staffBottom) / 2;
 const BEAMABLE = new Set([3, 6, 9]);
 const EPS = 1e-9;
@@ -145,8 +155,8 @@ function barPad(doc: Doc, bar: number): number {
 const EIGHTH = 6;
 
 /** Layout weight of a bar: a quarter of the system, or more when sixteenths need minPitch each. */
-function barWeight(doc: Doc, bar: number, avail: number): number {
-  const quarter = avail / MAX_BARS_PER_SYSTEM;
+function barWeight(doc: Doc, bar: number, avail: number, format: LineFormat): number {
+  const quarter = avail / format.maxBars;
   const { cap, ev } = doc.score[bar];
   const shortest = Math.min(...ev.map(e => e.d));
   if (shortest >= EIGHTH) return quarter;
@@ -154,17 +164,17 @@ function barWeight(doc: Doc, bar: number, avail: number): number {
   return Math.min(avail, Math.max(need, quarter));
 }
 
-/** Greedy line breaking: up to 4 bars per system while their weights fit the space after the header. */
-function breakSystems(doc: Doc, sig: number): { bars: number[]; widths: number[] }[] {
+/** Greedy line breaking: up to `format.maxBars` bars per system while their weights fit the space after the header. */
+function breakSystems(doc: Doc, sig: number, format: LineFormat): { bars: number[]; widths: number[] }[] {
   const out: { bars: number[]; widths: number[] }[] = [];
   let next = 0;
   while (next < doc.score.length) {
-    const avail = SHEET.systemWidth - headerWidth(sig, out.length === 0);
+    const avail = format.systemWidth - headerWidth(sig, out.length === 0);
     const bars: number[] = [];
     const weights: number[] = [];
     let sum = 0;
-    while (next < doc.score.length && bars.length < MAX_BARS_PER_SYSTEM) {
-      const weight = barWeight(doc, next, avail);
+    while (next < doc.score.length && bars.length < format.maxBars) {
+      const weight = barWeight(doc, next, avail, format);
       if (bars.length > 0 && sum + weight > avail + EPS) break;
       bars.push(next); weights.push(weight); sum += weight; next++;
     }
@@ -225,11 +235,11 @@ function beamGroups(barEvents: DerivedEvent[], beat: number, groups: TripletGrou
 }
 
 /** The systems' bars, the beam groups and the triplet marks: all that does not depend on the bands above the staff. */
-export function layoutSystems(doc: Doc, d: Derived): BarsLayout {
+export function layoutSystems(doc: Doc, d: Derived, format: LineFormat = DESKTOP_FORMAT): BarsLayout {
   const byBar: DerivedEvent[][] = doc.score.map(() => []);
   for (const ev of d.events) byBar[ev.bar].push(ev);
 
-  const systems: SystemBars[] = breakSystems(doc, d.sig).map(({ bars, widths }, index) => {
+  const systems: SystemBars[] = breakSystems(doc, d.sig, format).map(({ bars, widths }, index) => {
     const first = index === 0;
     const hw = headerWidth(d.sig, first);
     let x = hw;
