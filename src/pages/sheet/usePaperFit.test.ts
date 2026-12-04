@@ -3,7 +3,8 @@ import { DEFAULT_PREFS } from '../../domain/transpose';
 import { DESKTOP_FORMAT, NARROW_FORMAT } from '../../render/layout';
 import { layoutSheet } from '../../render/sheetLayout';
 import { bar44of, mkDoc } from '../../test/helpers';
-import { fitOf, systemTopOf, topBar } from './usePaperFit';
+import { act, renderHook } from '@testing-library/react';
+import { fitOf, systemTopOf, topBar, usePaperFit } from './usePaperFit';
 
 const doc16 = () => mkDoc(Array.from({ length: 16 }, () => bar44of(12, 12, 12, 12)));
 const lay = (format: typeof DESKTOP_FORMAT) => { const doc = doc16(); return layoutSheet(doc, derive(doc, DEFAULT_PREFS), {}, format); };
@@ -41,5 +42,41 @@ describe('topBar and systemTopOf', () => {
     expect(topBar(L, -50, 1)).toBe(L.systems[0].bars[0].bar);
     expect(topBar(L, 1e9, 1)).toBe(L.systems[L.systems.length - 1].bars[0].bar);
     expect(systemTopOf(L, 9999, 1)).toBe(L.systems[L.systems.length - 1].y);
+  });
+});
+
+describe('usePaperFit', () => {
+  type Callback = (entries: { contentRect: { width: number } }[]) => void;
+  let callback: Callback;
+  const original = globalThis.ResizeObserver;
+  beforeEach(() => {
+    globalThis.ResizeObserver = class { constructor(cb: Callback) { callback = cb; } observe() {} disconnect() {} } as unknown as typeof ResizeObserver;
+  });
+  afterEach(() => { globalThis.ResizeObserver = original; });
+
+  const setup = (width: number, enabled = true) => {
+    const el = document.createElement('div');
+    Object.defineProperty(el, 'clientWidth', { value: width });
+    const ref = { current: el };
+    let renders = 0;
+    const view = renderHook(() => { renders++; return usePaperFit(ref, enabled); });
+    return { view, renders: () => renders };
+  };
+
+  it('fits the initial content width less the touch padding, then follows resizes', () => {
+    const { view } = setup(358);
+    expect(view.result.current).toEqual({ format: NARROW_FORMAT, zoom: 0.76 });
+    act(() => callback([{ contentRect: { width: 822 } }]));
+    expect(view.result.current).toEqual({ format: DESKTOP_FORMAT, zoom: 0.92 });
+  });
+  it('does not re-render for a width inside the same zoom step', () => {
+    const { view, renders } = setup(358);
+    const before = renders();
+    act(() => callback([{ contentRect: { width: 359 } }]));
+    expect(renders()).toBe(before);
+    expect(view.result.current.zoom).toBe(0.76);
+  });
+  it('is the desktop format at zoom 1 when disabled', () => {
+    expect(setup(358, false).view.result.current).toEqual({ format: DESKTOP_FORMAT, zoom: 1 });
   });
 });

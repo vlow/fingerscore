@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { DESKTOP_FORMAT, formatFor, type LineFormat, type SheetLayout } from '../../render/layout';
 
 export interface PaperFit { format: LineFormat; zoom: number }
@@ -35,23 +35,33 @@ export function systemTopOf(layout: SheetLayout, bar: number, zoom: number): num
   return at.y * zoom;
 }
 
+/** The width of `el`'s content box: what a ResizeObserver reports as `contentRect.width`. */
+function contentWidth(el: HTMLElement): number {
+  const style = getComputedStyle(el);
+  return el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+}
+
 /**
- * Watches `ref`'s content box, less the touch padding, and fits the paper to it. Re-renders only when the format or
+ * Watches `ref`'s content box, less the touch padding, and fits the paper to it. `ref` is the paper's unpadded
+ * container: the 2 x 16 px subtracted stands for the paper's own touch padding, which sits inside it. Re-renders only when the format or
  * the zoom (to 0.01) changes. Disabled, it returns the desktop format at zoom 1.
  */
 export function usePaperFit(ref: RefObject<HTMLElement>, enabled: boolean): PaperFit {
   const [fit, setFit] = useState<PaperFit>(DESKTOP_FIT);
+  const last = useRef(fit);   // read in the observer, so an unchanged fit never calls setState
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
     const measure = (width: number) => {
       const next = fitOf(Math.max(0, width - 2 * TOUCH_PAD));
       const zoom = Math.round(next.zoom * 100) / 100;
-      setFit(prev => prev.format === next.format && prev.zoom === zoom ? prev : { format: next.format, zoom });
+      if (last.current.format === next.format && last.current.zoom === zoom) return;
+      last.current = { format: next.format, zoom };
+      setFit(last.current);
     };
     const observer = new ResizeObserver(entries => measure(entries[entries.length - 1].contentRect.width));
     observer.observe(el);
-    measure(el.clientWidth);
+    measure(contentWidth(el));
     return () => observer.disconnect();
   }, [ref, enabled]);
   return enabled ? fit : DESKTOP_FIT;
