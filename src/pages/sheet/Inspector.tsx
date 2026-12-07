@@ -4,12 +4,6 @@ import type { SheetParts } from './sheetParts';
 import m from './sheetMenus.module.css';
 import s from './TabletSheet.module.css';
 
-interface Props {
-  parts: SheetParts;
-  /** 'side': 300 px on the right (landscape). 'bottom': three columns under the paper (portrait). */
-  placement: 'side' | 'bottom';
-}
-
 function Section({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <section className={m.section} aria-labelledby={id}>
@@ -20,10 +14,11 @@ function Section({ id, title, children }: { id: string; title: ReactNode; childr
 }
 
 /**
- * The tablet's inspector (design 6.2, 6.3, 6.5, after the iPad boards): the selected note's fingering, the key with its
- * fit check, the instrument and Show on sheet; in Edit mode also Lyrics & chords. Selecting a note fills it.
+ * The tablet's inspector, 300 px on the right in both orientations (design 6.2, 6.3, 6.5, after the iPad boards): the
+ * selected note's fingering, the key with its fit check, the instrument and Show on sheet; in Edit mode also Lyrics &
+ * chords. Selecting a note fills it.
  */
-export default function Inspector({ parts, placement }: Props) {
+export default function Inspector({ parts }: { parts: SheetParts }) {
   const { cards, selectedId, mode } = parts;
   const fingering = useRef(parts.fingering);
   fingering.current = parts.fingering;
@@ -62,16 +57,8 @@ export default function Inspector({ parts, placement }: Props) {
   const show = <Section id="inspector-show" title="Show on sheet">{cards.show}</Section>;
 
   return (
-    <aside aria-label="Inspector" data-placement={placement} data-print-hide="" className={placement === 'side' ? s.inspectorSide : s.inspectorBottom}>
-      {placement === 'side' ? (
-        <>{note}{instrument}{key}{show}</>
-      ) : (
-        <>
-          <div className={s.part} data-column="note">{note}</div>
-          <div className={s.part} data-column="key">{key}</div>
-          <div className={s.part} data-column="show">{instrument}{show}</div>
-        </>
-      )}
+    <aside aria-label="Inspector" data-print-hide="" className={s.inspector}>
+      {note}{instrument}{key}{show}
     </aside>
   );
 }

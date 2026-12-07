@@ -127,8 +127,7 @@ After the iPad landscape board:
 After the iPad portrait board:
 
 - **Toolbar:** as landscape; Play mode is an icon with its name as `aria-label`; the title truncates first.
-- **Paper:** full width, four bars per line.
-- **Inspector** docks under the paper in three columns: the selected note, the key, Show on sheet with the instrument. The toolbar button hides it.
+- **Inspector:** 300 px on the right, as in landscape, with the same content top to bottom (option C of the portrait board, owner, 2026-12-07). The paper reflows beside it: about 470 px, two bars per line. The toolbar button hides it, and the paper then takes the full width with four bars per line. A note tapped while it is hidden brings it back.
 
 ### 6.4 Edit in phase 1
 
@@ -182,6 +181,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **Edit on the phone:** hidden in phase 1 (owner, 2026-12-04).
 - **Two-page spread:** later, not phase 1 (owner, 2026-12-04).
 - **Share target and offline cache:** dropped (owner, 2026-12-04).
+- **Tablet portrait inspector:** on the right, as in landscape, instead of docked under the paper (owner, 2026-12-07).
 - **Full-width touch Play mode:** bars per line follow the zoom, the paper always fills the width; opening zoom 75 % on a phone, 100 % on a tablet (owner, 2026-12-04, after trying the iPad).
 - **Detection by touch:** the primary pointer decides between tablet and desktop (§4.1), as the owner asked on 2026-12-04.
 

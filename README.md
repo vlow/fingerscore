@@ -226,7 +226,7 @@ The app picks a layout from the screen width and the primary pointer, never from
 | Screen | Layout |
 |---|---|
 | under 768 px wide, or a touch screen whose shorter side is under 500 px | Phone: tab bar (Sheets, Scales, Fingerings) at the bottom, Key, Note and More sheets sliding up on the sheet page. |
-| 768 to 1023 px, touch | Tablet portrait: sidebar that slides over the page, inspector under the paper. |
+| 768 to 1023 px, touch | Tablet portrait: sidebar that slides over the page, inspector beside the paper as in landscape. |
 | 1024 px and up, touch | Tablet landscape: fixed sidebar, inspector at the right of the paper. |
 | 768 px and up, mouse | Desktop, as before. |
 

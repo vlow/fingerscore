@@ -89,7 +89,6 @@ describe('iPad landscape (1180 × 820)', () => {
   it('no selection shows "No note selected"', async () => {
     await openDoc(sampleDoc('asax'));
     const box = inspector();
-    expect(box).toHaveAttribute('data-placement', 'side');
     expect(within(box).getByText('No note selected')).toBeInTheDocument();
     expect(within(box).getByText('Tap a note to see its fingering here.')).toBeInTheDocument();
     // The instrument, the key with its fit check, and Show on sheet.
@@ -216,8 +215,7 @@ describe('iPad landscape (1180 × 820)', () => {
     screen.getByRole('group', { name: /Sheet music/ }).focus();
     await user.keyboard('?');
     expect(within(toolbar()).getByRole('button', { name: 'Keys' })).toBeInTheDocument();
-    const keys = screen.getByRole('complementary', { name: 'Keyboard shortcuts' });
-    expect(keys.closest('[data-placement="side"]')).not.toBeNull();
+    expect(screen.getByRole('complementary', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: 'Inspector' })).toBeNull();
     expect(localStorage.getItem(PANEL_KEY)).toBe('open');
     // The inspector button brings the inspector back.
@@ -247,16 +245,23 @@ describe('iPad portrait (820 × 1180)', () => {
     expect(play.textContent).toBe('');
   });
 
-  it('portrait docks it under the paper', async () => {
+  it('portrait shows the inspector beside the paper, as landscape does', async () => {
     await openDoc(sampleDoc('asax'));
     const box = inspector();
-    expect(box).toHaveAttribute('data-placement', 'bottom');
     const paper = screen.getByTestId('paper');
     expect(paper.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Three columns: the note, the key, Show on sheet with the instrument.
-    const columns = [...box.querySelectorAll('[data-column]')].map(c => c.getAttribute('data-column'));
-    expect(columns).toEqual(['note', 'key', 'show']);
-    expect(within(box.querySelector('[data-column="show"]') as HTMLElement).getByRole('combobox', { name: 'Fingerings for' })).toBeInTheDocument();
+    // One column, top to bottom: the note, the instrument, the key, Show on sheet.
+    const titles = within(box).getAllByRole('heading').map(h => h.textContent);
+    expect(titles).toEqual(['Key & transposition', 'Show on sheet']);
+    expect(within(box).getByRole('combobox', { name: 'Fingerings for' })).toBeInTheDocument();
     expect(within(box).getByText('No note selected')).toBeInTheDocument();
+  });
+
+  it('a note tapped while the inspector is hidden brings it back', async () => {
+    await openDoc(sampleDoc('asax'));
+    await user.click(within(toolbar()).getByRole('button', { name: 'Inspector' }));
+    expect(screen.queryByRole('complementary', { name: 'Inspector' })).toBeNull();
+    await user.click(hit(notes()[0].id));
+    expect(inspector()).toBeInTheDocument();
   });
 });

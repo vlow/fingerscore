@@ -340,7 +340,6 @@ declare global {
 /** The touch projects (playwright.config.ts) run the state checks below and the touch target check; everything after them is the desktop's. */
 const touchProject = (info: TestInfo) => info.project.name !== 'desktop';
 const OVER_THE_FRAME = new Set(['scales-alt-popover', 'scales-fingering-panel']);
-const DOCK_STATES = new Set(['sheet-edit-selected', 'sheet-jump-notice', 'sheet-lyrics', 'sheet-chords', 'sheet-out-of-range']);
 const PHONE_IDS = new Set(PHONE_STATES.map(s => s.id));
 /**
  * Not in the touch layouts: Play mode has no keys card there, the paper has no alternate-fingering pills (a tap on a note opens
@@ -397,8 +396,6 @@ for (const state of [...STATES, ...PHONE_STATES]) {
       const frameOnly = touchProject(info) && NO_PHASE_1_DESIGN.has(state.id);
       // A popover or panel on such a page lies over the frame, so the frame's controls beneath it are not reachable to measure.
       test.skip(frameOnly && OVER_THE_FRAME.has(state.id), 'an overlay of a page without a phase 1 design covers the frame');
-      // The measure takes a control for hidden when the paper lies over it. In portrait the inspector docks under the paper and scrolls inside itself (max 330 px), and so does the edit panel there.
-      test.skip(info.project.name === 'tablet-portrait' && DOCK_STATES.has(state.id), 'the docked inspector scrolls inside itself');
       await prepare(page, state.id);
       const { failures, near, measured, inside, overlayOpen } = await smallTargets(page, frameOnly);
       expect(measured, 'controls measured').toBeGreaterThan(0);

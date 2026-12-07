@@ -130,3 +130,25 @@ test.describe('tablet landscape', () => {
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 });
+
+test.describe('tablet portrait', () => {
+  test.beforeEach(({}, info) => { test.skip(projectOf(info) !== 'tablet-portrait'); });
+
+  const secondSystemStartsAt = (page: import('@playwright/test').Page) =>
+    page.getByTestId('system').nth(1).locator('[data-bar-number]').textContent();
+
+  test('the inspector stands at the right of the paper; hiding it gives the paper the width and four bars a line', async ({ page }) => {
+    await openSampleSheet(page);
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    const paper = (await page.getByTestId('paper').boundingBox())!;
+    const box = (await inspector.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(paper.x + paper.width - 1);
+    expect(box.width).toBeCloseTo(300 - 1, -1);
+    // The sample starts with a pickup bar: two bars a line put bar 2 at the start of the second system, four put bar 4 there.
+    expect(await secondSystemStartsAt(page)).toBe('2');
+    await page.getByRole('button', { name: 'Inspector' }).tap();
+    await expect(inspector).toBeHidden();
+    await expect.poll(() => secondSystemStartsAt(page)).toBe('4');
+    expect(await fitsWidth(page)).toBe(true);
+  });
+});

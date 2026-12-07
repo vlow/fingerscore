@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { routeIntent } from '../../shell/routes';
 import { useSidebar } from '../../shell/frame/TabletFrame';
@@ -35,7 +35,7 @@ function useTopHeight() {
 /**
  * The sheet page on a tablet (design 6.2, 6.3, 6.4, after the iPad boards): a toolbar with the sidebar button, Sheets,
  * the title, Listen, Edit, Play mode, Share and more, and the inspector button; the paper fitted to its column; the
- * inspector on the right in landscape, under the paper in portrait. The shortcuts panel, where a keyboard is known,
+ * inspector on the right in both orientations. The shortcuts panel, where a keyboard is known,
  * opens in the inspector's place. Edit enters today's Edit mode.
  */
 export default function TabletSheet({ parts, portrait }: { parts: SheetParts; portrait: boolean }) {
@@ -48,7 +48,6 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
   const top = useTopHeight();
   const title = doc.title.trim() || 'Untitled sheet';
   const editing = parts.mode !== 'view';
-  const placement = portrait ? 'bottom' : 'side';
   const keysPanel = parts.keys.panel || null;
   const inspectorShown = inspector && keysPanel === null;
 
@@ -63,11 +62,17 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
     setInspector(on => !on);
   };
 
+  // A note selected in View brings a hidden inspector back: its fingering shows there.
+  const selected = parts.mode === 'view' ? parts.selectedId : null;
+  useEffect(() => {
+    if (selected !== null) setInspector(true);
+  }, [selected]);
+
   let slot: ReactNode = keysPanel;
-  if (slot === null && inspector) slot = <Inspector parts={parts} placement={placement} />;
+  if (slot === null && inspector) slot = <Inspector parts={parts} />;
 
   return (
-    <div className={`${s.page} ${portrait ? s.portrait : s.landscape}`} style={{ '--sheet-top': `${top.height}px` } as CSSProperties}>
+    <div className={s.page} style={{ '--sheet-top': `${top.height}px` } as CSSProperties}>
       {parts.playMode}
       <header ref={top.ref} className={s.top} data-top-bar="" data-print-hide="">
         <div role="group" aria-label="Sheet tools" className={s.toolbar}>
@@ -116,7 +121,7 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
           </div>
           {parts.paper}
         </div>
-        {slot !== null && <div className={s.slot} data-placement={placement} data-print-hide="">{slot}</div>}
+        {slot !== null && <div className={s.slot} data-print-hide="">{slot}</div>}
       </div>
 
       <TouchPopover anchor={moreButton} open={more} onClose={() => setMore(false)} title={title}>

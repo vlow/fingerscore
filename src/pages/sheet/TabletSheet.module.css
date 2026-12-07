@@ -98,18 +98,11 @@
   padding: 4px 16px 10px;
 }
 
-/* The paper's column beside (landscape) or above (portrait) the inspector. */
+/* The paper's column beside the inspector, in both orientations. */
 .body {
   display: flex;
   flex: 1 0 auto;
-}
-
-.landscape .body {
   align-items: flex-start;
-}
-
-.portrait .body {
-  flex-direction: column;
 }
 
 .column {
@@ -119,10 +112,6 @@
   gap: 10px;
   min-width: 0;
   padding: 18px 24px 30px;
-}
-
-.portrait .column {
-  padding: 16px 16px 24px;
 }
 
 .notices {
@@ -141,9 +130,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--c-bg);
-}
-
-.landscape .slot {
   position: sticky;
   top: var(--sheet-top, 0px);
   flex: 0 0 300px;
@@ -153,34 +139,11 @@
   border-left: 1px solid var(--c-border);
 }
 
-.portrait .slot {
-  position: sticky;
-  bottom: 0;
-  max-height: 330px;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--c-border);
-}
-
-.inspectorSide {
+.inspector {
   display: flex;
   flex-direction: column;
   gap: 16px;
   padding: 16px 14px;
-}
-
-.inspectorBottom {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr 1fr;
-  align-items: start;
-  gap: 14px;
-  padding: 14px 16px 22px;
-}
-
-.part {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
 }
 
 .empty {
