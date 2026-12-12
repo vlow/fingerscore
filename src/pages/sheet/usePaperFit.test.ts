@@ -18,8 +18,11 @@ describe('fitOf', () => {
   it('picks the desktop format from 480 px', () => {
     expect(fitOf(790)).toEqual({ format: DESKTOP_FORMAT, zoom: 790 / 860 });
   });
-  it('never zooms in', () => {
-    expect(fitOf(1000).zoom).toBe(1);
+  it('never zooms in: a wider room keeps 1:1 and fills the width with more bars a line', () => {
+    expect(fitOf(860)).toEqual({ format: DESKTOP_FORMAT, zoom: 1 });
+    expect(fitOf(1000)).toEqual({ format: { systemWidth: 1000, maxBars: 4 }, zoom: 1 });
+    // iPad landscape with the sidebar and the inspector hidden: 1180 - 2 x 24 column padding - 2 x 16 paper padding.
+    expect(fitOf(1100.6)).toEqual({ format: { systemWidth: 1100, maxBars: 5 }, zoom: 1 });
   });
 });
 

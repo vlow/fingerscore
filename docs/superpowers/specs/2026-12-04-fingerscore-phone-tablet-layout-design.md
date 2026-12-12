@@ -88,7 +88,8 @@ The line breaker (`breakSystems` in `src/render/layout.ts`) fills up to `MAX_BAR
 
   | Available system width | Format | Example |
   |---|---|---|
-  | 480 px and up | 860 units, 4 bars | iPad portrait (≈ 790 px, zoom 0.92); iPad landscape with sidebar and inspector open (≈ 500 px, zoom 0.58); iPhone sideways (≈ 700 px, zoom 0.81) |
+  | over 860 px | the full width at zoom 1, as many bars as get 215 px each (860 ÷ 4) | iPad landscape with sidebar and inspector hidden (≈ 1100 px, 5 bars); added after the owner tried it, 2026-12-12 |
+  | 480 to 860 px | 860 units, 4 bars | iPad portrait (≈ 790 px, zoom 0.92); iPad landscape with sidebar and inspector open (≈ 500 px, zoom 0.58); iPhone sideways (≈ 700 px, zoom 0.81) |
   | under 480 px | 430 units, 2 bars | iPhone upright (≈ 326 px, zoom 0.76) |
 
   (Builder's call to move the boundary by up to 60 px after seeing it on the emulated devices.)
@@ -181,6 +182,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **Edit on the phone:** hidden in phase 1 (owner, 2026-12-04).
 - **Two-page spread:** later, not phase 1 (owner, 2026-12-04).
 - **Share target and offline cache:** dropped (owner, 2026-12-04).
+- **Full-width sheet on wide tablets:** above 860 px of room the paper stays at 1:1 and fills the width with more bars a line (owner, 2026-12-12).
 - **Tablet portrait inspector:** on the right, as in landscape, instead of docked under the paper (owner, 2026-12-07).
 - **Full-width touch Play mode:** bars per line follow the zoom, the paper always fills the width; opening zoom 75 % on a phone, 100 % on a tablet (owner, 2026-12-04, after trying the iPad).
 - **Detection by touch:** the primary pointer decides between tablet and desktop (§4.1), as the owner asked on 2026-12-04.

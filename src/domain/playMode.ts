@@ -1,4 +1,4 @@
-import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, TOUCH_PAD, headerWidth, type LineFormat, type SystemLayout } from '../render/layout';
+import { NARROW_FORMAT, SHEET, TOUCH_PAD, BAR_SHARE, filledFormat, headerWidth, type LineFormat, type SystemLayout } from '../render/layout';
 import { TPQ } from './time';
 import type { Doc, TimeSig } from './types';
 
@@ -140,9 +140,6 @@ export function touchPaperWidth(format: LineFormat): number {
   return format.systemWidth + 2 * TOUCH_PAD;
 }
 
-/** The least system width a bar gets in a touch layout: its share of the desktop's line (860 ÷ 4 = 215 px). */
-const BAR_SHARE = DESKTOP_FORMAT.systemWidth / DESKTOP_FORMAT.maxBars;
-
 /**
  * A touch layout's line format at `zoom` in a scroller `clientWidth` wide. The paper fills the width (less SIDE_PAD),
  * so a system is `(clientWidth - SIDE_PAD) / zoom` wide in paper pixels, less the paper's padding, rounded down to
@@ -153,8 +150,7 @@ const BAR_SHARE = DESKTOP_FORMAT.systemWidth / DESKTOP_FORMAT.maxBars;
  */
 export function touchFormat(clientWidth: number, zoom: number): LineFormat {
   if (clientWidth <= 0) return NARROW_FORMAT;
-  const systemWidth = Math.floor(((clientWidth - SIDE_PAD) * 100) / zoom - 2 * TOUCH_PAD);
-  return { systemWidth, maxBars: Math.max(1, Math.floor(systemWidth / BAR_SHARE)) };
+  return filledFormat(Math.floor(((clientWidth - SIDE_PAD) * 100) / zoom - 2 * TOUCH_PAD));
 }
 
 /** The zoom on screen: the chosen one, or less when the screen is narrower than the paper at that size. */

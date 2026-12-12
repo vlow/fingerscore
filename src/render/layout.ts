@@ -135,6 +135,17 @@ export interface SheetLayout extends BarsLayout { systems: SystemLayout[]; heigh
 export interface LineFormat { systemWidth: number; maxBars: number }
 export const DESKTOP_FORMAT: LineFormat = { systemWidth: 860, maxBars: 4 };
 export const NARROW_FORMAT: LineFormat = { systemWidth: 430, maxBars: 2 };
+/** The least system width a bar gets on a line that fills a wide screen: its share of the desktop's line (860 ÷ 4 = 215 px). */
+export const BAR_SHARE = DESKTOP_FORMAT.systemWidth / DESKTOP_FORMAT.maxBars;
+
+/**
+ * A line format that fills a system `systemWidth` wide: as many bars as give each at least BAR_SHARE of the whole
+ * system, never fewer than one; `layoutSystems` shares the spare width among them.
+ */
+export function filledFormat(systemWidth: number): LineFormat {
+  return { systemWidth, maxBars: Math.max(1, Math.floor(systemWidth / BAR_SHARE)) };
+}
+
 /** The narrowest width (px) that still takes the desktop format. */
 const DESKTOP_MIN_WIDTH = 480;
 

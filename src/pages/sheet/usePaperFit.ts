@@ -1,15 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { DESKTOP_FORMAT, TOUCH_PAD, formatFor, type LineFormat, type SheetLayout } from '../../render/layout';
+import { DESKTOP_FORMAT, TOUCH_PAD, filledFormat, formatFor, type LineFormat, type SheetLayout } from '../../render/layout';
 import { barAtTop, scrollYFor } from '../../render/readingPosition';
 
 export interface PaperFit { format: LineFormat; zoom: number }
 
 const DESKTOP_FIT: PaperFit = { format: DESKTOP_FORMAT, zoom: 1 };
 
-/** The line format and zoom for `innerPx` of room: the zoom shrinks a system to the room and never enlarges it. */
+/**
+ * The line format and zoom for `innerPx` of room. Up to the desktop's line the zoom shrinks a system to the room; wider,
+ * the paper stays at 1:1 and fills the room with more bars a line (design 5), as touch Play mode does.
+ */
 export function fitOf(innerPx: number): PaperFit {
+  if (innerPx > DESKTOP_FORMAT.systemWidth) return { format: filledFormat(Math.floor(innerPx)), zoom: 1 };
   const format = formatFor(innerPx);
   return { format, zoom: Math.min(1, innerPx / format.systemWidth) };
+}
+
+function sameFormat(a: LineFormat, b: LineFormat): boolean {
+  return a.systemWidth === b.systemWidth && a.maxBars === b.maxBars;
 }
 
 /** The width of `el`'s content box: what a ResizeObserver reports as `contentRect.width`. */
@@ -32,8 +40,10 @@ export function usePaperFit(ref: RefObject<HTMLElement>, enabled: boolean): Pape
     const measure = (width: number) => {
       const next = fitOf(Math.max(0, width - 2 * TOUCH_PAD));
       const zoom = Math.round(next.zoom * 100) / 100;
-      if (last.current.format === next.format && last.current.zoom === zoom) return;
-      last.current = { format: next.format, zoom };
+      const was = last.current;
+      if (sameFormat(was.format, next.format) && was.zoom === zoom) return;
+      // An unchanged format keeps its object: the layout and the reading position compare formats by identity.
+      last.current = { format: sameFormat(was.format, next.format) ? was.format : next.format, zoom };
       setFit(last.current);
     };
     const observer = new ResizeObserver(entries => measure(entries[entries.length - 1].contentRect.width));

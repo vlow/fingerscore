@@ -122,6 +122,18 @@ test.describe('tablet landscape', () => {
     expect(await fitsWidth(page)).toBe(true);
   });
 
+  test('with the sidebar and the inspector hidden the paper fills the width with five bars a line', async ({ page }) => {
+    await openSampleSheet(page);
+    await page.getByRole('button', { name: 'Sidebar' }).tap();
+    await page.getByRole('button', { name: 'Inspector' }).tap();
+    // The column's padding (24 px a side) is all that is left beside the paper.
+    const width = page.viewportSize()!.width;
+    await expect.poll(async () => (await page.getByTestId('paper').boundingBox())!.width).toBeGreaterThan(width - 2 * 24 - 2);
+    // 1100 px of system hold five bars of at least 215 px; the pickup bar puts bar 5 at the start of the second system.
+    await expect(page.getByTestId('system').nth(1).locator('[data-bar-number]')).toHaveText('5');
+    expect(await fitsWidth(page)).toBe(true);
+  });
+
   test("the inspector's sticky column stays inside the viewport", async ({ page }) => {
     await openSampleSheet(page);
     // The column is the inspector's parent: it scrolls inside itself, the inspector inside it is as tall as its content.
