@@ -9,7 +9,7 @@ import { writeAddress } from '../../pages/fingerings/address';
 import { readSoprano } from '../../pages/fingerings/prefs';
 import { Segmented } from '../Segmented';
 import { FingeringView, fingeringNote } from './FingeringView';
-import { fingeringTitle, type FingeringVariant } from './panelVariant';
+import type { FingeringVariant } from './panelVariant';
 import s from './FingeringPanel.module.css';
 
 /** One stop of what the panel steps through: a note of a song or a scale, or a rest of a song. */
@@ -68,7 +68,6 @@ function whereText(note: PanelNote): string {
 export default function FingeringPanel(p: FingeringPanelProps) {
   const variant = p.variant ?? 'panel';
   const docked = variant === 'panel';
-  const inSheet = variant === 'sheet';
   const Root = ROOT[variant];
   const panel = useRef<HTMLDivElement>(null);   // an aside, a div in the Note sheet, or a section in the inspector
   const i = inst(p.inst);
@@ -116,17 +115,16 @@ export default function FingeringPanel(p: FingeringPanelProps) {
 
   return (
     // In the Note sheet the panel is the dialog's content, not a landmark of its own.
-    <Root ref={panel} className={docked ? s.panel : `${s.panel} ${s.embedded}`} aria-labelledby={inSheet ? undefined : 'fingering-panel-title'}
+    // In the Note sheet and the inspector the dialog or the card around it names the note, not a heading of its own.
+    <Root ref={panel} className={docked ? s.panel : `${s.panel} ${s.embedded}`} aria-labelledby={docked ? 'fingering-panel-title' : undefined}
       data-fingering-panel="" data-print-hide="">
       <header className={s.top}>
-        {!inSheet && (
+        {docked && (
           <div className={s.titleRow}>
-            <h2 id="fingering-panel-title" className={s.title}>{docked ? 'Fingering' : fingeringTitle(current)}</h2>
-            {docked && at >= 0 && <span className={s.count}>note {at + 1} of {playable.length}</span>}
-            {docked && (
-              <button type="button" className={s.close} aria-label="Close the fingering panel" title="Close (Esc)" aria-keyshortcuts="Escape"
-                onClick={p.onClose}>✕</button>
-            )}
+            <h2 id="fingering-panel-title" className={s.title}>Fingering</h2>
+            {at >= 0 && <span className={s.count}>note {at + 1} of {playable.length}</span>}
+            <button type="button" className={s.close} aria-label="Close the fingering panel" title="Close (Esc)" aria-keyshortcuts="Escape"
+              onClick={p.onClose}>✕</button>
           </div>
         )}
         <div className={s.stepRow}>

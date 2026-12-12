@@ -51,7 +51,7 @@ test('the key steppers change the key', async ({ page }, info) => {
     scope = page.getByRole('dialog', { name: 'Key' });
   } else {
     // The tablet's inspector folds the key to one line: open it.
-    await scope.locator('summary', { hasText: /^Key/ }).tap();
+    await scope.locator('summary', { hasText: /^Key(?!s)/ }).tap();
   }
   const read = () => scope.getByRole('combobox', { name: /^(You read|Key)/ }).first().evaluate(el => (el as HTMLSelectElement).selectedOptions[0].text);
   const before = await read();

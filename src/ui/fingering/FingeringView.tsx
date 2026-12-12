@@ -166,7 +166,7 @@ export function FingeringView(p: FingeringViewProps) {
         <details className={s.keys}>
           <summary className={s.keysSummary}>
             <span className={s.eyebrow}>Keys by finger</span>
-            <span className={s.muted}>{keysHint}</span>
+            <span className={s.muted}>{p.option && pressedCount > 0 ? `${pressedCount} pressed` : 'all keys open'}</span>
           </summary>
           {none}
           {keyList}

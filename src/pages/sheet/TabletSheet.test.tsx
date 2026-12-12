@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import type { Player } from '../../audio/player';
@@ -54,6 +54,10 @@ const notes = () => derive(useApp.getState().doc!, DEFAULT_PREFS).events.filter(
 const hit = (id: string) => document.querySelector(`[data-hit="${id}"]`)!;
 const toolbar = () => screen.getByRole('group', { name: 'Sheet tools' });
 const inspector = () => screen.getByRole('complementary', { name: 'Inspector' });
+/** An inspector card's heading line, by its title: what it shows at a glance and the toggle that folds it. */
+const cardHead = (title: string) => [...inspector().querySelectorAll('summary')].find(h => h.firstElementChild?.textContent === title)!;
+/** The note the Fingering card shows, from its heading line. */
+const fingeringOf = (name: string) => within(cardHead('Fingering')).findByText(name);
 /** The toolbar's links, buttons and title, in order, by name. */
 const toolbarNames = () => [...toolbar().querySelectorAll('a, button, [data-title]')]
   .map(el => el.getAttribute('aria-label') ?? el.textContent);
@@ -80,7 +84,7 @@ describe('iPad landscape (1180 × 820)', () => {
     const withAlts = notes().find(e => e.options.length > 1)!;
     await user.click(hit(withAlts.id));
     const box = inspector();
-    expect(await within(box).findByRole('heading', { name: `${withAlts.spelled.name} · fingering` })).toBeInTheDocument();
+    expect(await fingeringOf(withAlts.spelled.name)).toBeInTheDocument();
     expect(within(box).getAllByRole('button', { name: /^Alternate 1/ }).length).toBeGreaterThan(0);
     expect(within(box).getByRole('link', { name: 'See it on the instrument' })).toBeInTheDocument();
     // Keys by finger starts folded behind its heading.
@@ -92,13 +96,25 @@ describe('iPad landscape (1180 × 820)', () => {
     expect(screen.queryByRole('button', { name: /⇅/ })).toBeNull();
   });
 
+  it('every inspector section is a card that folds from its heading line; a tapped note opens the Fingering card', async () => {
+    await openDoc(sampleDoc('asax'));
+    const card = (title: string) => cardHead(title).parentElement!;
+    expect([...inspector().querySelectorAll(':scope > details')].map(d => d.querySelector('summary')!.firstElementChild!.textContent)).toEqual(['Fingering', 'Key']);
+    expect(card('Fingering')).toHaveAttribute('open');
+    await user.click(cardHead('Fingering'));
+    expect(card('Fingering')).not.toHaveAttribute('open');
+    await user.click(hit(notes()[2].id));
+    await fingeringOf(notes()[2].spelled.name);
+    expect(card('Fingering')).toHaveAttribute('open');
+  });
+
   it('no selection shows "No note selected"', async () => {
     await openDoc(sampleDoc('asax'));
     const box = inspector();
     expect(within(box).getByText('No note selected')).toBeInTheDocument();
     expect(within(box).getByText('Tap a note to see its fingering here.')).toBeInTheDocument();
     // The key, folded to one line with its fit check; the transposition and the range open from it.
-    const keyLine = box.querySelector('details > summary') as HTMLElement;
+    const keyLine = cardHead('Key');
     const { writtenKey } = derive(useApp.getState().doc!, DEFAULT_PREFS);
     expect(keyLine.textContent).toBe(`Key${writtenKey}every note fits`);
     expect(keyLine.parentElement).not.toHaveAttribute('open');
@@ -139,7 +155,7 @@ describe('iPad landscape (1180 × 820)', () => {
     await user.click(within(toolbar()).getByRole('button', { name: 'Edit' }));
     await user.click(hit(tied[2].id));
     await user.click(within(toolbar()).getByRole('button', { name: 'Done' }));
-    expect(await within(inspector()).findByRole('heading', { name: `${tied[1].spelled.name} · fingering` })).toBeInTheDocument();
+    expect(await fingeringOf(tied[1].spelled.name)).toBeInTheDocument();
   });
 
   it('Edit enters today\'s Edit mode', async () => {
@@ -181,17 +197,17 @@ describe('iPad landscape (1180 × 820)', () => {
     await openDoc(mkDoc([{ ev: [[67, 12], [69, 12], [71, 12], [72, 12]] }]));
     const [first, second] = notes();
     await user.click(hit(first.id));
-    expect(await within(inspector()).findByRole('heading', { name: `${first.spelled.name} · fingering` })).toBeInTheDocument();
+    expect(await fingeringOf(first.spelled.name)).toBeInTheDocument();
     screen.getByRole('group', { name: /Sheet music/ }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(within(inspector()).getByRole('heading', { name: `${second.spelled.name} · fingering` })).toBeInTheDocument();
+    expect(await fingeringOf(second.spelled.name)).toBeInTheDocument();
   });
 
   it('a note selected by keyboard fills the inspector', async () => {
     await openDoc(mkDoc([{ ev: [[67, 12], [69, 12], [71, 12], [72, 12]] }]));
     screen.getByRole('group', { name: /Sheet music/ }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(await within(inspector()).findByRole('heading', { name: /· fingering$/ })).toBeInTheDocument();
+    await waitFor(() => expect(cardHead('Fingering').textContent).not.toBe('Fingering'));
   });
 
   it('inspector button hides and shows the inspector', async () => {
@@ -278,7 +294,8 @@ describe('iPad portrait (820 × 1180)', () => {
     expect(paper.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // One column, as in landscape: the note, then the key on one line.
     expect(within(box).getByText('No note selected')).toBeInTheDocument();
-    expect(box.querySelector('details > summary')?.textContent).toMatch(/^Key/);
+    expect(cardHead('Fingering').parentElement).toHaveAttribute('open');
+    expect(cardHead('Key').parentElement).not.toHaveAttribute('open');
   });
 
   it('a note tapped while the inspector is hidden brings it back', async () => {

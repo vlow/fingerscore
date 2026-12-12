@@ -149,13 +149,15 @@
   display: none;
 }
 
-.keysSummary::before {
+/* The chevron at the right, as on the tablet inspector's cards. */
+.keysSummary::after {
+  margin-left: auto;
   content: '▸';
   color: var(--c-muted);
   transition: transform 0.15s ease;
 }
 
-details[open] > .keysSummary::before {
+details[open] > .keysSummary::after {
   transform: rotate(90deg);
 }
 
@@ -440,7 +442,7 @@ details[open] > .keysSummary::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .keysSummary::before {
+  .keysSummary::after {
     transition: none;
   }
 }

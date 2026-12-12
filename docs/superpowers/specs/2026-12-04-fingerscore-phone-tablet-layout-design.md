@@ -120,7 +120,7 @@ After the iPad landscape board:
 - **Toolbar:** sidebar button, "‹ Sheets", title, Listen, Edit, Play mode, Share and more (⋯), inspector button.
 - **Paper:** four bars per line beside the inspector (§5: about 800 px, zoom 0.93). Hiding the inspector gives the paper the full width with five bars per line on an 11" iPad. The sidebar opens over the paper and leaves its width alone.
 - **Share and more (⋯):** a popover with the More sheet's items (§6.1), plus the instrument and Show on sheet: settings made once a sheet.
-- **Inspector**, 300 px on the right, toggled from the toolbar: only what is used while reading (owner, 2026-12-12). The selected note's fingering (or "No note selected · Tap a note to see its fingering here."), with Keys by finger folded behind its heading; below it the key, folded to one line ("Key · F major · every note fits", or the notes out of range), which opens the key stepper, the keys that fit and the range. A tap on a note fills it; no sheet opens.
+- **Inspector**, 300 px on the right, toggled from the toolbar: only what is used while reading (owner, 2026-12-12). Every section is the same white card whose heading line folds and unfolds it and says what it holds: **Fingering** (open; the note's name on the line; its fingering inside, or "No note selected · Tap a note to see its fingering here.", with Keys by finger folded inside it the same way) and **Key** (folded; "Key · F major · every note fits", or the notes out of range, on the line; the key stepper, the keys that fit and the range inside). Selecting a note opens the Fingering card. A tap on a note fills it; no sheet opens.
 
 ### 6.3 Tablet portrait
 
