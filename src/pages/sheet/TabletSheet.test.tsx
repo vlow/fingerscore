@@ -86,7 +86,7 @@ describe('iPad landscape (1180 × 820)', () => {
     const box = inspector();
     expect(await fingeringOf(withAlts.spelled.name)).toBeInTheDocument();
     expect(within(box).getAllByRole('button', { name: /^Alternate 1/ }).length).toBeGreaterThan(0);
-    expect(within(box).getByRole('link', { name: 'See it on the instrument' })).toBeInTheDocument();
+    expect(within(box).getByRole('link', { name: 'Open in Fingerings ↗' })).toBeInTheDocument();
     // Keys by finger starts folded behind its heading.
     const keys = within(box).getByText('Keys by finger').closest('details')!;
     expect(keys).not.toHaveAttribute('open');

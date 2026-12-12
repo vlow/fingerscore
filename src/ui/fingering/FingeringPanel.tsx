@@ -171,7 +171,8 @@ export default function FingeringPanel(p: FingeringPanelProps) {
         </>
       )}
 
-      <Link className={s.open} to={href}>{docked ? 'Open in Fingerings ↗' : 'See it on the instrument'}</Link>
+      {/* Where it leads, everywhere: the panel already shows the note on the instrument. */}
+      <Link className={s.open} to={href}>Open in Fingerings ↗</Link>
     </Root>
   );
 }

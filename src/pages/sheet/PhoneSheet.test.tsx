@@ -99,7 +99,7 @@ describe('phone (a finger at 390 px)', () => {
     await user.click(hit(withAlts.id));
     const sheet = await screen.findByRole('dialog', { name: `${withAlts.spelled.name} · fingering` });
     expect(within(sheet).getAllByRole('button', { name: /^Alternate 1/ }).length).toBeGreaterThan(0);
-    expect(within(sheet).getByRole('link', { name: 'See it on the instrument' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('link', { name: 'Open in Fingerings ↗' })).toBeInTheDocument();
     expect(document.querySelector('[data-mark="selected"]')).toBeInTheDocument();
     // In touch layouts there are no ⇅ pills on the paper.
     expect(screen.queryByRole('button', { name: /⇅/ })).toBeNull();
