@@ -113,8 +113,11 @@ window.__a11y = (() => {
   };
   // An animation that never ends cannot be waited for.
   const settled = () => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => undefined)));
-  // A control or overlay counts when a person can see it: not empty, outside the viewport, hidden, inert or transparent.
+  // Inside a closed <details>, all but its summary is folded away.
+  const folded = e => { const d = e.closest('details:not([open])'); return !!d && !e.closest('summary'); };
+  // A control or overlay counts when a person can see it: not empty, outside the viewport, folded, hidden, inert or transparent.
   const shown = e => {
+    if (folded(e)) return false;
     const r = e.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return false;
     if (e.closest('[aria-hidden="true"], [inert]')) return false;
@@ -125,13 +128,13 @@ window.__a11y = (() => {
   // The controls the Tab key reaches, in document order (no state uses a positive tabindex).
   const tabbables = selector => [...document.querySelectorAll(selector)].filter(e => {
     const r = e.getBoundingClientRect();
-    return !e.disabled && e.tabIndex >= 0 && !e.closest('[inert]') && r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+    return !e.disabled && e.tabIndex >= 0 && !e.closest('[inert]') && !folded(e) && r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
   });
   return { describe, snap, markRatio, settled, shown, overlays, tabbables };
 })();
 `;
 
-const CONTROLS = 'button, a[href], input, select, textarea, [role=button], [role=menuitem], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])';
+const CONTROLS = 'button, a[href], input, select, textarea, summary, [role=button], [role=menuitem], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])';
 
 async function prepare(page: Page, id: string) {
   const state = [...STATES, ...PHONE_STATES].find(s => s.id === id)!;
@@ -177,6 +180,8 @@ async function smallTargets(page: Page, frameOnly = false): Promise<TargetResult
     for (const el of [...document.querySelectorAll<HTMLElement>(selector)]) {
       if (!el.isConnected || (el as HTMLButtonElement).disabled || el.closest('[inert]')) continue;
       if (frameOnly && el.closest('.app-main')) continue;
+      // Folded away inside a closed <details> (its summary stays): a person opens the fold first.
+      if (el.closest('details:not([open])') && !el.closest('summary')) continue;
       if (overlays.length > 0 && !overlays.some(o => o.contains(el))) continue;
       // A link inside a sentence is exempt: its nearest paragraph or list item holds other text. A menu item is not a link in a sentence.
       const block = el.closest('p, li');

@@ -33,6 +33,8 @@ export interface FingeringViewProps {
   belowChart?: ReactNode;
   /** The note's lyric on the sheet, shown with its name (the phone's Note sheet). */
   lyric?: string;
+  /** Keys by finger starts folded behind its heading (the tablet's inspector, where room is short). */
+  foldKeys?: boolean;
 }
 
 /** Each key the option presses, with how far: 1 closed, 0.5 half (a half-hole, or a recorder's larger double hole). */
@@ -128,6 +130,10 @@ export function FingeringView(p: FingeringViewProps) {
     </figure>
   );
 
+  const keysHint = p.option && pressedCount > 0 ? `${pressedCount} pressed · point at a key to find it` : 'all keys open';
+  const none = p.option === null && <p className={s.none} role="note">No sourced fingering for this note. fingerscore never guesses.</p>;
+  const keyList = <KeysByFinger keys={model.keys} pressed={pressed} shown={shown} pinned={pinned} setActive={setActive} onPick={events.onPick} />;
+
   return (
     <section className={`${s.view} ${p.onlyView ? s.narrow : ''} ${page ? s.page : ''}`} aria-label={`Fingering for ${name}`}>
       <header className={s.head}>
@@ -156,14 +162,25 @@ export function FingeringView(p: FingeringViewProps) {
         <InstrumentDrawing model={model} pressed={pressed} shown={shown} events={events} only={p.onlyView} />
       </figure>
 
-      <div className={s.keys}>
-        <div className={s.eyebrowRow}>
-          <h3 className={s.eyebrow}>Keys by finger</h3>
-          <span className={s.muted}>{p.option && pressedCount > 0 ? `${pressedCount} pressed · point at a key to find it` : 'all keys open'}</span>
+      {p.foldKeys ? (
+        <details className={s.keys}>
+          <summary className={s.keysSummary}>
+            <span className={s.eyebrow}>Keys by finger</span>
+            <span className={s.muted}>{keysHint}</span>
+          </summary>
+          {none}
+          {keyList}
+        </details>
+      ) : (
+        <div className={s.keys}>
+          <div className={s.eyebrowRow}>
+            <h3 className={s.eyebrow}>Keys by finger</h3>
+            <span className={s.muted}>{keysHint}</span>
+          </div>
+          {none}
+          {keyList}
         </div>
-        {p.option === null && <p className={s.none} role="note">No sourced fingering for this note. fingerscore never guesses.</p>}
-        <KeysByFinger keys={model.keys} pressed={pressed} shown={shown} pinned={pinned} setActive={setActive} onPick={events.onPick} />
-      </div>
+      )}
     </section>
   );
 }

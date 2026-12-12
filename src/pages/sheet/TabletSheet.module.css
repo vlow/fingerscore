@@ -146,6 +146,65 @@
   padding: 16px 14px;
 }
 
+/* The key folded to one line; the line is the toggle, at least 44 px tall. */
+.fold > .foldSummary ~ * {
+  margin-top: 4px;
+}
+
+.foldSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 44px;
+  padding: 10px 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+}
+
+.foldSummary::-webkit-details-marker {
+  display: none;
+}
+
+.foldSummary::after {
+  margin-left: auto;
+  color: var(--c-muted);
+  content: '▸';
+  transition: transform 0.15s ease;
+}
+
+.fold[open] > .foldSummary::after {
+  transform: rotate(90deg);
+}
+
+.foldTitle {
+  color: var(--c-muted);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.foldValue {
+  font-weight: 700;
+}
+
+.foldNote {
+  color: var(--c-muted);
+  font-size: 13.5px;
+}
+
+.foldWarn {
+  color: var(--c-warning);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foldSummary::after {
+    transition: none;
+  }
+}
+
 .empty {
   gap: 4px;
 }

@@ -11,10 +11,11 @@ const UNSAVED = { new: 'Not saved yet', dirty: 'Unsaved changes' } as const;
 
 /**
  * The sheet's More items (design 6.1): save state, share and download, PDF and print, the imported file, what was
- * detected in it, delete, the theme and the site links. `onClose` closes the sheet or popover around it, before an
- * action that leaves the page (print) or moves it (delete).
+ * detected in it, delete, the theme and the site links. With `settings` (the tablet) also the instrument and Show on
+ * sheet, which the phone has in its Key sheet. `onClose` closes the sheet or popover around it, before an action that
+ * leaves the page (print) or moves it (delete).
  */
-export default function MoreMenu({ parts, onClose }: { parts: SheetParts; onClose(): void }) {
+export default function MoreMenu({ parts, onClose, settings = false }: { parts: SheetParts; onClose(): void; settings?: boolean }) {
   const { doc, file } = parts;
   const sheetFile = useMemo(() => new File([serializeFile(doc)], fileName(doc.title), { type: 'application/json' }), [doc]);
   // Only where the browser can share files (Web Share API level 2); Download works everywhere.
@@ -49,6 +50,19 @@ export default function MoreMenu({ parts, onClose }: { parts: SheetParts; onClos
         </li>
         <li><button type="button" className={s.row} onClick={closing(file.print)}>Print</button></li>
       </ul>
+
+      {settings && (
+        <>
+          <section className={`${s.section} ${s.field}`}>
+            <label htmlFor="inst" className={s.sectionTitle}>Fingerings for</label>
+            <div className={s.card}>{parts.cards.instrument}</div>
+          </section>
+          <section className={s.section} aria-labelledby="more-show">
+            <h3 id="more-show" className={s.sectionTitle}>Show on sheet</h3>
+            <div className={s.card}>{parts.cards.show}</div>
+          </section>
+        </>
+      )}
 
       {parts.changeTrack && (
         <ul className={s.list}>

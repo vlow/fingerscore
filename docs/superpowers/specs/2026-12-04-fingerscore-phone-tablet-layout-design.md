@@ -119,8 +119,8 @@ After the iPad landscape board:
 
 - **Toolbar:** sidebar button, "‹ Sheets", title, Listen, Edit, Play mode, Share and more (⋯), inspector button.
 - **Paper:** four bars per line beside the inspector (§5: about 800 px, zoom 0.93). Hiding the inspector gives the paper the full width with five bars per line on an 11" iPad. The sidebar opens over the paper and leaves its width alone.
-- **Share and more (⋯):** a popover with the More sheet's items (§6.1).
-- **Inspector**, 300 px on the right, toggled from the toolbar: the selected note's fingering (or "No note selected · Tap a note to see its fingering here."), the instrument, the key stepper with the "sounds" line and fit check, Show on sheet. A tap on a note fills it; no sheet opens.
+- **Share and more (⋯):** a popover with the More sheet's items (§6.1), plus the instrument and Show on sheet: settings made once a sheet.
+- **Inspector**, 300 px on the right, toggled from the toolbar: only what is used while reading (owner, 2026-12-12). The selected note's fingering (or "No note selected · Tap a note to see its fingering here."), with Keys by finger folded behind its heading; below it the key, folded to one line ("Key · F major · every note fits", or the notes out of range), which opens the key stepper, the keys that fit and the range. A tap on a note fills it; no sheet opens.
 
 ### 6.3 Tablet portrait
 
@@ -142,10 +142,10 @@ The desktop sheet page shows six cards beside the paper. In the touch layouts:
 
 | Card | Phone | Tablet |
 |---|---|---|
-| Fingerings for (instrument) | Key sheet, top row | Inspector |
-| Key & transposition | Key sheet | Inspector |
-| Show on sheet | Key sheet | Inspector |
-| Range check | Key sheet, as the fit check | Inspector, as the fit check |
+| Fingerings for (instrument) | Key sheet, top row | More menu |
+| Key & transposition | Key sheet | Inspector, folded to one line |
+| Show on sheet | Key sheet | More menu |
+| Range check | Key sheet, as the fit check | Inspector, inside the key line |
 | Detected in file | More sheet | More menu |
 | Lyrics & chords | not in phase 1 (an Edit card) | Edit mode only |
 
@@ -181,6 +181,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **Edit on the phone:** hidden in phase 1 (owner, 2026-12-04).
 - **Two-page spread:** later, not phase 1 (owner, 2026-12-04).
 - **Share target and offline cache:** dropped (owner, 2026-12-04).
+- **Tablet inspector content:** the note and the key only, Keys by finger and the key folded; the instrument and Show on sheet move to the ⋯ menu (owner, 2026-12-12).
 - **Tablet sidebar:** an overlay in both orientations; it never narrows the sheet (owner, 2026-12-12).
 - **Full-width sheet on wide tablets:** above 860 px of room the paper stays at 1:1 and fills the width with more bars a line (owner, 2026-12-12).
 - **Tablet portrait inspector:** on the right, as in landscape, instead of docked under the paper (owner, 2026-12-07).

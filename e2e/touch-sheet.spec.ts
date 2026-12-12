@@ -49,6 +49,9 @@ test('the key steppers change the key', async ({ page }, info) => {
   if (projectOf(info) === 'phone') {
     await page.getByRole('group', { name: 'Sheet tools' }).getByRole('button', { name: 'Key' }).tap();
     scope = page.getByRole('dialog', { name: 'Key' });
+  } else {
+    // The tablet's inspector folds the key to one line: open it.
+    await scope.locator('summary', { hasText: /^Key/ }).tap();
   }
   const read = () => scope.getByRole('combobox', { name: /^(You read|Key)/ }).first().evaluate(el => (el as HTMLSelectElement).selectedOptions[0].text);
   const before = await read();

@@ -11,6 +11,7 @@ import { HISTORY_LIMIT, useApp } from '../../state/store';
 import { mkDoc } from '../../test/helpers';
 import { fingeringPanelModule } from '../../ui/fingering/useFingeringPanel';
 import { panelModules } from './useEditPanelSlot';
+import { fitText } from './Inspector';
 import { PANEL_KEY } from './useKeysPanel';
 import SheetPage, { tabletSheetModule } from '../SheetPage';
 
@@ -82,6 +83,11 @@ describe('iPad landscape (1180 × 820)', () => {
     expect(await within(box).findByRole('heading', { name: `${withAlts.spelled.name} · fingering` })).toBeInTheDocument();
     expect(within(box).getAllByRole('button', { name: /^Alternate 1/ }).length).toBeGreaterThan(0);
     expect(within(box).getByRole('link', { name: 'See it on the instrument' })).toBeInTheDocument();
+    // Keys by finger starts folded behind its heading.
+    const keys = within(box).getByText('Keys by finger').closest('details')!;
+    expect(keys).not.toHaveAttribute('open');
+    await user.click(within(box).getByText('Keys by finger'));
+    expect(keys).toHaveAttribute('open');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('button', { name: /⇅/ })).toBeNull();
   });
@@ -91,11 +97,18 @@ describe('iPad landscape (1180 × 820)', () => {
     const box = inspector();
     expect(within(box).getByText('No note selected')).toBeInTheDocument();
     expect(within(box).getByText('Tap a note to see its fingering here.')).toBeInTheDocument();
-    // The instrument, the key with its fit check, and Show on sheet.
-    expect(within(box).getByRole('combobox', { name: 'Fingerings for' })).toBeInTheDocument();
-    expect(within(box).getByRole('button', { name: 'One semitone up' })).toBeInTheDocument();
+    // The key, folded to one line with its fit check; the transposition and the range open from it.
+    const keyLine = box.querySelector('details > summary') as HTMLElement;
+    const { writtenKey } = derive(useApp.getState().doc!, DEFAULT_PREFS);
+    expect(keyLine.textContent).toBe(`Key${writtenKey}every note fits`);
+    expect(keyLine.parentElement).not.toHaveAttribute('open');
+    await user.click(keyLine);
+    expect(keyLine.parentElement).toHaveAttribute('open');
+    expect(within(box).getByRole('button', { name: 'One semitone up' })).toBeVisible();
     expect(within(box).getByText(/^This song: /)).toBeInTheDocument();
-    expect(within(box).getByRole('checkbox', { name: 'Lyrics' })).toBeInTheDocument();
+    // The instrument and Show on sheet are set once a sheet: they are in the ⋯ menu.
+    expect(within(box).queryByRole('combobox', { name: 'Fingerings for' })).toBeNull();
+    expect(within(box).queryByRole('checkbox', { name: 'Lyrics' })).toBeNull();
     // Lyrics & chords is an Edit card.
     expect(within(box).queryByText('Lyrics & chords')).toBeNull();
   });
@@ -201,6 +214,9 @@ describe('iPad landscape (1180 × 820)', () => {
     for (const name of ['Save as PDF', 'Print', 'Download']) expect(within(pop).getByRole('button', { name })).toBeInTheDocument();
     expect(within(pop).getByText('Detected in file')).toBeInTheDocument();
     expect(within(pop).getByRole('link', { name: 'Imprint' })).toBeInTheDocument();
+    // The tablet keeps the instrument and Show on sheet here, out of the inspector.
+    expect(within(pop).getByRole('combobox', { name: 'Fingerings for' })).toBeInTheDocument();
+    expect(within(pop).getByRole('checkbox', { name: 'Lyrics' })).toBeInTheDocument();
     await user.click(within(pop).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(more).toHaveFocus();
@@ -233,6 +249,16 @@ describe('iPad landscape (1180 × 820)', () => {
   });
 });
 
+describe('fitText', () => {
+  it('names notes out of range first, then hard notes, else that every note fits', () => {
+    expect(fitText({ bad: 2, ext: 1 })).toBe('2 notes out of range');
+    expect(fitText({ bad: 1, ext: 0 })).toBe('1 note out of range');
+    expect(fitText({ bad: 0, ext: 3 })).toBe('3 hard notes');
+    expect(fitText({ bad: 0, ext: 1 })).toBe('1 hard note');
+    expect(fitText({ bad: 0, ext: 0 })).toBe('every note fits');
+  });
+});
+
 describe('iPad portrait (820 × 1180)', () => {
   beforeEach(() => tablet(820, 1180));
 
@@ -250,11 +276,9 @@ describe('iPad portrait (820 × 1180)', () => {
     const box = inspector();
     const paper = screen.getByTestId('paper');
     expect(paper.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // One column, top to bottom: the note, the instrument, the key, Show on sheet.
-    const titles = within(box).getAllByRole('heading').map(h => h.textContent);
-    expect(titles).toEqual(['Key & transposition', 'Show on sheet']);
-    expect(within(box).getByRole('combobox', { name: 'Fingerings for' })).toBeInTheDocument();
+    // One column, as in landscape: the note, then the key on one line.
     expect(within(box).getByText('No note selected')).toBeInTheDocument();
+    expect(box.querySelector('details > summary')?.textContent).toMatch(/^Key/);
   });
 
   it('a note tapped while the inspector is hidden brings it back', async () => {

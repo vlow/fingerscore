@@ -134,6 +134,31 @@
 }
 
 /* Section labels: 12 px, bold, caps, muted, with a short muted note after them. */
+/* Keys by finger folded: the heading is the toggle, at least 44 px tall for a finger. */
+.keysSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.keysSummary::-webkit-details-marker {
+  display: none;
+}
+
+.keysSummary::before {
+  content: '▸';
+  color: var(--c-muted);
+  transition: transform 0.15s ease;
+}
+
+details[open] > .keysSummary::before {
+  transform: rotate(90deg);
+}
+
 .eyebrowRow {
   display: flex;
   flex-wrap: wrap;
@@ -411,5 +436,11 @@
 
   .page .keys {
     margin: 8px 16px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keysSummary::before {
+    transition: none;
   }
 }

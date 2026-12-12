@@ -148,7 +148,7 @@ export default function FingeringPanel(p: FingeringPanelProps) {
               options={model.views.map(v => ({ value: v.id, content: v.label }))} />
           )}
           <FingeringView inst={p.inst} written={current.written} name={current.name} option={option} optionLabel={optionLabel(chosen)}
-            soprano={soprano} onlyView={view} lyric={docked ? undefined : p.lyric} />
+            soprano={soprano} onlyView={view} lyric={docked ? undefined : p.lyric} foldKeys={variant === 'inspector'} />
           {current.options.length > 1 && (
             <div className={s.alts}>
               <h3 className={s.altsTitle}>Fingerings for this note</h3>

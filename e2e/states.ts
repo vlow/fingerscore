@@ -159,6 +159,9 @@ const RAW: AppState[] = [
     landmark: page => page.getByRole('alert').filter({ hasText: 'out of range' }),
     open: async page => {
       await sheet(page);
+      // The tablet's inspector folds the key to one line: open it.
+      const keyLine = page.getByRole('complementary', { name: 'Inspector' }).locator('summary', { hasText: /^Key/ });
+      if (await keyLine.count() > 0) await keyLine.click();
       for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Octave up' }).click();
       // The banner stands above the paper: show it, not what the click scrolled under the toolbar.
       await page.evaluate(() => scrollTo(0, 0));

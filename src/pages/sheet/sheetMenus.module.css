@@ -63,6 +63,8 @@
 }
 
 .list {
+  /* In a box of fixed height (the tablet's popover) a list must not shrink: it hides its overflow and would vanish. */
+  flex-shrink: 0;
   margin: 0;
   padding: 0;
   overflow: hidden;

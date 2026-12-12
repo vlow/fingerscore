@@ -125,7 +125,7 @@ export default function TabletSheet({ parts, portrait }: { parts: SheetParts; po
       </div>
 
       <TouchPopover anchor={moreButton} open={more} onClose={() => setMore(false)} title={title}>
-        <MoreMenu parts={parts} onClose={() => setMore(false)} />
+        <MoreMenu parts={parts} onClose={() => setMore(false)} settings />
       </TouchPopover>
     </div>
   );
