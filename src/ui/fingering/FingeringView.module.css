@@ -108,7 +108,7 @@
 
 .caption {
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
 }
@@ -171,7 +171,7 @@ details[open] > .keysSummary::after {
 .eyebrow {
   margin: 0;
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -179,7 +179,7 @@ details[open] > .keysSummary::after {
 
 .muted {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .none {
@@ -292,7 +292,7 @@ details[open] > .keysSummary::after {
 .handCount {
   margin-left: auto;
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .fingerRow {
@@ -306,7 +306,7 @@ details[open] > .keysSummary::after {
 .fingerName,
 .fingerBusy {
   flex: 0 0 52px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .fingerName {
@@ -338,7 +338,7 @@ details[open] > .keysSummary::after {
   background: var(--c-surface);
   color: var(--c-text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
 }

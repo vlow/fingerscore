@@ -15,10 +15,3 @@
 .canvas circle {
   vector-effect: non-scaling-stroke;
 }
-
-/* The finger tags beside the instrument: too small to read on a phone, where the keys by finger say the same. */
-@media (max-width: 479px) {
-  .tags {
-    display: none;
-  }
-}

@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { usePalette } from '../palette';
 import styles from './InstrumentDrawing.module.css';
 import { fingerTag } from './fingers';
@@ -13,7 +13,33 @@ const FILL = 'var(--c-raised)';
 /** A part turned further away than this is hidden behind the tube. */
 const MIN_FACING = 0.06;
 const GAP = 24;
-const LABEL_SPACE = 26;
+/** Room under a view for its label, beyond the label's own size (canvas units). */
+const LABEL_PAD = 12;
+/** The view label's size on the canvas, unless the canvas is drawn so small that it would read below MIN_TEXT_PX. */
+const LABEL_FONT = 14;
+/**
+ * The least size, in CSS px on screen, of the view labels and the finger tags. The canvas scales with its box, so in a
+ * narrow panel (the tablet's inspector) its text grows in canvas units to stay readable; the box keeps its size.
+ */
+const MIN_TEXT_PX = { label: 13, tag: 11 } as const;
+
+/** CSS px per canvas unit: the canvas's drawn width over its own. 1 until it is measured, or where nothing is drawn. */
+function useDrawnScale(ref: RefObject<SVGSVGElement>, width: number): number {
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const drawn = el.getBoundingClientRect().width;
+      if (drawn > 0) setScale(Math.round((drawn / width) * 100) / 100);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, [ref, width]);
+  return scale;
+}
 
 /** A view's camera, turned by `tilt` degrees in the picture on top of the view's own roll. */
 function cameraOf(model: InstrumentModel, viewId: string, tilt = 0): Projection {
@@ -139,6 +165,8 @@ interface ViewProps {
   scale?: number;
   /** The view's cell, in drawing units: the finger tags stay inside it. */
   cell?: Cell;
+  /** How much larger than TAG the finger tags are drawn, so they stay readable on a canvas drawn small. */
+  tagZoom?: number;
 }
 
 interface Cell { x0: number; x1: number; y0: number; y1: number }
@@ -278,7 +306,7 @@ function ModelView(p: ViewProps) {
   const top = p.model.keys
     .filter(k => faces(k.frame.n) && (pressed.includes(k) || p.shown === k.id))
     .sort((a, b) => cam.point(a.frame.c).depth - cam.point(b.frame.c).depth);
-  const unit = 1 / (p.scale ?? 1);
+  const unit = (p.tagZoom ?? 1) / (p.scale ?? 1);
   const outline = [
     ...p.model.outline.flatMap(t => t.samples.map(x => ({ ...cam.point(x.c), r: x.r * cam.scaleAt(x.c) }))),
     ...p.model.keys.filter(k => faces(k.frame.n)).map(k => ({ ...cam.point(k.frame.c), r: (Math.max(k.w, k.h) / 2) * cam.scaleAt(k.frame.c) })),
@@ -291,7 +319,7 @@ function ModelView(p: ViewProps) {
   return (
     <>
       <g opacity={QUIET} data-quiet="">{instrument}</g>
-      <g className={styles.tags} aria-hidden="true">
+      <g aria-hidden="true">
         {tags.map(t => (
           <line key={t.id} x1={t.kx} y1={t.ky} x2={t.side === 'left' ? t.x + t.w : t.x} y2={t.y} stroke={pal.ink} strokeWidth={1} />
         ))}
@@ -299,7 +327,7 @@ function ModelView(p: ViewProps) {
       {/* The copies on top take no pointer: it stays on the key below, which would otherwise lose it to its copy, drop
           the highlight, take the pointer back and highlight again, over and over. */}
       <g pointerEvents="none">{top.map(k => keyNode(k, '-top'))}</g>
-      <g className={styles.tags} aria-hidden="true">
+      <g aria-hidden="true">
         {tags.map(t => (
           <g key={t.id} data-tag={t.id}>
             <rect x={t.x} y={t.y - (TAG.h / 2) * unit} width={t.w} height={TAG.h * unit} rx={(TAG.h / 2) * unit} fill={pal.ink} />
@@ -315,18 +343,24 @@ function ModelView(p: ViewProps) {
 /**
  * An instrument from each of its fixed views, side by side on a canvas of one fixed size: every instrument is drawn
  * as large as it fits, turned within its tilt range where that makes it larger. Pressed keys fill; the shown key gets an
- * accent ring. `only` draws one view, on a narrower canvas.
+ * accent ring. `only` draws one view, on a narrower canvas, without its label when a view switch beside it names it.
+ * The labels and the finger tags keep at least MIN_TEXT_PX on screen.
  */
-export function InstrumentDrawing(p: Omit<ViewProps, 'viewId' | 'tilt'> & { only?: string }) {
+export function InstrumentDrawing(p: Omit<ViewProps, 'viewId' | 'tilt' | 'tagZoom'> & { only?: string }) {
   const pal = usePalette();
+  const svg = useRef<SVGSVGElement>(null);
   const views = p.model.views.filter(v => p.only === undefined || v.id === p.only);
   const width = views.length > 1 ? CANVAS_W.two : CANVAS_W.one;
+  const drawn = useDrawnScale(svg, width);
+  const labelled = p.only === undefined || p.model.views.length === 1;
+  const labelFont = Math.max(LABEL_FONT, MIN_TEXT_PX.label / drawn);
+  const tagZoom = Math.max(1, MIN_TEXT_PX.tag / (TAG.font * drawn));
   const cellW = (width - GAP * (views.length - 1)) / views.length;
-  const cellH = CANVAS_H - LABEL_SPACE;
+  const cellH = CANVAS_H - (labelled ? labelFont + LABEL_PAD : 0);
   const ids = views.map(v => v.id).join(' ');
   const fit = useMemo(() => fitViews(p.model, ids.split(' '), cellW, cellH), [p.model, ids, cellW, cellH]);
   return (
-    <svg viewBox={`0 0 ${width} ${CANVAS_H}`} role="group" className={styles.canvas}
+    <svg ref={svg} viewBox={`0 0 ${width} ${CANVAS_H}`} role="group" className={styles.canvas}
       aria-label={`${p.model.name}: ${views.map(v => v.label.toLowerCase()).join(' and ')}`}>
       {views.map((v, i) => {
         const box = fit.boxes[i];
@@ -337,13 +371,15 @@ export function InstrumentDrawing(p: Omit<ViewProps, 'viewId' | 'tilt'> & { only
         return (
           <g key={v.id} data-view={v.id}>
             <g transform={transform}>
-              <ModelView {...p} viewId={v.id} tilt={fit.tilt} scale={fit.scale} cell={{
+              <ModelView {...p} viewId={v.id} tilt={fit.tilt} scale={fit.scale} tagZoom={tagZoom} cell={{
                 x0: box.x + box.w / 2 - cellW / 2 / fit.scale, x1: box.x + box.w / 2 + cellW / 2 / fit.scale,
                 y0: box.y + box.h / 2 - cellH / 2 / fit.scale, y1: box.y + box.h / 2 + cellH / 2 / fit.scale,
               }} />
             </g>
-            <text x={left + cellW / 2} y={CANVAS_H - 8} textAnchor="middle" fontSize={14} fontWeight={700}
-              fill={pal.text} fontFamily="'Atkinson Hyperlegible', system-ui, sans-serif">{v.label}</text>
+            {labelled && (
+              <text x={left + cellW / 2} y={CANVAS_H - LABEL_PAD / 2 - labelFont * 0.2} textAnchor="middle" fontSize={labelFont} fontWeight={700}
+                fill={pal.text} fontFamily="'Atkinson Hyperlegible', system-ui, sans-serif">{v.label}</text>
+            )}
           </g>
         );
       })}
