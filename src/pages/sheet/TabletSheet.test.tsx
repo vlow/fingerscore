@@ -108,6 +108,16 @@ describe('iPad landscape (1180 × 820)', () => {
     expect(card('Fingering')).toHaveAttribute('open');
   });
 
+  it('a second tap on the selected note unselects it, as on the desktop', async () => {
+    await openDoc(sampleDoc('asax'));
+    const [first] = notes();
+    await user.click(hit(first.id));
+    await fingeringOf(first.spelled.name);
+    expect(document.querySelector('[data-mark="selected"]')).toBeInTheDocument();
+    await user.click(hit(first.id));
+    expect(document.querySelector('[data-mark="selected"]')).toBeNull();
+  });
+
   it('no selection shows "No note selected"', async () => {
     await openDoc(sampleDoc('asax'));
     const box = inspector();

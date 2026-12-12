@@ -207,6 +207,18 @@ describe('phone (a finger at 390 px)', () => {
 describe('mouse at 700 px wide', () => {
   beforeEach(() => viewport(700, false));
 
+  it('a second tap on the selected note unselects it, as on the desktop', async () => {
+    await openDoc(sampleDoc('asax'));
+    const [first] = notes();
+    await user.click(hit(first.id));
+    await screen.findByRole('dialog', { name: `${first.spelled.name} · fingering` });
+    await user.keyboard('{Escape}');
+    expect(document.querySelector('[data-mark="selected"]')).toBeInTheDocument();
+    await user.click(hit(first.id));
+    expect(document.querySelector('[data-mark="selected"]')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('a click on a note opens the Note sheet; Esc closes it and focus returns to the paper', async () => {
     await openDoc(sampleDoc('asax'));
     const [first] = notes();

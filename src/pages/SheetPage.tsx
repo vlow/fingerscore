@@ -203,12 +203,10 @@ function Sheet({ doc }: { doc: Doc }) {
   };
   showOnInstrument.current = openFingering;
   // A tap on the paper in a touch layout (design 5): in View mode it opens the note's fingering, a tied continuation
-  // its tied note's. A tap on the selected note again reports null: it keeps the note.
+  // its tied note's. A tap on the selected note again reports null and unselects it, as a click does on the desktop.
   const tapNote = (id: string | null) => {
-    if (mode !== 'view') { select(id); return; }
-    const tapped = id ?? selectedId;
-    if (tapped === null) return;
-    openFingering(headOf(derived.events, tapped));
+    if (mode !== 'view' || id === null) { select(id); return; }
+    openFingering(headOf(derived.events, id));
   };
   // A pick in the Note sheet or the inspector says so, with Undo (design 6.1); the desktop panel has the page bar's Undo.
   const pickFingering = (variant: FingeringVariant, id: string, option: number | null) => {
