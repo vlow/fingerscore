@@ -28,11 +28,11 @@ function PhoneApp({ routes }: { routes: ReactElement }) {
   return <div className="app">{Frame ? <Frame>{routes}</Frame> : <main className="app-main">{routes}</main>}<ToastHost /></div>;
 }
 
-function TabletApp({ routes, portrait }: { routes: ReactElement; portrait: boolean }) {
+function TabletApp({ routes }: { routes: ReactElement }) {
   const { value, request } = useLazy(tabletFrameModule);
   useEffect(request, [request]);
   const Frame = value?.default;
-  return <div className="app">{Frame ? <Frame portrait={portrait}>{routes}</Frame> : <main className="app-main">{routes}</main>}<ToastHost /></div>;
+  return <div className="app">{Frame ? <Frame>{routes}</Frame> : <main className="app-main">{routes}</main>}<ToastHost /></div>;
 }
 
 export default function App() {
@@ -48,7 +48,7 @@ export default function App() {
     </Routes>
   );
   if (factor === 'phone') return <PhoneApp routes={routes} />;
-  if (factor !== 'desktop') return <TabletApp routes={routes} portrait={factor === 'tabletPortrait'} />;
+  if (factor !== 'desktop') return <TabletApp routes={routes} />;
   return (
     <div className="app">
       <Header />

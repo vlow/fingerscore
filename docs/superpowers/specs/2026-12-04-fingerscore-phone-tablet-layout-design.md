@@ -67,8 +67,7 @@ The names are the layouts, not devices: an Android tablet gets the tablet layout
 ### 4.3 Tablet frame (768 and up, coarse pointer)
 
 - **Sidebar**, 320 px: the instrument ("I play …"), Sheets · Scales · Fingerings, the footer links and the theme menu. The board's list of sheets in the sidebar comes with the library work of a later phase.
-- **Landscape:** the sidebar is fixed on the left; the toolbar's sidebar button hides it for more room.
-- **Portrait:** the sidebar is hidden and slides in over the content from the sidebar button, over a dim layer. A tap on the dim layer or on a link closes it. The board's swipe from the left edge is left out: Safari uses that edge for Back.
+- **Both orientations:** the sidebar is hidden and slides in over the content from the sidebar button, over a dim layer, without changing the page's width. A tap on the dim layer or on a link closes it. The sidebar is used instead of the sheet, the inspector together with it, so only the inspector takes room from the paper (owner, 2026-12-12; the landscape board's fixed sidebar is dropped). The board's swipe from the left edge is left out: Safari uses that edge for Back.
 
 ### 4.4 Pages without a phase 1 design
 
@@ -88,8 +87,8 @@ The line breaker (`breakSystems` in `src/render/layout.ts`) fills up to `MAX_BAR
 
   | Available system width | Format | Example |
   |---|---|---|
-  | over 860 px | the full width at zoom 1, as many bars as get 215 px each (860 ÷ 4) | iPad landscape with sidebar and inspector hidden (≈ 1100 px, 5 bars); added after the owner tried it, 2026-12-12 |
-  | 480 to 860 px | 860 units, 4 bars | iPad portrait (≈ 790 px, zoom 0.92); iPad landscape with sidebar and inspector open (≈ 500 px, zoom 0.58); iPhone sideways (≈ 700 px, zoom 0.81) |
+  | over 860 px | the full width at zoom 1, as many bars as get 215 px each (860 ÷ 4) | iPad landscape with the inspector hidden (≈ 1100 px, 5 bars); added after the owner tried it, 2026-12-12 |
+  | 480 to 860 px | 860 units, 4 bars | iPad portrait (≈ 790 px, zoom 0.92); iPad landscape with the inspector open (≈ 800 px, zoom 0.93); iPhone sideways (≈ 700 px, zoom 0.81) |
   | under 480 px | 430 units, 2 bars | iPhone upright (≈ 326 px, zoom 0.76) |
 
   (Builder's call to move the boundary by up to 60 px after seeing it on the emulated devices.)
@@ -119,7 +118,7 @@ After the phone board:
 After the iPad landscape board:
 
 - **Toolbar:** sidebar button, "‹ Sheets", title, Listen, Edit, Play mode, Share and more (⋯), inspector button.
-- **Paper:** four bars per line, also with the sidebar and the inspector both open (§5: about 500 px, zoom 0.58). Hiding either makes the notes larger.
+- **Paper:** four bars per line beside the inspector (§5: about 800 px, zoom 0.93). Hiding the inspector gives the paper the full width with five bars per line on an 11" iPad. The sidebar opens over the paper and leaves its width alone.
 - **Share and more (⋯):** a popover with the More sheet's items (§6.1).
 - **Inspector**, 300 px on the right, toggled from the toolbar: the selected note's fingering (or "No note selected · Tap a note to see its fingering here."), the instrument, the key stepper with the "sounds" line and fit check, Show on sheet. A tap on a note fills it; no sheet opens.
 
@@ -167,7 +166,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 
 - **Chunks.** The frame pieces load as one chunk per touch layout: `frame-phone` (tab bar, bottom sheet, toolbar) and `frame-tablet` (sidebar, inspector, toolbar). `useFormFactor()` knows the layout before the first render, so the shell requests only that chunk; desktop requests neither. The builder measures both with the bundle check and states their size against today's first visit; if a chunk is under about 3 KB brotli, bundling it into the shell may beat a separate request.
 - **No new dependencies.** Touch handling, media queries, Wake Lock and the Web Share API are browser APIs.
-- **Re-layout cost.** Lines break in two width steps (§5), so resizing a window or opening the sidebar re-lays the sheet only when it crosses a step. Rotating a tablet re-lays once.
+- **Re-layout cost.** Lines break in two width steps (§5), so resizing a window or hiding the inspector re-lays the sheet only when it crosses a step. Rotating a tablet re-lays once.
 - **More systems on a phone.** Two bars per line doubles the systems; the sheet renders all systems at once today. The builder measures a long sheet (the longest sample, and a 200-bar sheet) on a throttled phone profile: time to first paint of the sheet page and scroll smoothness. If it falls short, `content-visibility: auto` on systems is the first remedy.
 
 ## 9. Tests
@@ -182,6 +181,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **Edit on the phone:** hidden in phase 1 (owner, 2026-12-04).
 - **Two-page spread:** later, not phase 1 (owner, 2026-12-04).
 - **Share target and offline cache:** dropped (owner, 2026-12-04).
+- **Tablet sidebar:** an overlay in both orientations; it never narrows the sheet (owner, 2026-12-12).
 - **Full-width sheet on wide tablets:** above 860 px of room the paper stays at 1:1 and fills the width with more bars a line (owner, 2026-12-12).
 - **Tablet portrait inspector:** on the right, as in landscape, instead of docked under the paper (owner, 2026-12-07).
 - **Full-width touch Play mode:** bars per line follow the zoom, the paper always fills the width; opening zoom 75 % on a phone, 100 % on a tablet (owner, 2026-12-04, after trying the iPad).

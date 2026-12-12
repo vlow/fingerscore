@@ -73,8 +73,8 @@ const RAW: AppState[] = [
     open: async page => {
       await clean(page);
       const site = page.locator('nav[aria-label="Site"]').first();
-      // Visible everywhere but on a touch tablet in portrait, whose sidebar (with the footer links) is closed until the button opens it: attached there.
-      if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches) && (page.viewportSize()?.width ?? 0) >= 768 && (page.viewportSize()?.width ?? 0) < 1024) await expect(site).toBeAttached();
+      // Visible everywhere but on a touch tablet, whose sidebar (with the footer links) is closed until the button opens it: attached there.
+      if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches) && (page.viewportSize()?.width ?? 0) >= 768) await expect(site).toBeAttached();
       else await expect(site).toBeVisible();
     },
   },

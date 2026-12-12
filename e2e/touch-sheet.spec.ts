@@ -15,15 +15,14 @@ test('form factor: the project gets the layout it is named for', async ({ page }
     const box = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
     expect(box.y + box.height).toBeGreaterThan(size.height - 2);
     expect(box.width).toBeGreaterThan(size.width - 2);
-  } else if (project === 'tablet-landscape') {
-    // Tablet landscape: the sidebar stands open at the left edge.
-    const box = (await page.getByRole('complementary', { name: 'Sidebar' }).boundingBox())!;
+  } else {
+    // Tablet, both orientations: the sidebar is closed until the button opens it over the page, at the left edge.
+    const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+    await expect(sidebar).toBeHidden();
+    await page.getByRole('button', { name: 'Show sidebar' }).tap();
+    const box = (await sidebar.boundingBox())!;
     expect(box.x).toBeLessThan(2);
     expect(box.height).toBeGreaterThan(size.height - 2);
-  } else {
-    // Tablet portrait: the sidebar is closed until the button opens it over the page.
-    await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Show sidebar' })).toBeVisible();
   }
 });
 
@@ -105,26 +104,25 @@ test.describe('tablet landscape', () => {
 
   const systemWidth = (page: import('@playwright/test').Page) => page.getByTestId('system').first().evaluate(el => el.getBoundingClientRect().width);
 
-  test('with the sidebar and the inspector open the sheet lays out four bars a line', async ({ page }) => {
+  test('with the inspector open the sheet lays out four bars a line', async ({ page }) => {
     await openSampleSheet(page);
     // The sample starts with a pickup bar: four bars a line put bar 4 at the start of the second system.
     await expect(page.getByTestId('system').nth(1).locator('[data-bar-number]')).toHaveText('4');
   });
 
-  test('hiding the sidebar and then the inspector makes the paper wider', async ({ page }) => {
+  test('the sidebar opens over the sheet and leaves its width alone', async ({ page }) => {
     await openSampleSheet(page);
-    const withBoth = await systemWidth(page);
+    const before = await systemWidth(page);
     await page.getByRole('button', { name: 'Sidebar' }).tap();
-    await expect.poll(() => systemWidth(page)).toBeGreaterThan(withBoth);
-    const withoutSidebar = await systemWidth(page);
-    await page.getByRole('button', { name: 'Inspector' }).tap();
-    await expect.poll(() => systemWidth(page)).toBeGreaterThan(withoutSidebar);
-    expect(await fitsWidth(page)).toBe(true);
+    await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeVisible();
+    expect(await systemWidth(page)).toBe(before);
+    await page.getByRole('button', { name: 'Close sidebar' }).click({ position: { x: 1000, y: 400 } });
+    await expect(page.getByRole('complementary', { name: 'Sidebar' })).toBeHidden();
+    expect(await systemWidth(page)).toBe(before);
   });
 
-  test('with the sidebar and the inspector hidden the paper fills the width with five bars a line', async ({ page }) => {
+  test('with the inspector hidden the paper fills the width with five bars a line', async ({ page }) => {
     await openSampleSheet(page);
-    await page.getByRole('button', { name: 'Sidebar' }).tap();
     await page.getByRole('button', { name: 'Inspector' }).tap();
     // The column's padding (24 px a side) is all that is left beside the paper.
     const width = page.viewportSize()!.width;

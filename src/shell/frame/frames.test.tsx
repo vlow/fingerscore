@@ -74,14 +74,19 @@ describe('phone', () => {
 });
 
 describe('tablet', () => {
-  it('landscape: the sidebar is open with the instrument, three sections, footer links', async () => {
+  it('landscape: the sidebar is closed and opens over the content with the instrument, three sections, footer links', async () => {
     stub(1180, 820, true);
     await renderAt('/');
+    const toggle = screen.getByRole('button', { name: 'Show sidebar' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Close sidebar' })).toBeInTheDocument();
     const side = within(screen.getByRole('complementary', { name: 'Sidebar' }));
     expect(side.getByRole('button', { name: /I play/ })).toBeInTheDocument();
     expect(side.getAllByRole('link', { name: /Sheets|Scales|Fingerings/ })).toHaveLength(3);
     expect(side.getByRole('link', { name: 'Imprint' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Hide sidebar' })).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
   });
 
   it('portrait: sidebar closed, opens over the content, closes on Esc', async () => {
