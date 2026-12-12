@@ -14,13 +14,16 @@ export function handAndFinger(label: string): { hand: 'left' | 'right'; finger: 
   return { hand, finger: finger as Finger };
 }
 
-/** The fingers by number, as fingering charts count them: thumb 0, index 1, middle 2, ring 3, pinky 4. */
-const NUMBERED: Partial<Record<Finger, string>> = { thumb: '0', index: '1', middle: '2', ring: '3', pinky: '4' };
+/**
+ * The fingers as woodwind fingering charts count them: index 1, middle 2, ring 3 on each hand, the thumb T. The
+ * pinky, the palm keys and the side keys go by name.
+ */
+const NUMBERED: Partial<Record<Finger, string>> = { thumb: 'T', index: '1', middle: '2', ring: '3' };
 
 /**
- * The short name on a pressed key's tag: the hand's letter and the finger's number (L0 the left thumb, L1–L4, R1–R4),
- * and a word for what is no finger: "L palm", "R side" (a side key of the index finger). Short, so the tags stay clear
- * of the keys they point at where the keys sit close together (the flute).
+ * The short name on a pressed key's tag: the hand's letter and the finger's number or T (L1–L3, R1–R3, LT), as woodwind
+ * charts count them, and words for the rest: "L pinky", "L palm", "R side" (a side key of the index finger). Short,
+ * so the tags stay clear of the keys they point at where the keys sit close together (the flute).
  */
 export function fingerTag(label: string): string | null {
   const hf = handAndFinger(label);

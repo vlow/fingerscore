@@ -8,8 +8,8 @@ it('reads hand and finger from a key label', () => {
 
 it('names a pressed key\'s finger on its tag as the keys by finger do', () => {
   expect(['left thumb', 'left palm', 'left index', 'left middle', 'left ring', 'left pinky'].map(fingerTag))
-    .toEqual(['L0', 'L palm', 'L1', 'L2', 'L3', 'L4']);
+    .toEqual(['LT', 'L palm', 'L1', 'L2', 'L3', 'L pinky']);
   expect(['right index', 'right middle', 'right ring', 'right index, side', 'right little', 'right thumb'].map(fingerTag))
-    .toEqual(['R1', 'R2', 'R3', 'R side', 'R4', 'R0']);
+    .toEqual(['R1', 'R2', 'R3', 'R side', 'R pinky', 'RT']);
   expect(fingerTag('mouth')).toBeNull();
 });
