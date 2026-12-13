@@ -2,7 +2,9 @@ import { displayName, inst, type Family } from '../domain/instruments';
 import { keyName, mod12 } from '../domain/keys';
 import { validateDoc, type ImportedSheet } from '../domain/persistence';
 import type { Doc } from '../domain/types';
+import { markEntered } from '../shell/landing';
 import { probe, readJSON, writeJSON } from '../shell/storage';
+import { LIBRARY_KEY } from '../shell/storageKeys';
 
 /** `inst` is the instrument's display name, `key` the written key ("G major"), `fam` the instrument family. */
 export interface LibraryEntry { id: string; title: string; inst: string; key: string; fam: Family; savedAt: string; doc: Doc }
@@ -13,7 +15,6 @@ export const BLOCKED_MESSAGE = 'This browser blocks local storage. Use "Download
 export const FULL_MESSAGE = "Couldn't save — the browser storage may be full.";
 export const INCONSISTENT_MESSAGE = "This sheet can't be saved: its data is inconsistent.";
 
-const KEY = 'fingerscore.library.v1';
 const PROBE_KEY = 'fingerscore.library.probe';
 
 function newId(now: Date): string {
@@ -41,7 +42,7 @@ function toEntry(raw: unknown): LibraryEntry | null {
 
 /** Newest first. Invalid entries are skipped; corrupt or blocked storage gives an empty list. */
 export function listEntries(): LibraryEntry[] {
-  const raw = readJSON<unknown>('local', KEY);
+  const raw = readJSON<unknown>('local', LIBRARY_KEY);
   if (!Array.isArray(raw)) return [];
   const entries: LibraryEntry[] = [];
   for (const item of raw) {
@@ -63,7 +64,9 @@ export function saveEntry(doc: Doc, id: string | null, now: Date = new Date()): 
   const known = id !== null && all.some(e => e.id === id);
   const entry: LibraryEntry = { ...describe(doc), id: known ? id : newId(now), savedAt: now.toISOString(), doc };
   const next = [entry, ...all.filter(e => e.id !== entry.id)];
-  return writeJSON('local', KEY, next) ? { ok: true, entry } : { ok: false, message: FULL_MESSAGE };
+  if (!writeJSON('local', LIBRARY_KEY, next)) return { ok: false, message: FULL_MESSAGE };
+  markEntered();
+  return { ok: true, entry };
 }
 
 /**
@@ -83,7 +86,9 @@ export function addSheets(sheets: ImportedSheet[], now: Date = new Date()): AddR
   });
   // The sort is stable: sheets saved at the same time keep the file's order, ahead of the entries already stored.
   const next = [...added, ...all].sort((a, b) => (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0));
-  return writeJSON('local', KEY, next) ? { ok: true, entries: added } : { ok: false, message: FULL_MESSAGE };
+  if (!writeJSON('local', LIBRARY_KEY, next)) return { ok: false, message: FULL_MESSAGE };
+  markEntered();
+  return { ok: true, entries: added };
 }
 
 /** Returns the removed entry so the caller can offer undo; null when the id is unknown or the write fails. */
@@ -91,7 +96,7 @@ export function deleteEntry(id: string): LibraryEntry | null {
   const all = listEntries();
   const removed = all.find(e => e.id === id);
   if (!removed) return null;
-  return writeJSON('local', KEY, all.filter(e => e.id !== id)) ? removed : null;
+  return writeJSON('local', LIBRARY_KEY, all.filter(e => e.id !== id)) ? removed : null;
 }
 
 /** The message for a library write that just failed: blocked storage, else full storage. */
@@ -104,5 +109,5 @@ export function restoreEntry(entry: LibraryEntry): boolean {
   const all = listEntries().filter(e => e.id !== entry.id);
   const at = all.findIndex(e => e.savedAt < entry.savedAt);
   all.splice(at === -1 ? all.length : at, 0, entry);
-  return writeJSON('local', KEY, all);
+  return writeJSON('local', LIBRARY_KEY, all);
 }

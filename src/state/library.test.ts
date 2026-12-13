@@ -82,7 +82,7 @@ describe('library', () => {
 
   it('leaves no probe key behind', () => {
     saveEntry(sampleDoc('asax'), null);
-    expect(localStorage.length).toBe(1);
+    expect(Object.keys(localStorage).sort()).toEqual(['fingerscore.entered', 'fingerscore.library.v1']);
   });
 
   it('writeFailureMessage tells blocked storage from full storage', () => {
