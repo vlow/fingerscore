@@ -59,7 +59,7 @@ test('Scales: the folded settings open and change the scale; a transposing instr
 
 test('Scales: Play mode opens from the button; a preview tap opens the fingering', async ({ page }, info) => {
   await openScales(page);
-  await page.locator('[data-preview] [data-chart-hit]').first().tap();
+  await page.locator('[data-preview] [data-note-hit]').first().tap();
   if (projectOf(info) === 'phone') {
     await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -98,6 +98,28 @@ test('Scales: a tap on a note\'s head selects it with the sheet\'s mark and show
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('Scales: a tap on a note\'s chart selects it too, and a second tap there unselects it', async ({ page }, info) => {
+  await openScales(page);
+  const column = page.locator('[data-preview] [data-note-hit]').nth(3);
+  // The chart is the lower part of the note's column: tap well below the staff.
+  // Tapped by position inside the column, which Playwright scrolls to and waits on until it stands still.
+  const tapChart = async () => {
+    const box = (await column.boundingBox())!;
+    await column.tap({ position: { x: box.width / 2, y: box.height * 0.8 } });
+  };
+  const mark = page.locator('[data-preview] [data-mark="selected"]');
+  await tapChart();
+  await expect(mark).toBeVisible();
+  if (projectOf(info) === 'phone') {
+    // The Note sheet arrives a moment after the tap: close it once it is there.
+    await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await tapChart();
+  await expect(mark).toHaveCount(0);
+});
+
 test('Scales: print shows the desktop-width scale and not the preview', async ({ page }) => {
   await openScales(page, { range: 'all', direction: 'updown' });
   await page.emulateMedia({ media: 'print' });
@@ -125,7 +147,7 @@ test('Scales on a tablet: a toolbar, and the inspector beside the preview that t
   await expect(inspector).toBeHidden();
   // Without the inspector the preview takes the width.
   await expect.poll(async () => (await page.locator('[data-preview]').boundingBox())!.width).toBeGreaterThan(preview.width);
-  await page.locator('[data-preview] [data-chart-hit]').nth(2).tap();
+  await page.locator('[data-preview] [data-note-hit]').nth(2).tap();
   await expect(inspector.locator('[data-fingering-panel]')).toBeVisible();
 });
 

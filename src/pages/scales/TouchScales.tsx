@@ -99,9 +99,9 @@ function Choices({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
 }
 
 /**
- * The scale fitted to the width; and what prints instead: the desktop's scale, as the PDF has it. A tap in a note's
- * column selects it and opens its fingering (`open`), a tap on the selected note unselects it; a tap on a chart opens
- * its fingering and selects the note, as on the sheet.
+ * The scale fitted to the width; and what prints instead: the desktop's scale, as the PDF has it. A tap anywhere in a
+ * note's column, its chart included, selects it and opens its fingering (`open`); a tap on the selected note unselects
+ * it, as on the sheet.
  */
 function Preview({ parts, open }: { parts: ScalesParts; open(index: number): void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -111,7 +111,7 @@ function Preview({ parts, open }: { parts: ScalesParts; open(index: number): voi
     if (index === null) parts.select(null);
     else select(index);
   };
-  const staff = { ...parts.staff, format: fit.format, onChartClick: select, selectedIndex: parts.selected, onSelect };
+  const staff = { ...parts.staff, format: fit.format, selectedIndex: parts.selected, onSelect };
   return (
     <>
       <div ref={box} className={t.preview} data-preview="" data-print-hide="" style={{ '--scale-zoom': fit.zoom } as CSSProperties}>

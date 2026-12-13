@@ -38,7 +38,6 @@ const caption = () => within(preview()).getByRole('heading', { level: 2 }).textC
 const foldHead = () => [...document.querySelectorAll('summary')].find(h => h.firstElementChild?.textContent === 'Settings')!;
 const types = () => screen.getByRole('group', { name: 'Scale' });
 const keys = () => screen.getByRole('group', { name: 'Key' });
-const chartHits = () => [...preview().querySelectorAll<SVGRectElement>('[data-chart-hit]')];
 const noteHits = () => [...preview().querySelectorAll<SVGRectElement>('[data-note-hit]')];
 /** The name of the note the preview marks as selected, or null. */
 const marked = () => {
@@ -133,7 +132,7 @@ describe('phone (390 × 844)', () => {
 
   it('a tap on a chart opens its fingering in a sheet named for the note', async () => {
     await renderScales();
-    fireEvent.click(chartHits()[2]);
+    fireEvent.click(noteHits()[2]);
     const sheet = await screen.findByRole('dialog', { name: 'E4 · fingering' });
     await user.click(within(sheet).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -157,7 +156,7 @@ describe('phone (390 × 844)', () => {
 
   it('a tap on a chart selects its note too; a change of key clears the selection', async () => {
     await renderScales();
-    fireEvent.click(chartHits()[1]);
+    fireEvent.click(noteHits()[1]);
     const sheet = await screen.findByRole('dialog', { name: 'D4 · fingering' });
     expect(marked()).toBe('D4');
     await user.click(within(sheet).getByRole('button', { name: 'Done' }));
@@ -173,7 +172,7 @@ describe('phone (390 × 844)', () => {
   it('a change of key clears the picks, as on the desktop, and the Note sheet then opens on a note of the new scale', async () => {
     await renderScales();
     await user.click(within(keys()).getByRole('button', { name: 'F · sounds A♭' }));   // B♭4 has four fingerings
-    fireEvent.click(chartHits()[3]);
+    fireEvent.click(noteHits()[3]);
     const sheet = await screen.findByRole('dialog', { name: 'B♭4 · fingering' });
     // A pick in the sheet: an alternate that is not the automatic one.
     const alternate = within(sheet).getAllByRole('button').find(b => /^Alternate \d/.test(b.textContent ?? ''))!;
@@ -184,7 +183,7 @@ describe('phone (390 × 844)', () => {
     await user.click(within(keys()).getByRole('button', { name: 'G · sounds B♭' }));
     expect(screen.queryByText(/· 1 changed by you$/)).toBeNull();
     expect(document.querySelectorAll('[data-overridden]')).toHaveLength(0);
-    fireEvent.click(chartHits()[0]);
+    fireEvent.click(noteHits()[0]);
     const names = [...preview().querySelectorAll('[data-name]')].map(n => n.textContent);
     // The sheet's title is a note of the new scale.
     expect(await screen.findByRole('dialog', { name: new RegExp(`^(${names.join('|')}) · fingering$`) })).toBeInTheDocument();
@@ -291,7 +290,7 @@ describe('tablet (820 × 1180)', () => {
 
   it('a tap on a chart fills the Fingering card with the note, and brings a hidden inspector back', async () => {
     await renderScales();
-    fireEvent.click(chartHits()[2]);
+    fireEvent.click(noteHits()[2]);
     await within(fingeringHead()).findByText('E4');
     expect(inspector()!.querySelector('[data-fingering-panel]')).not.toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -299,7 +298,7 @@ describe('tablet (820 × 1180)', () => {
     await user.click(inspectorButton());
     expect(inspector()).toBeNull();
     expect(inspectorButton()).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(chartHits()[3]);
+    fireEvent.click(noteHits()[3]);
     await within(fingeringHead()).findByText('F4');
     expect(inspectorButton()).toHaveAttribute('aria-pressed', 'true');
   });
@@ -339,7 +338,7 @@ describe('tablet (820 × 1180)', () => {
     expect(inspector()).not.toBeNull();
     await user.click(fingeringHead());
     await waitFor(() => expect(fingeringHead().parentElement).not.toHaveAttribute('open'));
-    fireEvent.click(chartHits()[0]);
+    fireEvent.click(noteHits()[0]);
     await waitFor(() => expect(fingeringHead().parentElement).toHaveAttribute('open'));
   });
 
@@ -373,7 +372,7 @@ describe('tablet (820 × 1180)', () => {
 
   it('Esc in the inspector\'s fingering closes it and brings the focus to the Inspector button', async () => {
     await renderScales();
-    fireEvent.click(chartHits()[1]);
+    fireEvent.click(noteHits()[1]);
     await within(fingeringHead()).findByText('D4');
     await user.click(within(inspector()!).getByRole('button', { name: 'Next note' }));
     await within(fingeringHead()).findByText('E4');

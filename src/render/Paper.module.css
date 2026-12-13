@@ -1,5 +1,7 @@
 /* The printed sheet, after the prototype paper (Editor.dc.html). */
 .paper {
+  /* A tap on a note shows the selection mark; Safari's dark tap flash on the click columns would only flicker. */
+  -webkit-tap-highlight-color: transparent;
   width: var(--paper-w, 940px);
   margin: 0 auto;
   padding: 48px 40px 36px;

@@ -267,9 +267,9 @@ const RAW: AppState[] = [
       await clean(page, '/scales');
       await expect(scalesPage(page)).toBeVisible();
       const button = page.getByRole('button', { name: 'Fingering', exact: true });
-      // The phone and the tablets have no Fingering button: a tap on a chart opens the note's fingering (design 4.4).
+      // The phone and the tablets have no Fingering button: a tap in a note's column opens its fingering (design 4.4).
       if (await button.count() > 0) await button.click();
-      else await page.locator('[data-chart-hit]').first().click();
+      else await page.locator('[data-note-hit]').first().click();
     },
   },
   {
