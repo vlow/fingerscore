@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { TUNES } from '../../content/tunes';
 import { inst } from '../../domain/instruments';
 import { useFormFactor } from '../../shell/formFactor';
@@ -11,6 +11,7 @@ import { InstrumentMenu, TitleMenu } from '../../ui/touch/TabletPage';
 import { Icon, SIDEBAR } from '../sheet/sheetIcons';
 import MiniStaff from './MiniStaff';
 import NewSheet from './NewSheet';
+import ShowAll from './ShowAll';
 import SheetList from './SheetList';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
@@ -67,11 +68,19 @@ const Tunes = ({ parts, phone }: { parts: StartParts; phone: boolean }) => (
   </SwipeRow>
 );
 
+interface Props { parts: StartParts; phone: boolean }
+
+/** The Sheets home on a phone or a tablet; at "/?view=all", Show all (spec 7). */
+export default function TouchStart(props: Props) {
+  const [params] = useSearchParams();
+  return params.get('view') === 'all' ? <ShowAll {...props} /> : <Home {...props} />;
+}
+
 /**
  * The Sheets home on a phone or a tablet (spec 5): the instrument, the newest sheets, New sheet, and the tunes. With no
  * sheet yet, Import a song and Try a sample take the sheets' place.
  */
-export default function TouchStart({ parts, phone }: { parts: StartParts; phone: boolean }) {
+function Home({ parts, phone }: Props) {
   const formFactor = useFormFactor();
   const sidebar = useSidebar();
   const menuId = useId();

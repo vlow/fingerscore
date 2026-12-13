@@ -48,18 +48,26 @@ export function Incipit({ entry }: { entry: LibraryEntry }) {
   return <Staff notes={notes} />;
 }
 
+interface ConfirmProps {
+  title: string;
+  onDelete(): void;
+  onKeep(): void;
+  /** A CSS module with .confirm, .ask, .confirmDelete and .keep: the gallery's, or touch Show all's, sized for a finger. */
+  look?: CSSModuleClasses;
+}
+
 /** "Delete? [Delete] [Keep]" in place of a sheet's controls. Takes focus when it appears; Escape keeps the sheet. */
-function ConfirmDelete({ title, onDelete, onKeep }: { title: string; onDelete(): void; onKeep(): void }) {
+export function ConfirmDelete({ title, onDelete, onKeep, look = s }: ConfirmProps) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => { first.current?.focus(); }, []);
   return (
     <span
-      role="group" aria-label={`Delete ${title}?`} className={s.confirm}
+      role="group" aria-label={`Delete ${title}?`} className={look.confirm}
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onKeep(); } }}
     >
-      <span className={s.ask} aria-hidden="true">Delete?</span>
-      <button ref={first} type="button" className={s.confirmDelete} onClick={onDelete}>Delete</button>
-      <button type="button" className={s.keep} onClick={onKeep}>Keep</button>
+      <span className={look.ask} aria-hidden="true">Delete?</span>
+      <button ref={first} type="button" className={look.confirmDelete} onClick={onDelete}>Delete</button>
+      <button type="button" className={look.keep} onClick={onKeep}>Keep</button>
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { lazyModule, lazyView } from '../../shell/lazy';
 import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import TouchPopover from '../../ui/touch/TouchPopover';
+import type { ShowAllState } from './ShowAll';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
 import n from './NewSheet.module.css';
@@ -119,7 +120,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
       case 'library':
         close();
         parts.bumpLibrary();
-        navigate('/?view=all');
+        navigate('/?view=all', { state: { libraryNote: outcome.message } satisfies ShowAllState });
         break;
       case 'unsaved':
         parts.openUnsaved(outcome.doc, file.name);

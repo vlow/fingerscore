@@ -247,6 +247,9 @@ describe('tablet (1180 × 820)', () => {
     expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
     expect(listEntries().map(e => e.title)).toEqual(['Sheet 1', 'L2', 'L1']);
     expect(yourSheets()).toHaveTextContent('L2');
+    // Show all says what the import added.
+    expect(screen.getByRole('heading', { level: 1, name: 'Your sheets' })).toBeInTheDocument();
+    expect(within(yourSheets()).getByText('✓ 2 sheets added to your sheets')).toBeInTheDocument();
   });
 
   it('a second drop while a file is read is ignored: the library is added once', async () => {
