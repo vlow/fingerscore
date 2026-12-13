@@ -104,3 +104,31 @@ test('Play mode on Scales: the paper fills the width and the notes per line foll
   await expect.poll(fills).toBeLessThanOrEqual(2);
   await expect.poll(notesOnFirstLine).toBe(SCALE_LARGER_NOTES[project]);
 });
+
+// Turning the device in a scale's Play mode: the notes per line follow the new width and the paper still fills it.
+// (A sheet keeps its reading position through a change of line format; a scale does not yet: its Play mode has no layout to restore from.)
+test('Play mode on Scales: a rotation re-lays the lines and the paper fills the width', async ({ page }, info) => {
+  const project = projectOf(info);
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('fingerscore.scales', JSON.stringify({ range: 'all', direction: 'updown' }));
+  });
+  await page.goto('/scales');
+  await page.getByRole('button', { name: 'Play mode' }).tap();
+  await page.getByRole('dialog', { name: 'How to use Play mode' }).getByRole('button', { name: 'Close' }).tap();
+  const scroller = page.getByTestId('play-scroller');
+  const zoomed = page.getByTestId('play-zoom');
+  await expect(zoomed).toBeVisible();
+  const notesOnFirstLine = async () => (await scroller.locator('[data-line-box] p').first().textContent())!.split(', ').length;
+  const fills = async () => Math.abs((await zoomed.boundingBox())!.width - ((await scroller.evaluate(el => el.clientWidth)) - 24));
+  expect(await fills()).toBeLessThanOrEqual(2);
+  const before = await notesOnFirstLine();
+
+  // A phone turned sideways stays a phone; a tablet changes between landscape and portrait.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: height, height: width });
+  await expect.poll(notesOnFirstLine, `notes on the first line change from ${before} (${project})`).not.toBe(before);
+  await expect.poll(fills).toBeLessThanOrEqual(2);
+});

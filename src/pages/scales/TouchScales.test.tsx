@@ -132,6 +132,26 @@ describe('phone (390 × 844)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('a change of key clears the picks, as on the desktop, and the Note sheet then opens on a note of the new scale', async () => {
+    await renderScales();
+    await user.click(within(keys()).getByRole('button', { name: 'F · sounds A♭' }));   // B♭4 has four fingerings
+    fireEvent.click(chartHits()[3]);
+    const sheet = await screen.findByRole('dialog', { name: 'B♭4 · fingering' });
+    // A pick in the sheet: an alternate that is not the automatic one.
+    const alternate = within(sheet).getAllByRole('button').find(b => /^Alternate \d/.test(b.textContent ?? ''))!;
+    await user.click(alternate);
+    expect(screen.getByText(/· 1 changed by you$/)).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Done' }));
+    // The sheet is modal: change the key after closing it.
+    await user.click(within(keys()).getByRole('button', { name: 'G · sounds B♭' }));
+    expect(screen.queryByText(/· 1 changed by you$/)).toBeNull();
+    expect(document.querySelectorAll('[data-overridden]')).toHaveLength(0);
+    fireEvent.click(chartHits()[0]);
+    const names = [...preview().querySelectorAll('[data-name]')].map(n => n.textContent);
+    // The sheet's title is a note of the new scale.
+    expect(await screen.findByRole('dialog', { name: new RegExp(`^(${names.join('|')}) · fingering$`) })).toBeInTheDocument();
+  });
+
   it('Play mode is a button with the screen icon that opens Play mode', async () => {
     await renderScales();
     const button = screen.getByRole('button', { name: 'Play mode' });

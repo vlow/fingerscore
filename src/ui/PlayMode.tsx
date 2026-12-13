@@ -284,7 +284,11 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
     };
     onResize();
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    // A turned device can report its new size to the window before the scroller has it (a wide scale was laid out in the old width): read again when the scroller itself changes.
+    const scroller = scrollerRef.current;
+    const observer = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    if (scroller) observer?.observe(scroller);
+    return () => { window.removeEventListener('resize', onResize); observer?.disconnect(); };
   }, [measure]);
 
   // The keys work from the first moment, and everything else on the page is out of reach while play mode is open.
