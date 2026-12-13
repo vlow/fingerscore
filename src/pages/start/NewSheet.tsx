@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ChangeEvent, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { TUNES } from '../../content/tunes';
 import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
@@ -71,17 +71,27 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
   const [status, setStatus] = useState<Status>(IDLE);
   const samplesId = useId();
   const keyId = useId();
+  // One read at a time, from Files or a drop. Closing abandons the read under way: its result is dropped.
+  const reading = useRef(false);
+  const run = useRef(0);
 
   const close = () => {
+    run.current++;
+    reading.current = false;
     setStatus(IDLE);
     onClose();
   };
 
   /** Reads a song, a saved sheet or a library, and goes where it leads. */
   async function read(file: File) {
+    if (reading.current) return;
+    reading.current = true;
+    const id = ++run.current;
     parts.setError(null);
     setStatus({ kind: 'reading', file: file.name });
     const outcome = await readImportFile(file);
+    if (id !== run.current) return;
+    reading.current = false;
     switch (outcome.kind) {
       case 'song':
         setStatus(IDLE);
@@ -108,10 +118,6 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
     }
   }
 
-  const onFile = (file: File) => {
-    if (status.kind !== 'reading') void read(file);
-  };
-
   // A drop opens the New sheet with its file: read it once, when it arrives.
   useEffect(() => {
     if (open && dropped) void read(dropped);
@@ -120,8 +126,8 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
   const body = (
     <div className={n.body}>
       <div className={n.group}>
-        <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={onFile} />
-        <FileRow label="Open a saved sheet or library" accept={ACCEPT_SHEETS} onFile={onFile} />
+        <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={read} />
+        <FileRow label="Open a saved sheet or library" accept={ACCEPT_SHEETS} onFile={read} />
       </div>
       <StatusLine status={status} />
       {parts.error && <p role="alert" className={n.error}>{parts.error}</p>}

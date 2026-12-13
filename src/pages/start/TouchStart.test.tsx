@@ -4,10 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { writeMidi, type MidiEvent } from 'midi-file';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { sampleDoc } from '../../domain/fixture';
-import { serializeLibrary } from '../../domain/persistence';
+import { serializeFile, serializeLibrary } from '../../domain/persistence';
 import { DEFAULT_PREFS } from '../../domain/transpose';
 import TabletFrame from '../../shell/frame/TabletFrame';
-import { listEntries, saveEntry } from '../../state/library';
+import { FULL_MESSAGE, listEntries, saveEntry } from '../../state/library';
 import { useApp } from '../../state/store';
 import Start, { touchStartModule } from '../Start';
 
@@ -162,6 +162,24 @@ describe('phone (390 × 844)', () => {
     expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
   });
 
+  it('a saved sheet that cannot be stored opens unsaved, with today\'s message in the dialog', async () => {
+    await renderStart();
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k === 'fingerscore.library.v1') throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, k, v);
+    });
+    await user.click(screen.getByRole('button', { name: 'Import a song' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const file = new File([serializeFile({ ...sampleDoc('fl'), title: 'Too much' })], 'too-much.fingerscore.json', { type: 'application/json' });
+    await user.upload(within(dialog).getByLabelText('Open a saved sheet or library'), file);
+    expect(await within(dialog).findByText('✓ "Too much" opened — it could not be saved in this browser.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(FULL_MESSAGE);
+    expect(within(dialog).getByRole('link', { name: 'Open sheet →' })).toHaveAttribute('href', '/sheet');
+    expect(useApp.getState().doc?.title).toBe('Too much');
+    expect(useApp.getState().libraryId).toBeNull();
+  });
+
   it('a file that cannot be read shows its error inside the dialog', async () => {
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
@@ -216,6 +234,28 @@ describe('tablet (1180 × 820)', () => {
     expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
     expect(listEntries().map(e => e.title)).toEqual(['Sheet 1', 'L2', 'L1']);
     expect(yourSheets()).toHaveTextContent('L2');
+  });
+
+  it('a second drop while a file is read is ignored: the library is added once', async () => {
+    await renderStart();
+    const text = serializeLibrary([1, 2].map(n => ({ title: `L${n}`, inst: '', key: '', fam: '', savedAt: `2026-11-2${n}T10:00:00.000Z`, doc: { ...sampleDoc('fl'), title: `L${n}` } })));
+    const line = screen.getByText('Drop a song here, or drag one in from Files in Split View');
+    fireEvent.drop(line, { dataTransfer: { files: [new File([text], 'a.json', { type: 'application/json' })] } });
+    fireEvent.drop(line, { dataTransfer: { files: [new File([text], 'b.json', { type: 'application/json' })] } });
+    await waitFor(() => expect(where).toBe('/?view=all'));
+    expect(listEntries()).toHaveLength(2);
+  });
+
+  it('closing the New sheet during a read drops its result', async () => {
+    saveSheets(1);
+    await renderStart();
+    const text = serializeLibrary([1].map(n => ({ title: `L${n}`, inst: '', key: '', fam: '', savedAt: `2026-11-2${n}T10:00:00.000Z`, doc: { ...sampleDoc('fl'), title: `L${n}` } })));
+    fireEvent.drop(screen.getByText('Drop a song here, or drag one in from Files in Split View'), { dataTransfer: { files: [new File([text], 'a.json', { type: 'application/json' })] } });
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('button', { name: 'Done' }));
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
+    expect(where).toBe('/');
+    await user.click(screen.getByRole('button', { name: '+ New sheet' }));
+    expect(within(screen.getByRole('dialog', { name: 'New sheet' })).queryByRole('status')).toBeNull();
   });
 
   it('with no sheet yet: Import a song and Try a sample, no cards', async () => {
