@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject } 
 import { Link, useNavigate } from 'react-router';
 import { TUNES } from '../../content/tunes';
 import type { ParsedSong } from '../../import/types';
+import { lazyModule, lazyView } from '../../shell/lazy';
 import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import TouchPopover from '../../ui/touch/TouchPopover';
-import ChoosePart from './ChoosePart';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
 import n from './NewSheet.module.css';
@@ -29,6 +29,13 @@ type Status =
   | { kind: 'error'; message: string };
 
 const IDLE: Status = { kind: 'idle' };
+
+/**
+ * Choose a part is a chunk of its own, shared with the Tracks page: the home loads it only when a song needs a part
+ * chosen. While it loads the sheet says so; a failed load shows the reload notice in the sheet.
+ */
+export const choosePartModule = lazyModule(() => import('./ChoosePart').then(m => m.default));
+const ChoosePart = lazyView(choosePartModule, { compact: true, fallback: <p role="status" className={n.status}>Loading…</p> });
 
 /** A file input dressed as a row: the label is the row, the input stays for keyboards and screen readers. */
 function FileRow({ label, accept, onFile }: { label: string; accept: string; onFile(file: File): void }) {

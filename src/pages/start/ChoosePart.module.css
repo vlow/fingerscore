@@ -38,6 +38,16 @@
   overflow-wrap: anywhere;
 }
 
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--c-error-bg);
+  color: var(--c-error);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .make {
   min-height: 48px;
   padding: 0 18px;

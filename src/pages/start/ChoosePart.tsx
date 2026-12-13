@@ -7,7 +7,6 @@ import TrackOptions from '../tracks/TrackOptions';
 import TrackRows from '../tracks/TrackRows';
 import { clock, useTrackChooser, type TrackChooser } from '../tracks/useTrackChooser';
 import c from './ChoosePart.module.css';
-import n from './NewSheet.module.css';
 
 /** The Options line's value from the chooser: track ids become part names. */
 function summaryOf({ opts, rows, selected }: TrackChooser): string {
@@ -46,7 +45,7 @@ export default function ChoosePart({ song, onBack }: { song: ParsedSong; onBack(
       <FoldCard title="Options" value={summaryOf(chooser)} open={optionsOpen} onToggle={setOptionsOpen}>
         <TrackOptions chooser={chooser} />
       </FoldCard>
-      {error && <p role="alert" className={n.error}>{error}</p>}
+      {error && <p role="alert" className={c.error}>{error}</p>}
       <button type="button" className={c.make} {...routeIntent('/sheet')} onClick={chooser.make} disabled={!selected.usable}>
         Make the sheet from {selected.track.name}
       </button>
