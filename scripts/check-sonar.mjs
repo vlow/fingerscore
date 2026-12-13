@@ -1,6 +1,9 @@
-// Zero-violation rule: fails when SonarCloud lists any open issue on a branch, whatever the quality gate's thresholds
-// allow. Runs in the sonar job of .github/workflows/ci.yml after the scan, with no npm install: plain Node, no packages.
-// Usage: SONAR_BRANCH=<branch> [SONAR_TOKEN=<token>] node scripts/check-sonar.mjs
+// Zero-violation rule: fails when SonarCloud lists any open issue on a pull request or a branch, whatever the quality
+// gate's thresholds allow. Runs in the sonar job of .github/workflows/ci.yml after the scan, with no npm install: plain
+// Node, no packages. SonarCloud's free plan analyses main and pull requests only, so work on a branch is checked
+// through its pull request.
+// Usage: SONAR_PULL_REQUEST=<number> [SONAR_TOKEN=<token>] node scripts/check-sonar.mjs
+//        SONAR_BRANCH=main [SONAR_TOKEN=<token>] node scripts/check-sonar.mjs
 import { pathToFileURL } from 'node:url';
 
 const HOST = 'https://sonarcloud.io';
@@ -17,6 +20,24 @@ function plain(text) {
   return String(text).replace(/[\r\n\u0000-\u001f\u007f]/g, ' ');
 }
 
+/**
+ * What to check, from the environment: a pull request by its number (SONAR_PULL_REQUEST) or a branch by its name
+ * (SONAR_BRANCH). Returns the query for the issues API, the name for the log and the page to look at; null without
+ * either, or with a pull request that is not a number.
+ */
+export function targetOf(env) {
+  if (env.SONAR_PULL_REQUEST) {
+    const n = env.SONAR_PULL_REQUEST;
+    if (!/^\d+$/.test(n)) return null;
+    return { query: `pullRequest=${n}`, name: `pull request ${n}`, page: `${HOST}/project/issues?id=${PROJECT}&pullRequest=${n}&resolved=false` };
+  }
+  if (env.SONAR_BRANCH) {
+    const b = encodeURIComponent(env.SONAR_BRANCH);
+    return { query: `branch=${b}`, name: loggable(env.SONAR_BRANCH), page: `${HOST}/project/issues?id=${PROJECT}&branch=${b}&resolved=false` };
+  }
+  return null;
+}
+
 /** One line per issue, as the log shows it; a last line counts the issues past the first page. */
 export function describeIssues({ total, issues }) {
   const lines = issues.map(i => {
@@ -30,12 +51,12 @@ export function describeIssues({ total, issues }) {
 }
 
 async function main() {
-  const branch = process.env.SONAR_BRANCH;
-  if (!branch) {
-    console.error('check-sonar: set SONAR_BRANCH to the analysed branch.');
+  const target = targetOf(process.env);
+  if (!target) {
+    console.error('check-sonar: set SONAR_PULL_REQUEST to the pull request\'s number, or SONAR_BRANCH to main.');
     process.exit(2);
   }
-  const url = `${HOST}/api/issues/search?componentKeys=${PROJECT}&branch=${encodeURIComponent(branch)}&resolved=false&ps=${PAGE}`;
+  const url = `${HOST}/api/issues/search?componentKeys=${PROJECT}&${target.query}&resolved=false&ps=${PAGE}`;
   const headers = process.env.SONAR_TOKEN ? { Authorization: `Bearer ${process.env.SONAR_TOKEN}` } : {};
   const res = await fetch(url, { headers });
   if (!res.ok) {
@@ -43,7 +64,7 @@ async function main() {
     process.exit(2);
   }
   const body = await res.json();
-  const name = loggable(branch);
+  const { name } = target;
   const lines = describeIssues(body);
   if (lines.length === 0) {
     console.log(`check-sonar: no open issues on ${name}.`);
@@ -51,7 +72,7 @@ async function main() {
   }
   console.error(`check-sonar: ${Number(body.total)} open issue(s) on ${name}. The rule is zero:`);
   for (const l of lines) console.error(`  ${l}`);
-  console.error(`  ${HOST}/project/issues?id=${PROJECT}&branch=${encodeURIComponent(branch)}&resolved=false`);
+  console.error(`  ${target.page}`);
   process.exit(1);
 }
 

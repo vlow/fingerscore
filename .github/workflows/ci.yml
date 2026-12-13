@@ -1,16 +1,21 @@
 name: CI
 
-# Every push runs four jobs in order: build and tests, nginx, Trivy, SonarCloud. Each waits for the one before it.
-# A push of a version tag (v*) also runs the release check.
+# Four jobs in order: build and tests, nginx, Trivy, SonarCloud. Each waits for the one before it. They run for a pull
+# request into main (each push to it), for a push to main, for a version tag (v*), which also runs the release check,
+# and on demand for any branch (Run workflow). SonarCloud's free plan analyses main and pull requests, not other
+# branches: work on a branch is checked through its pull request.
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 
-# A newer push to the same branch cancels the run of the older one. Tag runs are never cancelled.
+# A newer push to the same branch or pull request cancels the run of the older one. Tag runs are never cancelled.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 permissions:
   contents: read
@@ -143,6 +148,8 @@ jobs:
   sonar:
     name: SonarCloud
     needs: trivy
+    # The free plan analyses no branch but main: a run started by hand on another branch skips this job.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -157,11 +164,17 @@ jobs:
       - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      # Zero-violation rule: any open issue on the branch fails the run, also one the gate's thresholds would let pass.
-      # Tags are analysed as part of their branch's run, so the step runs for branches only.
-      - name: No open Sonar issues
-        if: github.ref_type == 'branch'
+      # Zero-violation rule: any open issue fails the run, also one the gate's thresholds would let pass. A pull request
+      # is checked as a pull request; main as main. Tags are analysed as part of main's run.
+      - name: No open Sonar issues (pull request)
+        if: github.event_name == 'pull_request'
         run: node scripts/check-sonar.mjs
         env:
-          SONAR_BRANCH: ${{ github.ref_name }}
+          SONAR_PULL_REQUEST: ${{ github.event.pull_request.number }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: No open Sonar issues (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/check-sonar.mjs
+        env:
+          SONAR_BRANCH: main
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

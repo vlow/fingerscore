@@ -251,7 +251,7 @@ There is no sync between browsers or devices, and none is planned: the app has n
 
 ## Checks
 
-Three end-to-end files test the finished app in Chromium. All run in CI on every push with the other end-to-end tests.
+Three end-to-end files test the finished app in Chromium. All run in CI with the other end-to-end tests.
 
 Playwright runs four projects. `desktop` runs every spec but `touch-*.spec.ts`. `phone` (390 × 844), `tablet-landscape` (1180 × 820) and `tablet-portrait` (820 × 1180) emulate a touch device (`hasTouch`, `isMobile`, so Chromium reports a coarse pointer) and run `touch-*.spec.ts` and `accessibility.spec.ts`. The touch specs cover the frame, the sheet page, Play mode on touch, a phone turned sideways, and the speed of long sheets on a phone with the CPU slowed four times. In the touch projects the accessibility file runs the states that have a phone or tablet design, and requires every button of those states to be at least 44 × 44 px. Run one project with `npx playwright test --project=phone`.
 
@@ -317,7 +317,7 @@ There is no exclusion from any rule. Run one state with `npx playwright test e2e
 
 ### SonarCloud: zero open issues
 
-`main` has no open SonarCloud issue, and nothing merges into it with one. The free plan's quality gate cannot be set to zero, so the repository keeps the rule itself. Every push runs the SonarCloud job: it fails when the quality gate fails, and then `scripts/check-sonar.mjs` fails it on any open issue of the pushed branch, of any type or severity. Check a branch by hand with `SONAR_BRANCH=<branch> node scripts/check-sonar.mjs`. Push, check and fix until it prints `no open issues`. An issue whose fix would make the code harder to maintain or to read is proposed to the owner as "won't fix", with the reason; `CLAUDE.md` gives the loop and the exception.
+`main` has no open SonarCloud issue, and nothing merges into it with one. The free plan's quality gate cannot be set to zero, so the repository keeps the rule itself. The free plan analyses `main` and pull requests, not other branches, so CI runs for a pull request into `main`, a push to `main`, a version tag, and on demand (Run workflow; the SonarCloud job then runs on `main` only). The SonarCloud job fails when the quality gate fails, and then `scripts/check-sonar.mjs` fails it on any open issue of the pull request or of `main`, of any type or severity. Check a pull request by hand with `SONAR_PULL_REQUEST=<number> node scripts/check-sonar.mjs`, `main` with `SONAR_BRANCH=main`. Push to the pull request, check and fix until it prints `no open issues`. An issue whose fix would make the code harder to maintain or to read is proposed to the owner as "won't fix", with the reason; `CLAUDE.md` gives the loop and the exception.
 
 ### Not tested
 
@@ -394,7 +394,7 @@ Do these steps before the site goes public.
 
 ### nginx
 
-The app is static files. nginx serves them with the rules in `deploy/nginx/fingerscore-locations.conf`, which CI's `nginx` job tests on every push:
+The app is static files. nginx serves them with the rules in `deploy/nginx/fingerscore-locations.conf`, which CI's `nginx` job tests in every run:
 
 - **Hashed files under `/assets/`:** cached for a year (`immutable`). A missing one is a 404.
 - **`index.html`:** checked on every visit; unchanged, it costs a 304. The app's paths (`/sheet`, `/tracks`, …) answer with it.
