@@ -205,10 +205,14 @@ async function smallTargets(page: Page, frameOnly = false): Promise<TargetResult
         const y = down?.getBoundingClientRect();
         return (!!x && (r.left < x.left || r.right > x.right)) || (!!y && (r.top < y.top || r.bottom > y.bottom));
       };
-      // Covered at its centre counts as out of reach too: a fixed bar (the phone's tab bar) lies over the end of the page until a person scrolls.
+      // Covered at its centre, or at the middle of its top or bottom edge, counts as out of reach too: a fixed bar (the
+      // phone's tab bar) lies over the end of the page, over half a control or all of it, until a person scrolls.
       const covered = (r: DOMRect) => {
-        const hit = document.elementFromPoint(Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1), Math.min(Math.max((r.top + r.bottom) / 2, 0), innerHeight - 1));
-        return !!hit && !el.contains(hit) && !labels.some(l => l.contains(hit));
+        const x = Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1);
+        return [(r.top + r.bottom) / 2, r.top + 1, r.bottom - 1].some(y => {
+          const hit = document.elementFromPoint(x, Math.min(Math.max(y, 0), innerHeight - 1));
+          return !!hit && !el.contains(hit) && !labels.some(l => l.contains(hit));
+        });
       };
       const outside = () => boxes().some(r => r.bottom < 0 || r.top < 0 || r.bottom > innerHeight || r.right < 0 || r.left < 0 || r.right > innerWidth || clipped(r) || covered(r));
       if (outside()) {
