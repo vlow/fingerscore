@@ -193,7 +193,7 @@ describe('phone (390 × 844)', () => {
   it('Play mode is a button with the screen icon that opens Play mode', async () => {
     await renderScales();
     const button = screen.getByRole('button', { name: 'Play mode' });
-    expect([...button.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M4 4h16v11H4z', 'M12 15v5', 'M8 20h8']);
+    expect([...button.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M4 5h16v11H4zM9 20h6M12 16v4']);
     expect(button).toHaveTextContent(/^Play mode$/);
     await user.click(button);
     expect(await screen.findByRole('region', { name: 'Play mode' })).toBeInTheDocument();
@@ -276,7 +276,7 @@ describe('tablet (820 × 1180)', () => {
     const button = within(toolbar()).getByRole('button', { name: 'Play mode' });
     expect(button).toHaveAttribute('aria-label', 'Play mode');
     expect(button).toHaveTextContent(/^$/);
-    expect([...button.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M4 4h16v11H4z', 'M12 15v5', 'M8 20h8']);
+    expect([...button.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M4 5h16v11H4zM9 20h6M12 16v4']);
     await user.click(button);
     expect(await screen.findByRole('region', { name: 'Play mode' })).toBeInTheDocument();
   });
@@ -352,6 +352,23 @@ describe('tablet (820 × 1180)', () => {
     await within(fingeringHead()).findByText('C4');
     await user.keyboard('i');
     expect(within(inspector()!).getByText('No note selected')).toBeInTheDocument();
+  });
+
+  it('I opens the fingering and marks its note; I and Esc close it and clear the mark', async () => {
+    await renderScales();
+    expect(marked()).toBeNull();
+    await user.keyboard('i');
+    await within(fingeringHead()).findByText('C4');
+    expect(marked()).toBe('C4');
+    await user.keyboard('i');
+    expect(marked()).toBeNull();
+    await user.keyboard('i');
+    expect(marked()).toBe('C4');
+    await user.click(within(inspector()!).getByRole('button', { name: 'Next note' }));
+    await within(fingeringHead()).findByText('D4');
+    await user.keyboard('{Escape}');
+    expect(within(inspector()!).getByText('No note selected')).toBeInTheDocument();
+    expect(marked()).toBeNull();
   });
 
   it('Esc in the inspector\'s fingering closes it and brings the focus to the Inspector button', async () => {

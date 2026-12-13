@@ -5,10 +5,14 @@
 
 .back {
   composes: tool from '../../ui/touch/TabletPage.module.css';
+}
+
+/* The overrides name the element: that outranks .tool's single class, whichever stylesheet comes last. */
+a.back {
   padding: 0 4px;
 }
 
-.done {
+button.done {
   background: var(--c-accent);
   color: var(--c-on-accent);
 }
@@ -20,6 +24,9 @@
 
 .tempoToggle {
   composes: tool from '../../ui/touch/TabletPage.module.css';
+}
+
+button.tempoToggle {
   margin-left: -10px;
   padding: 0;
   font-size: 14px;

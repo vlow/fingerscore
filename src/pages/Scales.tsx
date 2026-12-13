@@ -151,13 +151,22 @@ export default function Scales() {
     fingering.close();
     setPerforming(true);
   });
+  // On touch the mark and the Fingering card agree: I opens the card on the marked note. On the tablet closing the card
+  // clears the mark; the phone's Note sheet keeps it, as on the sheet page.
+  const clearsMark = touch && formFactor !== 'phone';
   const toggleFingering = () => {
-    if (fingering.wanted) fingering.close();
-    else openPanel(panelIndex);
+    if (fingering.wanted) {
+      fingering.close();
+      if (clearsMark) setSelected(null);
+    } else {
+      openPanel(panelIndex);
+      if (touch) setSelected(panelIndex);
+    }
   };
   useFingeringKey(!performing, toggleFingering);
   const closeFingering = () => {
     fingering.close();
+    if (clearsMark) setSelected(null);
     fingeringButton.current?.focus();
   };
   const panelNotes = useMemo(() => scale.notes.map((n, k) => ({

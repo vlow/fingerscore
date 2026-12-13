@@ -7,7 +7,7 @@ import FoldCard from '../../ui/touch/FoldCard';
 import { NoNoteSelected, useTopHeight } from '../../ui/touch/TabletPage';
 import TouchPopover from '../../ui/touch/TouchPopover';
 import { useSidebar } from '../../shell/frame/sidebar';
-import { Icon, INSPECTOR, SIDEBAR } from '../sheet/sheetIcons';
+import { Icon, INSPECTOR, PLAY_MODE, SIDEBAR } from '../sheet/sheetIcons';
 import { ScalePaper } from './ScalePaper';
 import type { ScalesParts } from './scalesParts';
 import { useScaleFit } from './useScaleFit';
@@ -17,13 +17,6 @@ import t from './TouchScales.module.css';
 
 // The phone board's More icon.
 const MORE = 'M5 12h0M12 12h0M19 12h0';
-
-/** Play mode's icon: a screen on its stand. */
-const ScreenIcon = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 4h16v11H4z" /><path d="M12 15v5" /><path d="M8 20h8" />
-  </svg>
-);
 
 interface Choice { id: string; name: string; content: ReactNode }
 
@@ -154,7 +147,7 @@ function PhoneScales({ parts }: { parts: ScalesParts }) {
       <div className={t.controls} data-print-hide="">
         <Choices parts={parts} phone />
         <button ref={playMode.buttonRef} type="button" className={t.play} {...playMode.intent} onClick={playMode.enter}>
-          <ScreenIcon size={22} />
+          <Icon d={PLAY_MODE} size={22} />
           Play mode
         </button>
       </div>
@@ -207,7 +200,7 @@ function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boole
           <span className={p.title} aria-hidden="true">Scales</span>
           <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={portrait ? p.icon : p.tool}
             aria-label={portrait ? 'Play mode' : undefined} onClick={playMode.enter}>
-            <ScreenIcon size={20} />{!portrait && 'Play mode'}
+            <Icon d={PLAY_MODE} size={20} />{!portrait && 'Play mode'}
           </button>
           <button ref={moreButton} type="button" className={p.icon} aria-label="More" aria-haspopup="dialog" aria-expanded={more}
             onClick={() => setMore(true)}>
