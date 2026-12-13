@@ -9,7 +9,7 @@ import { usableTracks } from '../import/melody';
 import type { ParsedSong } from '../import/types';
 import { listEntries } from '../state/library';
 import { useApp } from '../state/store';
-import { errorMessage } from '../ui/DropZone';
+import { errorMessage } from '../ui/importFile';
 import DesktopStart from './start/DesktopStart';
 import type { OpenOptions, StartParts } from './start/startParts';
 
