@@ -142,7 +142,7 @@ describe('phone (390 × 844)', () => {
   });
 
   it('Play mode fills the width: each line is as wide as the format and holds the notes it fits, with the key signature counted', async () => {
-    // A key with accidentals (pitch class 6, six of them; with sig 0 the line would hold a different count), whole range up and down.
+    // A key with accidentals (pitch class 6, six flats; with sig 0 the line would hold a different count), whole range up and down.
     localStorage.setItem('fingerscore.scales', JSON.stringify({ inst: 'asax', tonicPc: 6, range: 'all', direction: 'updown' }));
     const room = 390;
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(room);
@@ -150,7 +150,7 @@ describe('phone (390 × 844)', () => {
     await user.click(screen.getByRole('button', { name: 'Play mode' }));
     const region = await screen.findByRole('region', { name: 'Play mode' });
     const sig = buildScale({ inst: 'asax', scale: 'maj', tonicPc: 6, range: 'all', direction: 'updown' }).sig;
-    expect(sig).toBeGreaterThan(0);
+    expect(sig).not.toBe(0);
     const zoom = Math.min(defaultZoom('phone'), maxTouchZoom(room, sig));
     const format = scaleFormat(touchFormat(room, zoom).systemWidth, sig);
     const boxes = [...region.querySelectorAll<HTMLElement>('[data-line-box]')];
