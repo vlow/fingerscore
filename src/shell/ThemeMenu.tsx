@@ -19,11 +19,11 @@ const CHOICES: RadioMenuChoice<Theme>[] = [
 ];
 
 /** The theme switch of the header (dark mode design 4.2): System follows the device, Light and Dark override it. */
-export default function ThemeMenu() {
+export default function ThemeMenu({ placement }: { placement?: 'below' | 'above' } = {}) {
   const { theme, setTheme } = useTheme();
   const current = CHOICES.find(c => c.value === theme)!;
   return (
-    <RadioMenu label="Theme" buttonName={`Theme: ${current.label}`} choices={CHOICES} value={theme} onChange={setTheme}>
+    <RadioMenu label="Theme" buttonName={`Theme: ${current.label}`} choices={CHOICES} placement={placement} value={theme} onChange={setTheme}>
       {current.icon}
       <span className={s.label}>{current.label}</span>
     </RadioMenu>

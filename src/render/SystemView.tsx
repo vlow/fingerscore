@@ -175,6 +175,8 @@ export interface SystemViewProps {
    * its own, as the PDF needs, which converts each system's SVG alone.
    */
   chartPrefix?: string;
+  /** The width the system draws at; defaults to the desktop width (the PDF's). */
+  systemWidth?: number;
 }
 
 /** Whether an event shows a fingering chart. */
@@ -187,6 +189,7 @@ export function chartedOptions(derived: Derived, systems: SystemBars[], show: Do
 
 /** One system: staff, header, bars, notes, beams, ties, and the slot under each chart. */
 export function SystemView(p: SystemViewProps): JSX.Element {
+  const systemWidth = p.systemWidth ?? SHEET.systemWidth;
   const pal = usePalette();
   // Chart ids must be unique on the page, which may show several sheets; React's ids hold colons, which ids may not.
   const ownPrefix = `fc${useId().replace(/:/g, '')}`;
@@ -257,15 +260,15 @@ export function SystemView(p: SystemViewProps): JSX.Element {
 
   return (
     <div className={styles.system} style={height === FULL_HEIGHT ? undefined : { height }}>
-      <svg data-testid="system" data-play-line="" width={SHEET.systemWidth} height={height}
-        viewBox={`0 0 ${SHEET.systemWidth} ${height}`} aria-hidden="true">
+      <svg data-testid="system" data-play-line="" width={systemWidth} height={height}
+        viewBox={`0 0 ${systemWidth} ${height}`} aria-hidden="true">
         {stack.bands.marks > 0 && <JumpMarks system={system} score={doc.score} />}
         {stack.shift !== 0 ? <g transform={`translate(0 ${stack.shift})`}>{drawing}</g> : drawing}
         {p.chartPrefix === undefined && <ChartDefs prefix={chartPrefix} kind={derived.inst.kind} style={doc.chartStyle} options={chartedOptions(derived, [system], show)} />}
       </svg>
       {under && (() => {
         const charts = placed.filter(n => charted(show, n.ev));
-        const pillXs = pillCentres(charts.map(n => ({ id: n.ev.id, x: n.x, options: n.ev.options })), SHEET.systemWidth);
+        const pillXs = pillCentres(charts.map(n => ({ id: n.ev.id, x: n.x, options: n.ev.options })), systemWidth);
         return charts.map(n => (
           <Fragment key={n.ev.id}>{under(n.ev, n.x, stack.pillY, system.index, p.lastSystem, pillXs.get(n.ev.id) ?? n.x)}</Fragment>
         ));

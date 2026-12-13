@@ -3,9 +3,10 @@ import { DEFAULT_PREFS } from './transpose';
 import { layoutSheet } from '../render/sheetLayout';
 import { mkDoc, type BarSpec } from '../test/helpers';
 import {
-  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, shownZoom, zoomBelow, clampZoom, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
+  READ_AT, SCALE_TEMPO, beatPattern, clampTempo, sheetLines, fullLineBeats, leadIn, systemAt, systemBeats, fitZoom, maxTouchZoom, touchFormat, touchPaperWidth, ZOOM, shownZoom, zoomBelow, lineSeconds, pageCount, pageNumber, scrollSpeed, speedLabel, stepZoom, tempoRange, turnTarget,
 } from './playMode';
 import type { TimeSig } from './types';
+import { DESKTOP_FORMAT, NARROW_FORMAT } from '../render/layout';
 
 const bars = (n: number, ticks: number): BarSpec[] => Array.from({ length: n }, () => ({ ev: [[67, ticks]] }));
 
@@ -177,18 +178,51 @@ describe('play mode maths', () => {
     expect(shownZoom(125, Infinity)).toBe(125);
   });
 
+  it('fits a narrow paper by its own width', () => {
+    expect(touchPaperWidth(DESKTOP_FORMAT)).toBe(892);
+    expect(touchPaperWidth(NARROW_FORMAT)).toBe(462);
+    expect(fitZoom(486, touchPaperWidth(NARROW_FORMAT))).toBeCloseTo(100);
+  });
+
+  it('holds as many whole bars per line as fit at the zoom', () => {
+    const table: [number, number[]][] = [   // widths: phone upright, phone sideways, iPad portrait, iPad landscape
+      [75, [2, 4, 4, 7]], [100, [1, 3, 3, 5]], [125, [1, 2, 2, 4]], [150, [1, 2, 2, 3]], [200, [1, 1, 1, 2]],
+    ];
+    for (const [zoom, bars] of table) {
+      expect([390, 844, 820, 1180].map(w => touchFormat(w, zoom).maxBars)).toEqual(bars);
+    }
+    expect(touchFormat(390, 75)).toEqual({ systemWidth: 456, maxBars: 2 });
+    expect(touchFormat(390, 200).maxBars).toBe(1);   // never fewer than one bar
+    expect(touchFormat(0, 125)).toBe(NARROW_FORMAT); // width not known yet
+  });
+
+  it('fills the width at every zoom: the paper at that zoom is the width less the padding', () => {
+    for (const w of [390, 844, 820, 1180]) {
+      for (let zoom = ZOOM.min; zoom <= ZOOM.max; zoom += ZOOM.step) {
+        const paper = (touchPaperWidth(touchFormat(w, zoom)) * zoom) / 100;
+        expect(paper).toBeLessThanOrEqual(w - 24);
+        expect(paper).toBeGreaterThan(w - 24 - zoom / 100 - 1e-6);   // rounding the system down loses under one zoomed px
+      }
+    }
+  });
+
+  it('stops A+ on touch where one bar still gets 215 px of system after the first line header', () => {
+    expect(maxTouchZoom(390, 0)).toBe(100);    // 125 %: 260 − 68 = 192 px
+    expect(maxTouchZoom(844, 0)).toBe(200);
+    expect(maxTouchZoom(820, 0)).toBe(200);
+    expect(maxTouchZoom(1180, 0)).toBe(200);
+    expect(maxTouchZoom(390, 5)).toBe(75);     // header 123 px: 100 % leaves 334 − 123 = 211
+    expect(maxTouchZoom(320, 5)).toBe(75);     // never below the minimum
+    expect(maxTouchZoom(844, -5)).toBe(200);   // flats count like sharps
+    expect(maxTouchZoom(0, 5)).toBe(200);      // width not known yet
+  });
+
   it('steps down from the size on screen to the next size on the grid', () => {
     expect(zoomBelow(125)).toBe(100);
     expect(zoomBelow(106.4)).toBe(100);
     expect(zoomBelow(100)).toBe(75);
     expect(zoomBelow(75)).toBe(75);
     expect(zoomBelow(40)).toBe(75);
-  });
-
-  it('falls back to the defaults for stored values it cannot use', () => {
-    expect(clampZoom('x')).toBe(125);
-    expect(clampZoom(300)).toBe(125);
-    expect(clampZoom(150)).toBe(150);
   });
 
   it('labels the tempo with its share of the sheet tempo', () => {

@@ -1,0 +1,244 @@
+/* The tablet's sheet page and inspector (design 6.2, 6.3), after the iPad boards. Touch targets are at least 44 px. */
+
+/* The page brings its own toolbar: the frame's main gives it the full width and no padding. */
+:global(.app-main):has(> .page) {
+  max-width: none;
+  padding: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--c-bg);
+}
+
+/* Toolbar: sidebar, Sheets, the title, Listen, Edit, Play mode, Share and more, the inspector. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top);
+  background: var(--c-pagebar);
+  border-bottom: 1px solid var(--c-border);
+  backdrop-filter: blur(20px);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 12px;
+}
+
+.title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool,
+.icon,
+.back,
+.tempoToggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icon {
+  padding: 0;
+}
+
+.back {
+  padding: 0 4px;
+}
+
+.done {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.listen {
+  display: inline-flex;
+  flex: none;
+}
+
+.tempoToggle {
+  margin-left: -10px;
+  padding: 0;
+  font-size: 14px;
+}
+
+/* Under the toolbar: the tempo field, and in Edit the mode switch. */
+.row {
+  display: flex;
+  justify-content: center;
+  padding: 4px 16px 10px;
+}
+
+/* The paper's column beside the inspector, in both orientations. */
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: flex-start;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 24px 30px;
+}
+
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notices:empty {
+  display: none;
+}
+
+/* The inspector's place, which the shortcuts panel takes while it is open. */
+.slot {
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-bg);
+  position: sticky;
+  top: var(--sheet-top, 0px);
+  flex: 0 0 300px;
+  width: 300px;
+  height: calc(100dvh - var(--sheet-top, 0px));
+  padding-right: env(safe-area-inset-right);
+  border-left: 1px solid var(--c-border);
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 14px;
+}
+
+/* An inspector card: white, its heading line folds and unfolds it (at least 44 px tall), the chevron at the right. */
+.card {
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 44px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cardHead::-webkit-details-marker {
+  display: none;
+}
+
+.cardHead::after {
+  margin-left: auto;
+  color: var(--c-muted);
+  content: '▸';
+  transition: transform 0.15s ease;
+}
+
+.card[open] > .cardHead::after {
+  transform: rotate(90deg);
+}
+
+.cardTitle {
+  color: var(--c-muted);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cardValue {
+  font-weight: 700;
+}
+
+.cardNote,
+.cardWarn {
+  font-size: 13.5px;
+}
+
+.cardNote {
+  color: var(--c-muted);
+}
+
+.cardWarn {
+  color: var(--c-warning);
+  font-weight: 700;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardHead::after {
+    transition: none;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.emptyTitle {
+  font-size: 17px;
+}
+
+.emptyText {
+  color: var(--c-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+@media print {
+  :global(.app-main):has(> .page) {
+    padding: 0;
+  }
+
+  .column {
+    padding: 0;
+  }
+}

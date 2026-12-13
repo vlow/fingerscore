@@ -15,7 +15,7 @@ How to use it: decide or do an item, then delete it or move it to "Closed" at th
 | 6 | The footer and About show a GitHub link only when an address is set. | The owner sets it or leaves it empty. | `src/content/repository.ts` |
 | 7 | Hosting under a sub-path needs a Vite `base` and a router `basename`; neither is set. The host must answer unknown paths with `index.html`. | Where the site will live. | `vite.config.ts`, `src/shell/main.tsx`; README "Hosting" |
 | 8 | Trademark clearance for the name and the logo. | The owner. | — |
-| 9 | No test with a real screen reader and none on a real phone. Automated checks run in Chromium only. | One session with VoiceOver, one on a phone. | README "Checks → Not tested" |
+| 9 | No test with a real screen reader and none on a real phone or tablet. Automated checks run in Chromium only. The emulated `phone`, `tablet-landscape` and `tablet-portrait` Playwright projects cover layout, taps and target sizes, not touch feel, the on-screen keyboard, safe-area insets or Safari. | One session with VoiceOver, one on a phone, one on an iPad. | README "Checks → Not tested" |
 
 ## 2. Decisions taken for the owner that are not yet confirmed
 
@@ -66,6 +66,7 @@ Each of these was made during a build so that work could continue. Reversing one
 | 36 | The width of jump-mark text is measured with the font loaded in the page; the PDF draws with the embedded font file. A 4 % margin covers the difference. | Matters only in a crowded bar. | `src/render/JumpMarks.tsx` |
 | 37 | The whole sheet re-renders on every highlighted note during playback. | No drawing component is memoised. It has not been a problem so far. | `src/render/` |
 | 38 | Symbols drawn as shapes in the PDF (♭ ♯ and others) are not searchable text. A search for "B♭" finds nothing. | By design; listed so it is not forgotten. | `src/pdf/symbols.ts` |
+| 41 | On touch, Start, Tracks, Scales, Fingerings and the text pages keep their desktop controls: many are 36 to 40 px, under the 44 px of the sheet page and Play mode. The touch accessibility run skips the target-size check on these pages. | Phase 1 left them as they are (design 4.4). A later phase designs them for touch. | `e2e/accessibility.spec.ts` (`NO_PHASE_1_DESIGN`) |
 
 ## 6. Housekeeping
 

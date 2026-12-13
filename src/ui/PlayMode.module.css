@@ -49,6 +49,36 @@
   box-shadow: 0 12px 32px var(--c-shadow);
 }
 
+/* Phone and tablet: the hint and the toolbar, shown on a tap in the middle of the screen, stacked at the bottom. */
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+
+.dock > .docked {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+
+.hint {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--c-selected-bg);
+  color: var(--c-selected-fg);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .btn {
   display: flex;
   align-items: center;
@@ -217,6 +247,60 @@
 
 .keysRow > span:first-child {
   flex: 1 1 0;
+}
+
+/* Under the touch card: a tap anywhere closes it. */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: none;
+  background: var(--c-scrim);
+  cursor: pointer;
+}
+
+/* The touch card lets taps through to the layer under it, but for its close button. */
+.touchCard {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.touchCard .keysClose,
+.touchCard .cardOption {
+  pointer-events: auto;
+}
+
+/* The touch card's "Don't show this" option: the whole row is the checkbox's label, at least 44 px tall. */
+.cardOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 12px;
+  color: var(--c-text-2);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cardOption input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.cardOptionNote {
+  color: var(--c-muted);
+}
+
+/* The touch card's gesture, where the keys card has its keys. */
+.gesture {
+  color: var(--c-text);
+  font-weight: 700;
+  text-align: right;
 }
 
 .keysNote {

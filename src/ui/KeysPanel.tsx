@@ -32,14 +32,21 @@ interface Props {
   flash: string | null;
   searchRef: RefObject<HTMLInputElement>;
   onClose(): void;
+  /**
+   * 'panel' (the default) docks beside the desktop sheet. 'sheet' fills the phone's Keys sheet, which brings the title and
+   * Done: no heading or close button of its own. 'inspector' fills the tablet's inspector place, with its heading.
+   */
+  variant?: KeysPanelVariant;
 }
+
+export type KeysPanelVariant = 'panel' | 'sheet' | 'inspector';
 
 /**
  * Every shortcut, in groups that keep their order; the group of the current mode is marked "Now" and scrolled into view.
  * Docked beside the sheet on wide screens, a drawer or a bottom sheet on narrow ones. Not a dialog: the sheet keeps
  * working, so a key can be tried while the list is open.
  */
-export function KeysPanel({ mode, apple, flash, searchRef, onClose }: Props): JSX.Element {
+export function KeysPanel({ mode, apple, flash, searchRef, onClose, variant = 'panel' }: Props): JSX.Element {
   const [query, setQuery] = useState('');
   const now = nowGroup(mode);
   const nowRef = useRef<HTMLElement>(null);
@@ -73,14 +80,16 @@ export function KeysPanel({ mode, apple, flash, searchRef, onClose }: Props): JS
   }
 
   return (
-    <aside ref={panelRef} id={PANEL_ID} data-keys-panel="" data-print-hide="" aria-label="Keyboard shortcuts" className={s.panel}>
+    <aside ref={panelRef} id={PANEL_ID} data-keys-panel="" data-print-hide="" aria-label="Keyboard shortcuts" className={variant === 'panel' ? s.panel : `${s.panel} ${s.embedded}`}>
       <div className={s.top} data-keys-top="">
-        <div className={s.head}>
-          <h2 className={s.title}>Keyboard shortcuts</h2>
-          <button type="button" className={s.close} aria-label="Close" title="Close (?)" onClick={onClose} onKeyDown={onKey}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-        </div>
+        {variant !== 'sheet' && (
+          <div className={s.head}>
+            <h2 className={s.title}>Keyboard shortcuts</h2>
+            <button type="button" className={s.close} aria-label="Close" title="Close (?)" onClick={onClose} onKeyDown={onKey}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+        )}
         <div className={s.searchWrap}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />

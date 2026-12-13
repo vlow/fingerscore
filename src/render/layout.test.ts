@@ -3,7 +3,7 @@ import { sampleDoc } from '../domain/fixture';
 import { DEFAULT_PREFS } from '../domain/transpose';
 import type { TimeSig } from '../domain/types';
 import { bar44of, bar68of, mkDoc, sixteenthBar, type BarSpec, type EvSpec } from '../test/helpers';
-import { SHEET, headerWidth } from './layout';
+import { DESKTOP_FORMAT, NARROW_FORMAT, SHEET, formatFor, headerWidth, layoutSystems } from './layout';
 import { layoutSheet } from './sheetLayout';
 
 describe('layoutSheet', () => {
@@ -164,5 +164,32 @@ describe('the jump marks row', () => {
       expect(s.y).toBe(i * b.systemHeight);
       expect(s.bars.map(x => [x.x, x.width, x.events])).toEqual(a.systems[i].bars.map(x => [x.x, x.width, x.events]));
     });
+  });
+});
+
+describe('line format', () => {
+  const eightBars = () => mkDoc(Array.from({ length: 8 }, () => bar44of(12, 12, 12, 12)));
+  it('breaks at most two bars per line in NARROW_FORMAT', () => {
+    const doc = eightBars(); const d = derive(doc, DEFAULT_PREFS);
+    const { systems } = layoutSystems(doc, d, NARROW_FORMAT);
+    expect(systems).toHaveLength(4);
+    expect(systems.every(s => s.bars.length === 2)).toBe(true);
+    for (const s of systems) {
+      const sum = s.bars.reduce((a, b) => a + b.width, 0);
+      expect(sum).toBeCloseTo(NARROW_FORMAT.systemWidth - headerWidth(d.sig, s.index === 0), 6);
+    }
+  });
+  it('DESKTOP_FORMAT is the default', () => {
+    const doc = sampleDoc('xc'); const d = derive(doc, DEFAULT_PREFS);
+    expect(layoutSystems(doc, d)).toEqual(layoutSystems(doc, d, DESKTOP_FORMAT));
+  });
+  it('formatFor picks the desktop format from 480 px', () => {
+    expect(formatFor(480)).toBe(DESKTOP_FORMAT);
+    expect(formatFor(479)).toBe(NARROW_FORMAT);
+  });
+  it('layoutSheet carries its format', () => {
+    const doc = eightBars(); const d = derive(doc, DEFAULT_PREFS);
+    expect(layoutSheet(doc, d, {}, NARROW_FORMAT).format).toBe(NARROW_FORMAT);
+    expect(layoutSheet(doc, d).format).toBe(DESKTOP_FORMAT);
   });
 });

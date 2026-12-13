@@ -99,3 +99,12 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* A finger: touch targets of at least 44 px. A mouse keeps 40 px and 36 px. */
+@media (pointer: coarse) {
+  .primary,
+  .button,
+  .small {
+    min-height: 44px;
+  }
+}

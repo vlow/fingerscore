@@ -219,6 +219,26 @@ A new route or feature without its own entry in `bundle-budget.json` gets `route
 - Notes shorter than a sixteenth and tuplets other than triplets are rounded to the sixteenth grid. So are half-note triplets and loosely played MIDI triplets (see "Triplets"). The "Detected in file" card says so.
 - Keys: major, minor, Dorian, Phrygian, Lydian, Mixolydian and Locrian, named in full ("D Dorian"). ABC and MusicXML give the mode. MIDI and MuseScore do not, so the key finder picks major or minor.
 
+### Phone and tablet
+
+The app picks a layout from the screen width and the primary pointer, never from the user agent:
+
+| Screen | Layout |
+|---|---|
+| under 768 px wide, or a touch screen whose shorter side is under 500 px | Phone: tab bar (Sheets, Scales, Fingerings) at the bottom, Key, Note and More sheets sliding up on the sheet page. |
+| 768 px and up, touch | Tablet: sidebar that slides over the page, inspector at the right of the paper; hiding it gives the paper the full width. |
+| 768 px and up, mouse | Desktop, as before. |
+
+A phone turned sideways stays a phone. Touch controls are at least 44 px. On a screen under 480 px of paper the sheet breaks into two bars per line, otherwise four.
+
+Phase 1 covers:
+
+- The sheet page in View mode: read, play (Listen), transpose, pick alternate fingerings, save, share, download and print. A tap on a note opens its fingering (a sheet on the phone, the inspector on a tablet).
+- Play mode: a tap on the left or right edge turns the page (a third of the width on a phone, a quarter on a tablet); a tap in the middle shows or hides the controls. Play mode opens with a card that says so; a tap anywhere closes it, and the controls' ? button shows it again. Its "Don't show this when Play mode opens" box turns the opening card off on this device.
+- Start, Tracks, Scales, Fingerings and the text pages as before, inside the new frame.
+
+Edit is hidden on phones. Tablets keep today's Edit mode. No shortcut is new: a tablet with a keyboard keeps the sheet and Play mode keys. There is no offline mode and no two-page spread.
+
 ## What it does not do
 
 - Editing repeats and endings, or changing the time signature, or the key signature other than by transposing.
@@ -231,7 +251,9 @@ There is no sync between browsers or devices, and none is planned: the app has n
 
 ## Checks
 
-Three end-to-end files test the finished app in Chromium. All run in CI on every push with the other end-to-end tests.
+Three end-to-end files test the finished app in Chromium. All run in CI with the other end-to-end tests.
+
+Playwright runs four projects. `desktop` runs every spec but `touch-*.spec.ts`. `phone` (390 × 844), `tablet-landscape` (1180 × 820) and `tablet-portrait` (820 × 1180) emulate a touch device (`hasTouch`, `isMobile`, so Chromium reports a coarse pointer) and run `touch-*.spec.ts` and `accessibility.spec.ts`. The touch specs cover the frame, the sheet page, Play mode on touch, a phone turned sideways, and the speed of long sheets on a phone with the CPU slowed four times. In the touch projects the accessibility file runs the states that have a phone or tablet design, and requires every button of those states to be at least 44 × 44 px. Run one project with `npx playwright test --project=phone`.
 
 ### Acceptance: `e2e/acceptance.spec.ts`
 
@@ -295,12 +317,12 @@ There is no exclusion from any rule. Run one state with `npx playwright test e2e
 
 ### SonarCloud: zero open issues
 
-`main` has no open SonarCloud issue, and nothing merges into it with one. The free plan's quality gate cannot be set to zero, so the repository keeps the rule itself. Every push runs the SonarCloud job: it fails when the quality gate fails, and then `scripts/check-sonar.mjs` fails it on any open issue of the pushed branch, of any type or severity. Check a branch by hand with `SONAR_BRANCH=<branch> node scripts/check-sonar.mjs`. Push, check and fix until it prints `no open issues`. An issue whose fix would make the code harder to maintain or to read is proposed to the owner as "won't fix", with the reason; `CLAUDE.md` gives the loop and the exception.
+`main` has no open SonarCloud issue, and nothing merges into it with one. The free plan's quality gate cannot be set to zero, so the repository keeps the rule itself. The free plan analyses `main` and pull requests, not other branches, so CI runs for a pull request into `main`, a push to `main`, a version tag, and on demand (Run workflow; the SonarCloud job then runs on `main` only). The SonarCloud job fails when the quality gate fails, and then `scripts/check-sonar.mjs` fails it on any open issue of the pull request or of `main`, of any type or severity. Check a pull request by hand with `SONAR_PULL_REQUEST=<number> node scripts/check-sonar.mjs`, `main` with `SONAR_BRANCH=main`. Push to the pull request, check and fix until it prints `no open issues`. An issue whose fix would make the code harder to maintain or to read is proposed to the owner as "won't fix", with the reason; `CLAUDE.md` gives the loop and the exception.
 
 ### Not tested
 
 - A real screen reader (VoiceOver, NVDA, TalkBack).
-- A real phone.
+- A real phone or tablet. The touch projects emulate the device in Chromium.
 - Browsers other than Chromium.
 
 ## Run it
@@ -372,7 +394,7 @@ Do these steps before the site goes public.
 
 ### nginx
 
-The app is static files. nginx serves them with the rules in `deploy/nginx/fingerscore-locations.conf`, which CI's `nginx` job tests on every push:
+The app is static files. nginx serves them with the rules in `deploy/nginx/fingerscore-locations.conf`, which CI's `nginx` job tests in every run:
 
 - **Hashed files under `/assets/`:** cached for a year (`immutable`). A missing one is a 404.
 - **`index.html`:** checked on every visit; unchanged, it costs a 304. The app's paths (`/sheet`, `/tracks`, …) answer with it.

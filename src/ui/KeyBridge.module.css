@@ -154,6 +154,13 @@
   cursor: pointer;
 }
 
+/* A finger, not a mouse: the touch layouts' 44 px (design 4.1). A mouse keeps 40. */
+@media (pointer: coarse) {
+  .octave {
+    min-height: 44px;
+  }
+}
+
 .fits {
   display: flex;
   flex-direction: column;

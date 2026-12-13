@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
-import { fullLineBeats, scrollSpeed, sheetLines, speedLabel, systemBeats, tempoRange } from '../domain/playMode';
+import { fullLineBeats, maxTouchZoom, scrollSpeed, sheetLines, speedLabel, systemBeats, tempoRange } from '../domain/playMode';
 import { forgetUnsavedTempo, readPlayTempo } from '../state/playTempos';
 import { WARMUP_SECONDS } from '../audio/metronome';
 import { FakeAudioContext, type FakeNode } from '../test/fakeAudio';
@@ -10,7 +10,9 @@ import { DEFAULT_PREFS } from '../domain/transpose';
 import { Paper } from '../render/Paper';
 import { layoutSheet } from '../render/sheetLayout';
 import { initTheme } from '../shell/theme';
-import PlayMode from './PlayMode';
+import { DESKTOP_FORMAT, type LineFormat } from '../render/layout';
+import { systemTopOf, topBar } from '../render/readingPosition';
+import PlayMode, { edgeOf } from './PlayMode';
 
 const KEY = 'fingerscore.playmode';
 const TEMPO_KEY = 'fingerscore.playtempo';
@@ -683,5 +685,383 @@ describe('PlayMode paper', () => {
     await user.click(screen.getByRole('button', { name: 'Paper: Night' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Dimmed' }));
     expect(region).toHaveFocus();
+  });
+});
+
+describe('edgeOf', () => {
+  it('gives the share of the width each edge zone takes', () => {
+    expect(edgeOf('desktop')).toBe(0.12);
+    expect(edgeOf('phone')).toBe(1 / 3);
+    expect(edgeOf('tabletPortrait')).toBe(0.25);
+    expect(edgeOf('tabletLandscape')).toBe(0.25);
+  });
+});
+
+describe('PlayMode on touch', () => {
+  /** A viewport of `width` × `height` whose primary pointer is coarse (a finger) or fine (a mouse). */
+  function viewport(width: number, coarse: boolean, height = 844) {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    vi.stubGlobal('matchMedia', vi.fn((q: string) => ({
+      matches: q === (coarse ? '(pointer: coarse)' : '(pointer: fine)'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })));
+  }
+  const toolbar = () => screen.queryByRole('toolbar', { name: 'Play mode controls' });
+  const touchCard = () => screen.queryByRole('dialog', { name: 'How to use Play mode' });
+  /** Touch Play mode opens with the card that says what a tap does: close it, as a player does before playing. */
+  function closeTouchCard() {
+    const card = touchCard();
+    if (card) fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
+  }
+
+  /** Play mode with a sheet laid out for the format it asks for; `sheet` records each format asked for. */
+  function openSheet() {
+    const doc = sampleDoc('asax');
+    const derived = derive(doc, DEFAULT_PREFS);
+    const sheet = vi.fn((format: LineFormat) => {
+      const layout = layoutSheet(doc, derived, {}, format);
+      return { node: <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly touch />, lines: sheetLines(doc, layout.systems, layout.systemHeight), layout };
+    });
+    render(<PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sig={derived.sig} onExit={vi.fn()}>{sheet}</PlayMode>);
+    closeTouchCard();
+    const region = screen.getByRole('region', { name: 'Play mode' });
+    const scroller = screen.getByTestId('play-scroller');
+    const scrollTo = vi.fn();
+    scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
+    return { sheet, region, scroller, scrollTo };
+  }
+
+  /** Gives the scroller the window's width, as it has on screen, and tells Play mode the window changed. */
+  function widen(scroller: HTMLElement) {
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: window.innerWidth });
+    fireEvent(window, new Event('resize'));
+  }
+
+  it('hides the controls until a tap in the middle, and turns with a tap on a third of the phone', () => {
+    viewport(390, true);
+    const { scroller, scrollTo } = openSheet();
+    expect(toolbar()).toBeNull();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.getByText('Tap the edges to turn')).toBeInTheDocument();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeNull();
+    expect(scrollTo).not.toHaveBeenCalled();
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 117 });   // 30 %
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 704, behavior: 'smooth' });
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 273 });   // 70 %
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1408, behavior: 'smooth' });
+    expect(toolbar()).toBeNull();
+  });
+
+  it('keeps the toolbar and the 12 % edges on the desktop', () => {
+    viewport(1280, false);
+    const { scroller, scrollTo } = openSheet();
+    expect(toolbar()).toBeInTheDocument();
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 384 });   // 30 %
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.queryByText('Tap the edges to turn')).toBeNull();
+  });
+
+  it('turns a quarter of the tablet into each edge zone', () => {
+    viewport(1024, true, 768);
+    const { scroller, scrollTo } = openSheet();
+    size(scroller, 3000, 800, 1000);
+    fireEvent.click(scroller, { clientX: 300 });   // 29 %: the middle on a tablet
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(toolbar()).toBeInTheDocument();
+    fireEvent.click(scroller, { clientX: 200 });   // 20 %
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 704, behavior: 'smooth' });
+  });
+
+  it('format follows zoom: fewer bars per line at a larger size, and the paper always fills the width', () => {
+    viewport(390, true);
+    const upright = openSheet();
+    widen(upright.scroller);
+    expect(upright.sheet).toHaveBeenLastCalledWith({ systemWidth: 456, maxBars: 2 });   // a phone opens at 75 %
+    expect(zoomOf()).toBe('0.75');
+    expect(screen.getByTestId('play-zoom').style.width).toBe('488px');   // 488 × 0.75 = 366 = 390 − 24
+    fireEvent.keyDown(upright.region, { key: '+' });
+    expect(upright.sheet).toHaveBeenLastCalledWith({ systemWidth: 334, maxBars: 1 });
+    expect(zoomOf()).toBe('1');
+    cleanup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 75 }));
+    viewport(844, true, 390);   // a phone turned sideways
+    const turned = openSheet();
+    widen(turned.scroller);
+    expect(turned.sheet).toHaveBeenLastCalledWith({ systemWidth: 1061, maxBars: 4 });
+    fireEvent.keyDown(turned.region, { key: '+' });   // 100 %
+    expect(turned.sheet).toHaveBeenLastCalledWith({ systemWidth: 788, maxBars: 3 });
+    expect(zoomOf()).toBe('1');
+    expect(turned.sheet.mock.calls.filter(([f]) => f.maxBars === 3 && f.systemWidth === 788)).toHaveLength(1);   // one object per size
+  });
+
+  it('opens at 100 % on a tablet, and a stored zoom wins', () => {
+    viewport(820, true, 1180);
+    const portrait = openSheet();
+    widen(portrait.scroller);
+    expect(zoomOf()).toBe('1');
+    expect(window.localStorage.getItem(KEY)).toBeNull();   // opening stores nothing
+    expect(portrait.sheet).toHaveBeenLastCalledWith({ systemWidth: 764, maxBars: 3 });
+    cleanup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 150 }));
+    const stored = openSheet();
+    widen(stored.scroller);
+    expect(zoomOf()).toBe('1.5');
+  });
+
+  it('keeps A+ on touch below 200 % and A− above 75 %: every step changes the size', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
+    viewport(844, true, 390);
+    const { scroller } = openSheet();
+    widen(scroller);
+    fireEvent.click(scroller, { clientX: 422 });
+    const larger = screen.getByRole('button', { name: 'A+ Larger' });
+    const smaller = screen.getByRole('button', { name: 'A− Smaller' });
+    expect(larger).toHaveAttribute('aria-disabled', 'true');
+    expect(smaller).toHaveAttribute('aria-disabled', 'false');
+    for (const zoom of ['1.75', '1.5', '1.25', '1', '0.75']) {
+      await user.click(smaller);
+      expect(zoomOf()).toBe(zoom);
+      expect(larger).toHaveAttribute('aria-disabled', 'false');
+    }
+    expect(smaller).toHaveAttribute('aria-disabled', 'true');
+    await user.click(larger);
+    expect(zoomOf()).toBe('1');
+    expect(smaller).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('stops A+ at the zoom where one bar still fits, shows a larger stored zoom at it and does not store that', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 200 }));
+    viewport(390, true);
+    const cap = maxTouchZoom(390, derive(sampleDoc('asax'), DEFAULT_PREFS).sig);
+    expect(cap).toBeLessThan(200);
+    const { scroller } = openSheet();
+    widen(scroller);
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(zoomOf()).toBe(String(cap / 100));
+    expect(screen.getByRole('button', { name: 'A+ Larger' })).toHaveAttribute('aria-disabled', 'true');
+    expect(JSON.parse(window.localStorage.getItem(KEY)!)).toEqual({ zoom: 200 });
+    await user.click(screen.getByRole('button', { name: 'A− Smaller' }));
+    expect(zoomOf()).toBe(String((cap - 25) / 100));   // steps from the zoom on screen
+    expect(screen.getByRole('button', { name: 'A+ Larger' })).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('snaps a stored zoom off the grid down to it: 110 → 100', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 110 }));
+    viewport(844, true, 390);
+    const { scroller } = openSheet();
+    widen(scroller);
+    fireEvent.click(scroller, { clientX: 422 });
+    await user.click(screen.getByRole('button', { name: 'A− Smaller' }));
+    expect(zoomOf()).toBe('1');
+  });
+
+  it('follows the form factor while no zoom is stored, and writes nothing on opening', () => {
+    viewport(390, true);
+    const { scroller } = openSheet();
+    widen(scroller);
+    expect(zoomOf()).toBe('0.75');
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    viewport(820, true, 1180);
+    widen(scroller);
+    expect(zoomOf()).toBe('1');
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('keeps a node child at its own width on touch: a scale fits the screen', () => {
+    viewport(390, true);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    widen(screen.getByTestId('play-scroller'));
+    expect(Number(zoomOf())).toBeCloseTo(366 / 940);
+    expect(screen.getByTestId('play-zoom').style.width).toBe('');
+  });
+
+  it('keeps the bar at the top of the screen when a new zoom changes the line format', () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ zoom: 100 }));
+    viewport(844, true, 390);
+    const { sheet, scroller, region } = openSheet();
+    widen(scroller);   // 100 %: 788 px of systems, three bars a line
+    const narrow = sheet.mock.results[sheet.mock.results.length - 1].value.layout;
+    expect(narrow.format).toEqual({ systemWidth: 788, maxBars: 3 });
+    // jsdom has no layout: the systems start at the top of the scrolled content.
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { top: this.hasAttribute('data-play-line') ? -scroller.scrollTop : 0 } as DOMRect;
+    });
+    size(scroller, 20000, 390, 2000);
+    const bar = topBar(narrow, 2000, Number(zoomOf()));
+    expect(bar).toBeGreaterThan(0);
+    fireEvent.keyDown(region, { key: '-' });   // 75 %: 645 px, four bars a line
+    const wide = sheet.mock.results[sheet.mock.results.length - 1].value.layout;
+    expect(wide.format).toEqual({ systemWidth: 1061, maxBars: 4 });
+    expect(scroller.scrollTop).toBeCloseTo(systemTopOf(wide, bar, Number(zoomOf())));
+    rects.mockRestore();
+  });
+
+  it('lays the sheet out in the desktop format on the desktop', () => {
+    viewport(1280, false);
+    const { sheet, scroller } = openSheet();
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 300 });
+    fireEvent(window, new Event('resize'));
+    expect(sheet).toHaveBeenLastCalledWith(DESKTOP_FORMAT);
+    expect(sheet.mock.calls.every(([f]) => f === DESKTOP_FORMAT)).toBe(true);
+  });
+
+  it('no Listen button in Play mode, and no keys button on touch while no keyboard is known', () => {
+    viewport(390, true);
+    const { scroller } = openSheet();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /listen/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /keyboard shortcuts/i })).toBeNull();
+  });
+
+  it('touch with a keyboard known: the ? button shows and opens the keys card', () => {
+    viewport(1180, true, 820);
+    const { scroller, region } = openSheet();
+    // A key press shows a keyboard is there (an iPad with a keyboard).
+    fireEvent.keyDown(region, { key: 'x' });
+    fireEvent.click(scroller, { clientX: 590 });
+    const button = screen.getByRole('button', { name: /keyboard shortcuts/i });
+    expect(button).toHaveAttribute('aria-keyshortcuts', '?');
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: 'Play mode keys' })).toBeInTheDocument();
+    fireEvent.keyDown(region, { key: '?' });
+    expect(screen.queryByRole('dialog', { name: 'Play mode keys' })).toBeNull();
+  });
+
+  it('touch: the ? key opens the keys card, a keyboard being proved by the press', () => {
+    viewport(1180, true, 820);
+    const { region } = openSheet();
+    fireEvent.keyDown(region, { key: '?' });
+    expect(screen.getByRole('dialog', { name: 'Play mode keys' })).toBeInTheDocument();
+  });
+
+  it('turns with the pedal keys while the controls are hidden', () => {
+    viewport(390, true);
+    const { region, scroller, scrollTo } = openSheet();
+    size(scroller, 3000, 800, 0);
+    fireEvent.keyDown(region, { key: 'PageDown' });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 704, behavior: 'smooth' });
+    expect(toolbar()).toBeNull();
+  });
+
+  it('shows the controls to the keyboard: Tab reaches them', async () => {
+    const user = userEvent.setup();
+    viewport(390, true);
+    const { region } = openSheet();
+    expect(region).toHaveFocus();
+    await user.tab();
+    await user.tab();
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exit play mode (Esc)' })).toHaveFocus();
+  });
+
+  it('gives the keys back to Play mode when a tap hides the controls under the focus', async () => {
+    const user = userEvent.setup();
+    viewport(390, true);
+    const { region, scroller } = openSheet();
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Exit play mode (Esc)' })).toHaveFocus();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeNull();
+    expect(region).toHaveFocus();
+  });
+
+  it('Scales Play mode on touch: controls on demand work with a node child', () => {
+    viewport(390, true);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    const scroller = screen.getByTestId('play-scroller');
+    // The card that says what a tap does opens with it; a tap anywhere only closes it.
+    expect(touchCard()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start playing' }));
+    expect(touchCard()).toBeNull();
+    expect(toolbar()).toBeNull();
+    fireEvent.click(scroller, { clientX: 195 });
+    expect(toolbar()).toBeInTheDocument();
+    expect(screen.getByText('scale')).toBeInTheDocument();
+  });
+
+  it('opens with a card that says what a tap does; a tap anywhere closes it and turns no page', () => {
+    viewport(390, true);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    const card = touchCard()!;
+    expect([...card.querySelectorAll('li')].map(li => li.textContent)).toEqual([
+      'Previous pageTap the left side', 'Next pageTap the right side', 'Controls and ExitTap the middle', 'ScrollSwipe up or down',
+    ]);
+    const scroller = screen.getByTestId('play-scroller');
+    const scrollTo = vi.fn();
+    scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
+    size(scroller, 3000, 800, 1000);
+    // A layer over the whole screen takes the tap: it closes the card and turns no page.
+    fireEvent.click(screen.getByRole('button', { name: 'Start playing' }));
+    expect(touchCard()).toBeNull();
+    expect(scrollTo).not.toHaveBeenCalled();
+    // The ? button in the controls brings it back where no keyboard is known; Esc closes it and stays in Play mode.
+    fireEvent.click(scroller, { clientX: 195 });
+    fireEvent.click(within(toolbar()!).getByRole('button', { name: '? How to use Play mode' }));
+    expect(touchCard()).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Play mode' }), { key: 'Escape' });
+    expect(touchCard()).toBeNull();
+    expect(screen.getByRole('region', { name: 'Play mode' })).toBeInTheDocument();
+  });
+
+  it('"Don\'t show this" keeps the card closed when Play mode next opens; the ? button still shows it', () => {
+    viewport(390, true);
+    const open = () => render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    open();
+    const option = within(touchCard()!).getByRole('checkbox', { name: /Don't show this when Play mode opens/ });
+    expect(option).not.toBeChecked();
+    fireEvent.click(option);
+    // Ticking the box does not close the card, and stores the choice on this device.
+    expect(touchCard()).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('fingerscore.playmode')!)).toEqual({ hideTouchCard: true });
+    cleanup();
+    open();
+    expect(touchCard()).toBeNull();
+    fireEvent.click(screen.getByTestId('play-scroller'), { clientX: 195 });
+    fireEvent.click(within(toolbar()!).getByRole('button', { name: '? How to use Play mode' }));
+    const again = within(touchCard()!).getByRole('checkbox', { name: /Don't show this/ });
+    expect(again).toBeChecked();
+    fireEvent.click(again);
+    cleanup();
+    open();
+    expect(touchCard()).toBeInTheDocument();
+  });
+
+  it('opens with no card on the desktop', () => {
+    viewport(1280, false);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    expect(touchCard()).toBeNull();
   });
 });

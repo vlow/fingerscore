@@ -1,5 +1,6 @@
 import { beatPattern } from '../domain/playMode';
 import type { TimeSig } from '../domain/types';
+import { musicContext } from './context';
 
 /** Play mode's metronome: a click on every beat of the bar, the first one higher. */
 export interface Metronome {
@@ -86,7 +87,7 @@ export function createMetronome(): Metronome {
     start(tempo, timeSig) {
       stop();
       const fresh = ctx === null;
-      ctx ??= new AudioContext();
+      ctx ??= musicContext();
       void ctx.resume();
       bpm = tempo;
       pattern = beatPattern(timeSig);

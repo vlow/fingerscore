@@ -2,6 +2,7 @@ import { inst } from '../domain/instruments';
 import { ticksToSeconds, type Schedule } from '../domain/playback';
 import type { Doc } from '../domain/types';
 import type { RawNote } from '../import/types';
+import { musicContext } from './context';
 import { outputFor } from './output';
 import { PRESETS, PREVIEW_PRESET } from './presets';
 import { playVoice, type Voice } from './voice';
@@ -49,7 +50,7 @@ export function createPlayer(): Player {
 
   function play(s: Schedule, doc: Doc, onEvent: (evId: string | null) => void) {
     stop();
-    ctx ??= new AudioContext();
+    ctx ??= musicContext();
     const c = ctx;
     void c.resume();
     const preset = PRESETS[inst(doc.inst).group];
@@ -137,7 +138,7 @@ export function stopPreview(): void {
 export function previewTrack(notes: RawNote[], tempo: number, seconds: number, onDone?: () => void): void {
   stopPreview();
   if (notes.length === 0) { onDone?.(); return; }
-  previewCtx ??= new AudioContext();
+  previewCtx ??= musicContext();
   const c = previewCtx;
   void c.resume();
   const secPerQuarter = 60 / tempo;

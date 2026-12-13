@@ -51,6 +51,12 @@
   color: var(--c-muted);
 }
 
+.lyric {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 15px;
+}
+
 /* The key tag: says "Point at a key" until one is pointed at, then names it. One line, so the page never moves. */
 .info {
   flex: 0 1 auto;
@@ -102,7 +108,7 @@
 
 .caption {
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
 }
@@ -128,6 +134,33 @@
 }
 
 /* Section labels: 12 px, bold, caps, muted, with a short muted note after them. */
+/* Keys by finger folded: the heading is the toggle, at least 44 px tall for a finger. */
+.keysSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.keysSummary::-webkit-details-marker {
+  display: none;
+}
+
+/* The chevron at the right, as on the tablet inspector's cards. */
+.keysSummary::after {
+  margin-left: auto;
+  content: '▸';
+  color: var(--c-muted);
+  transition: transform 0.15s ease;
+}
+
+details[open] > .keysSummary::after {
+  transform: rotate(90deg);
+}
+
 .eyebrowRow {
   display: flex;
   flex-wrap: wrap;
@@ -138,7 +171,7 @@
 .eyebrow {
   margin: 0;
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -146,7 +179,7 @@
 
 .muted {
   color: var(--c-muted);
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .none {
@@ -259,7 +292,7 @@
 .handCount {
   margin-left: auto;
   color: var(--c-muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .fingerRow {
@@ -273,7 +306,7 @@
 .fingerName,
 .fingerBusy {
   flex: 0 0 52px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .fingerName {
@@ -305,7 +338,7 @@
   background: var(--c-surface);
   color: var(--c-text);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -405,5 +438,11 @@
 
   .page .keys {
     margin: 8px 16px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keysSummary::after {
+    transition: none;
   }
 }

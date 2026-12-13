@@ -1588,6 +1588,8 @@ describe('Edit notes panel and keys', () => {
     expect(within(panel()).getByText('Keys: ↑ ↓ pitch · A–G note · 2–6 length · . dot · P triplet · R rest · T tie')).toBeInTheDocument();
   });
 
+  // It lays out and draws a sheet of MAX_BARS bars: 1.9 to 3.5 s in CI, and over 5 s in its run with coverage. The
+  // time limit is for that size, not for a hang.
   it('+ Bar after is disabled at the bar limit', async () => {
     const full = mkDoc(Array.from({ length: MAX_BARS }, () => ({ ev: [[0, 48]] as EvSpec[] })));
     await edit('asax', { score: full.score, chords: {}, imported: { lyrics: {}, chords: {} } });
@@ -1595,7 +1597,7 @@ describe('Edit notes panel and keys', () => {
     await screen.findByRole('group', { name: 'Edit notes panel' });
     expect(button('+ Bar after')).toBeDisabled();
     expect(button('Remove bar')).toBeEnabled();
-  });
+  }, 20_000);
 
   it('editing keys on other layouts: letters by key code, digits and dot with Shift', async () => {
     await edit('fl');

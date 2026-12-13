@@ -7,6 +7,8 @@ export interface AppState {
   landmark: (page: Page) => Locator;
   /** Starts from cleared storage, reaches the state, waits for `landmark` and for the fonts. */
   open: (page: Page) => Promise<void>;
+  /** Not on the phone, which has no Edit, page bar, ⇅ pills or docked panels. The desktop and the tablets run it. */
+  desktop?: true;
 }
 
 /** Starts from an empty browser profile for the app's origin, then opens `path`. */
@@ -22,8 +24,12 @@ const status = (page: Page, text: string) => page.getByRole('status').filter({ h
 const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
 const gallery = (page: Page) => page.getByRole('region', { name: 'Your sheets' });
 const system = (page: Page) => page.getByTestId('system').first();
-const mode = (page: Page, name: 'View' | 'Edit notes' | 'Lyrics' | 'Chords') =>
-  page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name }).click();
+async function mode(page: Page, name: 'View' | 'Edit notes' | 'Lyrics' | 'Chords') {
+  // On a tablet the mode switch shows after the Edit button (design 6.4); the desktop shows it always.
+  const edit = page.getByRole('button', { name: 'Edit', exact: true });
+  if (await edit.count() > 0) await edit.click();
+  await page.getByRole('radiogroup', { name: 'Mode' }).getByRole('radio', { name }).click();
+}
 const heading = (name: string | RegExp) => (page: Page) => page.getByRole('heading', { level: 1, name });
 const scalesPage = (page: Page) => page.getByRole('heading', { name: 'Scales with fingerings' });
 
@@ -42,8 +48,15 @@ async function sheet(page: Page) {
 /** The sheet, saved once, back on the start page. */
 async function startWithSavedSheet(page: Page) {
   await sheet(page);
-  await saveButton(page).click();
-  await expect(status(page, 'Saved')).toBeVisible();
+  if (await page.getByRole('button', { name: /^(More|Share and more)$/ }).count() > 0) {
+    // The touch layouts keep Save in the More sheet (the phone) or the Share and more popover (the tablet).
+    await page.getByRole('button', { name: /^(More|Share and more)$/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Save(?! as)/ }).click();
+    await expect(page.getByRole('dialog').getByText('Saved', { exact: true })).toBeVisible();
+  } else {
+    await saveButton(page).click();
+    await expect(status(page, 'Saved')).toBeVisible();
+  }
   await page.goto('/');
 }
 
@@ -59,7 +72,10 @@ const RAW: AppState[] = [
     landmark: page => page.getByTestId('drop-zone'),
     open: async page => {
       await clean(page);
-      await expect(page.getByRole('navigation', { name: 'Site' })).toBeVisible();
+      const site = page.locator('nav[aria-label="Site"]').first();
+      // Visible everywhere but on a touch tablet, whose sidebar (with the footer links) is closed until the button opens it: attached there.
+      if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches) && (page.viewportSize()?.width ?? 0) >= 768) await expect(site).toBeAttached();
+      else await expect(site).toBeVisible();
     },
   },
   {
@@ -97,6 +113,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-edit-selected',
+    desktop: true,
     landmark: page => page.locator('[aria-live=polite]').filter({ hasText: /^Selected: / }),
     open: async page => {
       await sheet(page);
@@ -107,6 +124,7 @@ const RAW: AppState[] = [
   {
     // The Bar section of the panel and the amber notice: a D.S. without a Segno.
     id: 'sheet-jump-notice',
+    desktop: true,
     landmark: page => page.getByRole('status', { name: 'Jump marks' }).filter({ hasText: 'needs a Segno' }),
     open: async page => {
       await sheet(page);
@@ -117,6 +135,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-lyrics',
+    desktop: true,
     landmark: page => page.getByRole('group', { name: 'Lyrics panel' }).getByLabel('Lyric'),
     open: async page => {
       await sheet(page);
@@ -126,6 +145,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-chords',
+    desktop: true,
     landmark: page => page.getByRole('group', { name: 'Chords panel' }).getByLabel('Chord'),
     open: async page => {
       await sheet(page);
@@ -135,14 +155,21 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-out-of-range',
+    desktop: true,
     landmark: page => page.getByRole('alert').filter({ hasText: 'out of range' }),
     open: async page => {
       await sheet(page);
+      // The tablet's inspector folds the key to one line: open it.
+      const keyLine = page.getByRole('complementary', { name: 'Inspector' }).locator('summary', { hasText: /^Key(?!s)/ });
+      if (await keyLine.count() > 0) await keyLine.click();
       for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Octave up' }).click();
+      // The banner stands above the paper: show it, not what the click scrolled under the toolbar.
+      await page.evaluate(() => scrollTo(0, 0));
     },
   },
   {
     id: 'sheet-alt-popover',
+    desktop: true,
     landmark: page => page.getByRole('dialog'),
     open: async page => {
       await sheet(page);
@@ -151,6 +178,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-file-menu',
+    desktop: true,
     landmark: page => page.getByRole('menu', { name: 'File' }),
     open: async page => {
       await sheet(page);
@@ -159,6 +187,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-pdf-message',
+    desktop: true,
     landmark: page => page.getByRole('alert').filter({ hasText: "The PDF can't show these characters" }),
     open: async page => {
       await sheet(page);
@@ -172,6 +201,7 @@ const RAW: AppState[] = [
   {
     // The keyboard shortcuts panel, docked beside the sheet, with Edit notes as the current group.
     id: 'sheet-keys-panel',
+    desktop: true,
     landmark: page => page.getByRole('complementary', { name: 'Keyboard shortcuts' }),
     open: async page => {
       await sheet(page);
@@ -186,6 +216,10 @@ const RAW: AppState[] = [
     open: async page => {
       await sheet(page);
       await page.getByRole('button', { name: 'Play mode' }).click();
+      // Touch Play mode opens with the card that says what a tap does: close it, as a player does before playing.
+      await expect(page.getByRole('region', { name: 'Play mode' })).toBeVisible();
+      const card = page.getByRole('dialog', { name: 'How to use Play mode' });
+      if (await card.count() > 0) await card.getByRole('button', { name: 'Close' }).click();
     },
   },
   {
@@ -216,6 +250,7 @@ const RAW: AppState[] = [
   },
   {
     id: 'sheet-fingering-panel',
+    desktop: true,
     landmark: page => page.getByRole('complementary', { name: 'Fingering' }),
     open: async page => {
       await sheet(page);
@@ -243,14 +278,73 @@ const RAW: AppState[] = [
 ];
 
 /** Each state's `open` also waits for its landmark and for the fonts. */
-export const STATES: AppState[] = RAW.map(state => ({
+const tools = (page: Page) => page.getByRole('group', { name: 'Sheet tools' });
+
+/** The phone's sheet page (under 768 px): its Key, Note and More sheets, and the banner after a key change there. */
+const PHONE_RAW: AppState[] = [
+  {
+    id: 'phone-key-sheet',
+    landmark: page => page.getByRole('dialog', { name: 'Key' }),
+    open: async page => {
+      await sheet(page);
+      await tools(page).getByRole('button', { name: 'Key' }).click();
+    },
+  },
+  {
+    id: 'phone-out-of-range',
+    landmark: page => page.getByRole('alert').filter({ hasText: 'out of range' }),
+    open: async page => {
+      await sheet(page);
+      await tools(page).getByRole('button', { name: 'Key' }).click();
+      for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Octave up' }).click();
+      await page.getByRole('button', { name: 'Done' }).click();
+      // The banner stands above the paper: show it, not the paper it scrolled under the top bar.
+      await page.evaluate(() => scrollTo(0, 0));
+    },
+  },
+  {
+    id: 'phone-note-sheet',
+    landmark: page => page.getByRole('dialog', { name: / · fingering$/ }),
+    open: async page => {
+      await sheet(page);
+      await page.locator('[data-hit]').nth(1).click();
+    },
+  },
+  {
+    // The amber notice of the jump marks (a D.S. without a Segno) above the paper, on a sheet imported with it: the phone cannot edit.
+    id: 'phone-jump-notice',
+    landmark: page => page.getByRole('status', { name: 'Jump marks' }).filter({ hasText: 'needs a Segno' }),
+    open: async page => {
+      await clean(page);
+      await page.getByTestId('drop-zone').locator('input[type=file]').setInputFiles({
+        name: 'ds.abc', mimeType: 'text/plain',
+        buffer: Buffer.from('X:1\nT:D.S. without a Segno\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D E F | G A B c | d c B !D.S.!A |]\n'),
+      });
+      await page.getByRole('button', { name: /Continue/ }).click();
+      await expect(system(page)).toBeVisible();
+    },
+  },
+  {
+    id: 'phone-more-sheet',
+    landmark: page => page.getByRole('dialog').getByRole('link', { name: 'Imprint' }),
+    open: async page => {
+      await sheet(page);
+      await page.getByRole('button', { name: 'More' }).click();
+    },
+  },
+];
+
+const ready = (state: AppState): AppState => ({
   ...state,
   open: async page => {
     await state.open(page);
     await expect(state.landmark(page).first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
   },
-}));
+});
+
+export const STATES: AppState[] = RAW.map(ready);
+export const PHONE_STATES: AppState[] = PHONE_RAW.map(ready);
 
 /** Brings the app into the state `id`. */
 export async function openState(page: Page, id: string): Promise<void> {

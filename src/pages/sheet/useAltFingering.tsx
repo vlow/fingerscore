@@ -10,7 +10,7 @@ import { hasPill } from '../../render/pillSpread';
 import AltPill, { PILL_HALF } from '../../ui/AltPill';
 
 /** The pill under a chart with alternate fingerings, and its popover. */
-export function useAltFingering(doc: Doc, firstBar: number, kind: Instrument['kind'], onShowOnInstrument?: (id: string) => void) {
+export function useAltFingering(doc: Doc, firstBar: number, kind: Instrument['kind'], systemWidth: number, onShowOnInstrument?: (id: string) => void) {
   const setFingering = useApp(st => st.setFingering);
 
   // Alternate fingerings: one popover at a time, anchored to its pill.
@@ -40,7 +40,7 @@ export function useAltFingering(doc: Doc, firstBar: number, kind: Instrument['ki
           }} />
         {open && Popover && (
           <Popover note={{ name: ev.spelled.name, options: ev.options, chosen: ev.chosen, auto: ev.auto }} bar={ev.bar + firstBar} kind={kind} chartStyle={doc.chartStyle}
-            left={Math.round(Math.max(0, Math.min(SHEET.systemWidth - width, x - width / 2)))}
+            left={Math.round(Math.max(0, Math.min(systemWidth - width, x - width / 2)))}
             top={lastSystem ? y - SHEET.altButtonDy - 148 : y - SHEET.altButtonDy + 112}
             anchor={anchorRef.current}
             onPick={k => { setFingering(ev.id, k === ev.auto ? null : k); closeAlt(true); }}

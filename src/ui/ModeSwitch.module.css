@@ -44,3 +44,10 @@
   color: var(--c-muted);
   font-size: 13px;
 }
+
+/* A finger: touch targets of at least 44 px (the tablet's Edit mode). A mouse keeps 38 px. */
+@media (pointer: coarse) {
+  .option {
+    min-height: 44px;
+  }
+}

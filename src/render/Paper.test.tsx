@@ -1,11 +1,11 @@
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { initTheme } from '../shell/theme';
-import { Paper } from './Paper';
+import { FIRST_SYSTEMS, Paper } from './Paper';
 import { SystemView, tieSegments } from './SystemView';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
 import { DEFAULT_PREFS } from '../domain/transpose';
-import { SHEET } from './layout';
+import { NARROW_FORMAT, SHEET } from './layout';
 import { layoutSheet } from './sheetLayout';
 import { pathBox } from './pathBox';
 import { hasPill, spreadPills } from './pillSpread';
@@ -25,6 +25,42 @@ function renderDoc(doc: Doc, playingId: string | null = null, extra: Partial<Par
 
 const setup = (id: InstId, patch: Partial<Doc> = {}, extra: Partial<Parameters<typeof Paper>[0]> = {}) =>
   renderDoc({ ...sampleDoc(id), ...patch }, null, extra);
+
+describe('Paper width', () => {
+  const doc = sampleDoc('asax');
+  const derived = derive(doc, DEFAULT_PREFS);
+
+  it('draws systems at the narrow width', () => {
+    const { container } = render(
+      <Paper doc={doc} derived={derived} layout={layoutSheet(doc, derived, {}, NARROW_FORMAT)} playingId={null} />,
+    );
+    const systems = container.querySelectorAll('[data-testid="system"]');
+    expect(systems.length).toBeGreaterThan(0);
+    for (const s of systems) {
+      expect(s).toHaveAttribute('width', '430');
+      expect(s.getAttribute('viewBox')).toMatch(/^0 0 430 /);
+    }
+    expect((screen.getByTestId('paper') as HTMLElement).style.getPropertyValue('--system-w')).toBe('430px');
+    expect((screen.getByTestId('paper') as HTMLElement).style.getPropertyValue('--paper-w')).toBe('510px');
+  });
+
+  it('desktop paper is unchanged', () => {
+    const { container } = renderDoc(doc);
+    const paper = screen.getByTestId('paper') as HTMLElement;
+    expect(paper.style.getPropertyValue('--system-w')).toBe('');
+    expect(paper.style.getPropertyValue('--paper-w')).toBe('');
+    for (const s of container.querySelectorAll('[data-testid="system"]')) expect(s).toHaveAttribute('width', '860');
+  });
+
+  it('touch paper scales the systems only', () => {
+    const { container } = renderDoc(doc, null, { touch: true, zoom: 0.76 });
+    expect(screen.getByTestId('paper').className).toContain('paperTouch');
+    const zoomed = container.querySelector('[data-systems]') as HTMLElement;
+    expect(zoomed.style.zoom).toBe('0.76');
+    expect(zoomed.querySelectorAll('[data-testid="system"]').length).toBeGreaterThan(0);
+    expect(zoomed.contains(screen.getByLabelText('Sheet title'))).toBe(false);
+  });
+});
 
 describe('Paper', () => {
   it('readOnly draws plain headings and nothing to click', () => {
@@ -698,3 +734,33 @@ function expectClear(m: Element, volta: boolean) {
   if (volta) bands.push([LANE.voltaY, LANE.voltaY + 14]);
   for (const [a, b] of bands) expect(y2 < a || y1 > b).toBe(true);
 }
+
+describe('Paper drawn progressively (the touch layouts)', () => {
+  const long = () => {
+    const doc = mkDoc(Array.from({ length: 40 }, () => ({ ev: [[60, 12], [62, 12], [64, 12], [65, 12]] as EvSpec[] })));
+    const derived = derive(doc, DEFAULT_PREFS);
+    return { doc, derived, layout: layoutSheet(doc, derived, {}, NARROW_FORMAT) };
+  };
+  const drawn = () => document.querySelectorAll('[data-testid="system"]').length;
+  const pending = () => [...document.querySelectorAll('[data-pending]')] as HTMLElement[];
+
+  it('draws the first systems at once, holds the others\' places at their height, and draws them after the next frames', async () => {
+    const { doc, derived, layout } = long();
+    expect(layout.systems.length).toBeGreaterThan(FIRST_SYSTEMS + 12);
+    render(<Paper doc={doc} derived={derived} layout={layout} playingId={null} touch progressive />);
+    expect(drawn()).toBe(FIRST_SYSTEMS);
+    expect(pending()).toHaveLength(layout.systems.length - FIRST_SYSTEMS);
+    expect(pending()[0].style.height).toBe(`${layout.systems[FIRST_SYSTEMS].height}px`);
+    expect(screen.getByTestId('paper')).not.toHaveAttribute('data-complete');
+    await waitFor(() => expect(screen.getByTestId('paper')).toHaveAttribute('data-complete'));
+    expect(drawn()).toBe(layout.systems.length);
+    expect(pending()).toHaveLength(0);
+  });
+
+  it('draws every system at once without it (the desktop, Play mode, print)', () => {
+    const { doc, derived, layout } = long();
+    render(<Paper doc={doc} derived={derived} layout={layout} playingId={null} />);
+    expect(drawn()).toBe(layout.systems.length);
+    expect(screen.getByTestId('paper')).toHaveAttribute('data-complete');
+  });
+});

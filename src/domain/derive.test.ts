@@ -1,4 +1,4 @@
-import { derive } from './derive';
+import { derive, headOf } from './derive';
 import { sampleDoc } from './fixture';
 import { DEFAULT_PREFS } from './transpose';
 import { mkDoc } from '../test/helpers';
@@ -56,5 +56,20 @@ describe('derive', () => {
   it('no notes: min and max are 0', () => {
     const d = derive(mkDoc([{ ev: [[0, 48]] }]), DEFAULT_PREFS);
     expect([d.min, d.max, d.counts.notes]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('headOf', () => {
+  const events = derive(mkDoc([{ ev: [[60, 12], [66, 12, { tie: true }], [66, 12, { tie: true }], [66, 12], [70, 12]] }]), DEFAULT_PREFS).events;
+  it('is the first note of a tie for any of its continuations', () => {
+    expect(headOf(events, events[3].id)).toBe(events[1].id);
+    expect(headOf(events, events[2].id)).toBe(events[1].id);
+  });
+  it('is the note itself when it is not a continuation', () => {
+    expect(headOf(events, events[1].id)).toBe(events[1].id);
+    expect(headOf(events, events[4].id)).toBe(events[4].id);
+  });
+  it('is the id itself when no event has it', () => {
+    expect(headOf(events, 'nope')).toBe('nope');
   });
 });
