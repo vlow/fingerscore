@@ -1,0 +1,154 @@
+import { useId, useState, type DragEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { TUNES } from '../../content/tunes';
+import { FAMILIES, familyMembers, inst } from '../../domain/instruments';
+import type { InstId } from '../../domain/types';
+import { useFormFactor } from '../../shell/formFactor';
+import { useSidebar } from '../../shell/frame/sidebar';
+import { BARS, useLibrary } from '../../ui/library/useLibrary';
+import SwipeRow from '../../ui/touch/SwipeRow';
+import { InstrumentMenu, TitleMenu } from '../../ui/touch/TabletPage';
+import { Icon, SIDEBAR } from '../sheet/sheetIcons';
+import MiniStaff from './MiniStaff';
+import SheetList from './SheetList';
+import type { StartParts } from './startParts';
+import sr from '../../styles/srOnly.module.css';
+import p from '../../ui/touch/TabletPage.module.css';
+import t from './TouchStart.module.css';
+
+/** The New sheet (Task 6 shows it): whether it is open, and a song dropped on the tablet's drop line for it to import. */
+interface NewSheet { open: boolean; file: File | null }
+
+/** Cards on the tablet in landscape: one row of three. Portrait has two rows of two. */
+const LANDSCAPE_CARDS = 3;
+
+/** The instrument select for `InstrumentMenu`: the system's menu over the name, its label for screen readers. */
+function instrumentMenu(parts: StartParts, id: string) {
+  return (selectClass: string) => (
+    <>
+      <label htmlFor={id} className={sr.srOnly}>Instrument</label>
+      <select id={id} className={selectClass} value={parts.instId} onChange={e => parts.setInstrument(e.target.value as InstId)}>
+        {FAMILIES.map(f => (
+          <optgroup key={f} label={f}>
+            {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </>
+  );
+}
+
+const Alert = ({ text }: { text: string | null }) => (text ? <p role="alert" className={t.alert}>{text}</p> : null);
+
+/** "Your sheets" with Show all, over the list (rows or cards). */
+function YourSheets({ children }: { children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className={t.sheets}>
+      <div className={t.head}>
+        <h2 id={headingId} className={t.label}>Your sheets</h2>
+        <Link to="/?view=all" className={t.showAll}>Show all</Link>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** With no sheet yet, in place of Your sheets: Import a song (it opens the New sheet) and Try a sample. */
+const FirstSteps = ({ parts, newSheet, onImport }: { parts: StartParts; newSheet: NewSheet; onImport(): void }) => (
+  <div className={t.firstSteps}>
+    <button type="button" className={t.primary} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={onImport}>Import a song</button>
+    <button type="button" className={t.secondary} onClick={() => void parts.openSample()}>Try a sample</button>
+  </div>
+);
+
+/** "Start with a tune": the bundled tunes as cards in a row that swipes; a tap opens one. */
+const Tunes = ({ parts, phone }: { parts: StartParts; phone: boolean }) => (
+  <SwipeRow label="Start with a tune" heading bleed={phone} current={null}>
+    {TUNES.map(tune => (
+      <button key={tune.file} type="button" className={t.tune} aria-label={`Open ${tune.title}`} onClick={() => parts.openTune(tune, false)}>
+        <span className={t.tuneTitle}>{tune.title}</span>
+        <span className={t.meta}>{tune.meta}</span>
+        <MiniStaff steps={tune.incipit} />
+      </button>
+    ))}
+  </SwipeRow>
+);
+
+/**
+ * The Sheets home on a phone or a tablet (spec 5): the instrument, the newest sheets, New sheet, and the tunes. With no
+ * sheet yet, Import a song and Try a sample take the sheets' place.
+ */
+export default function TouchStart({ parts, phone }: { parts: StartParts; phone: boolean }) {
+  const formFactor = useFormFactor();
+  const sidebar = useSidebar();
+  const menuId = useId();
+  const [newSheet, setNewSheet] = useState<NewSheet>({ open: false, file: null });
+  const lib = useLibrary({ version: parts.libraryVersion, view: 'strip' });
+  const openNewSheet = () => setNewSheet({ open: true, file: null });
+  const menu = instrumentMenu(parts, menuId);
+  const instName = inst(parts.instId).name;
+  const has = lib.entries.length > 0;
+  const missing = parts.missingSheet ? 'That sheet is no longer saved in this browser.' : null;
+  const shown = lib.shown.slice(0, formFactor === 'tabletLandscape' ? LANDSCAPE_CARDS : BARS);
+
+  const sheets = has
+    ? <YourSheets><SheetList entries={shown} now={lib.now} phone={phone} /></YourSheets>
+    : <FirstSteps parts={parts} newSheet={newSheet} onImport={openNewSheet} />;
+
+  if (phone) {
+    return (
+      <div className={t.page}>
+        {/* The frame shows "Sheets" large: the heading stays for screen readers only. */}
+        <h1 className={sr.srOnly}>Sheets</h1>
+        <div className={t.iPlay}>
+          <span className={t.iPlayLabel}>I play</span>
+          <InstrumentMenu name={instName} menu={menu} large />
+        </div>
+        <Alert text={missing} />
+        {sheets}
+        {has && (
+          <button type="button" className={t.newSheet} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={openNewSheet}>
+            + New sheet
+          </button>
+        )}
+        <Alert text={parts.error} />
+        <Tunes parts={parts} phone />
+      </div>
+    );
+  }
+
+  // The drop line takes a song from Files in Split View; the New sheet imports it.
+  const onDragOver = (e: DragEvent) => e.preventDefault();
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) setNewSheet({ open: true, file });
+  };
+
+  return (
+    <div className={p.page}>
+      <h1 className={sr.srOnly}>Sheets</h1>
+      <header className={p.top}>
+        <div role="group" aria-label="Sheets tools" className={p.toolbar}>
+          <button type="button" className={p.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
+            <Icon d={SIDEBAR} size={22} />
+          </button>
+          <TitleMenu title="Sheets" name={instName} menu={menu} />
+          <button type="button" className={t.newTool} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={openNewSheet}>
+            + New sheet
+          </button>
+        </div>
+      </header>
+      <div className={`${p.column} ${t.column}`}>
+        <Alert text={missing} />
+        {sheets}
+        <div className={t.drop} onDragEnter={onDragOver} onDragOver={onDragOver} onDrop={onDrop}>
+          Drop a song here, or drag one in from Files in Split View
+        </div>
+        <Alert text={parts.error} />
+        <Tunes parts={parts} phone={false} />
+      </div>
+    </div>
+  );
+}

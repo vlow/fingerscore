@@ -20,8 +20,8 @@ interface Props {
   onOpenChange?(open: boolean): void;
 }
 
-const sheetUrl = (id: string) => `/sheet?id=${encodeURIComponent(id)}`;
-const playUrl = (id: string) => `${sheetUrl(id)}&mode=play`;
+export const sheetUrl = (id: string) => `/sheet?id=${encodeURIComponent(id)}`;
+export const playUrl = (id: string) => `${sheetUrl(id)}&mode=play`;
 
 // Titles and instrument lines are cut with an ellipsis when they do not fit; their tooltip shows the whole text.
 // In the strip the title's tooltip covers the whole bar link, so it also shows over the incipit.
@@ -42,7 +42,8 @@ function Staff({ notes }: { notes: IncipitNote[] | null }) {
   );
 }
 
-function Incipit({ entry }: { entry: LibraryEntry }) {
+/** A saved sheet's first notes on the mini staff. The touch start page's cards draw it too. */
+export function Incipit({ entry }: { entry: LibraryEntry }) {
   const notes = useMemo(() => incipit(entry.doc, entry.id), [entry.doc, entry.id]);
   return <Staff notes={notes} />;
 }

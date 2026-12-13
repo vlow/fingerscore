@@ -1,0 +1,302 @@
+/*
+ * The Sheets home on a phone or a tablet (spec 5). Touch targets are at least 44 px. The tablet's toolbar and column
+ * come from ../../ui/touch/TabletPage.module.css.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* On the phone, under the frame's large title: "I play Alto sax (E♭) ⌄". */
+.iPlay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: -8px;
+}
+
+.iPlayLabel {
+  flex: none;
+  color: var(--c-text);
+  font-size: 17px;
+}
+
+.column {
+  gap: 18px;
+}
+
+.alert {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--c-error-bg);
+  color: var(--c-error);
+  font-weight: 600;
+}
+
+/* --- Your sheets --- */
+
+.sheets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.showAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--c-accent);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.meta {
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The phone's rows: the row opens the sheet, the round button Play mode. */
+.rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--c-border);
+}
+
+.rowOpen {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 0 6px 16px;
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.rowTitle {
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playRound {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-accent-tint-2);
+  color: var(--c-accent);
+}
+
+/* The tablet's cards: three in a row in landscape, two columns in portrait. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (orientation: portrait) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+}
+
+.cardTitle {
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card svg[aria-hidden] {
+  margin: 8px 0 4px;
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.openLink,
+.playPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.openLink {
+  margin-left: -12px;
+  color: var(--c-accent);
+}
+
+.playPill {
+  background: var(--c-accent-tint-2);
+  color: var(--c-accent);
+}
+
+/* --- New sheet, and the first steps with no sheet yet --- */
+
+.newSheet,
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.newSheet,
+.secondary {
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-accent);
+}
+
+.primary {
+  border: none;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+}
+
+.primary:hover {
+  background: var(--c-accent-hover);
+}
+
+.firstSteps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* The tablet's toolbar: New sheet is the one filled button. "button." outranks .tool whichever chunk's CSS loads last. */
+.newTool {
+  composes: tool from '../../ui/touch/TabletPage.module.css';
+}
+
+button.newTool {
+  margin-right: 4px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+}
+
+button.newTool:hover {
+  background: var(--c-accent-hover);
+}
+
+/* The tablet's drop line: one slim dashed line. */
+.drop {
+  padding: 12px 16px;
+  border: 1.5px dashed var(--c-border-strong);
+  border-radius: var(--radius);
+  color: var(--c-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* --- The tunes: cards in a row that swipes --- */
+
+.tune {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 170px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tune:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.tuneTitle {
+  font-size: 14px;
+  font-weight: 700;
+}
