@@ -74,9 +74,19 @@ test('Play mode: the paper fills the width and the line holds the bars that fit'
 });
 
 // A scale in Play mode fills the width too; the zoom sets how many notes a line holds.
-test('Play mode on Scales: the paper fills the width and the notes per line follow the zoom', async ({ page }) => {
+// Notes on a scale line (C major, whole range up and down): measured by running the test and reading the first line's
+// screen-reader note list at the opening zoom and after one A+ step. A phone stops at one step.
+const SCALE_OPENING_NOTES = { phone: 7, 'tablet-portrait': 13, 'tablet-landscape': 19 } as const;
+const SCALE_LARGER_NOTES = { phone: 5, 'tablet-portrait': 10, 'tablet-landscape': 15 } as const;
+
+test('Play mode on Scales: the paper fills the width and the notes per line follow the zoom', async ({ page }, info) => {
+  const project = projectOf(info);
   await page.goto('/');
-  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('fingerscore.scales', JSON.stringify({ range: 'all', direction: 'updown' }));
+  });
   await page.goto('/scales');
   await page.getByRole('button', { name: 'Play mode' }).tap();
   await page.getByRole('dialog', { name: 'How to use Play mode' }).getByRole('button', { name: 'Close' }).tap();
@@ -88,10 +98,9 @@ test('Play mode on Scales: the paper fills the width and the notes per line foll
   expect(await fills()).toBeLessThanOrEqual(2);
   // The first line's notes, read from its screen-reader text.
   const notesOnFirstLine = async () => (await scroller.locator('[data-line-box] p').first().textContent())!.split(', ').length;
-  const opening = await notesOnFirstLine();
-  expect(opening).toBeGreaterThanOrEqual(1);
+  expect(await notesOnFirstLine()).toBe(SCALE_OPENING_NOTES[project]);
   await page.getByTestId('play-scroller').tap({ position: { x: room / 2, y: 300 } });
   await page.getByRole('button', { name: 'A+ Larger' }).tap();
   await expect.poll(fills).toBeLessThanOrEqual(2);
-  await expect.poll(notesOnFirstLine).toBeLessThanOrEqual(opening);
+  await expect.poll(notesOnFirstLine).toBe(SCALE_LARGER_NOTES[project]);
 });

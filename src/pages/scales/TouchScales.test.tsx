@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { buildScale } from '../../domain/scales';
+import { maxTouchZoom, touchFormat } from '../../domain/playMode';
+import { scaleFormat } from '../../render/ScaleStaff';
+import { defaultZoom } from '../../state/playModePrefs';
 import { useApp } from '../../state/store';
 import { fingeringPanelModule } from '../../ui/fingering/useFingeringPanel';
 import { playModeModule } from '../../ui/usePlayModeLoad';
@@ -135,6 +139,25 @@ describe('phone (390 × 844)', () => {
     expect(button).toHaveTextContent(/^Play mode$/);
     await user.click(button);
     expect(await screen.findByRole('region', { name: 'Play mode' })).toBeInTheDocument();
+  });
+
+  it('Play mode fills the width: each line is as wide as the format and holds the notes it fits, with the key signature counted', async () => {
+    // A key with accidentals (pitch class 6, six of them; with sig 0 the line would hold a different count), whole range up and down.
+    localStorage.setItem('fingerscore.scales', JSON.stringify({ inst: 'asax', tonicPc: 6, range: 'all', direction: 'updown' }));
+    const room = 390;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(room);
+    await renderScales();
+    await user.click(screen.getByRole('button', { name: 'Play mode' }));
+    const region = await screen.findByRole('region', { name: 'Play mode' });
+    const sig = buildScale({ inst: 'asax', scale: 'maj', tonicPc: 6, range: 'all', direction: 'updown' }).sig;
+    expect(sig).toBeGreaterThan(0);
+    const zoom = Math.min(defaultZoom('phone'), maxTouchZoom(room, sig));
+    const format = scaleFormat(touchFormat(room, zoom).systemWidth, sig);
+    const boxes = [...region.querySelectorAll<HTMLElement>('[data-line-box]')];
+    expect(boxes.length).toBeGreaterThan(1);
+    expect(format.width).toBeLessThan(860);
+    for (const box of boxes) expect(Number.parseFloat(box.style.width)).toBe(format.width);
+    expect(boxes[0].querySelectorAll('[data-note]')).toHaveLength(format.notesPerLine);
   });
 
   it('More holds Save as PDF and Print', async () => {
