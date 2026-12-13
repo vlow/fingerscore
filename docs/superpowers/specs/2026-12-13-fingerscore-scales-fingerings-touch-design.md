@@ -80,19 +80,29 @@ One line in the same white card style as the tablet inspector's cards (phase 1, 
 
 ### 4.3 Tablet
 
-The same pieces and order as the phone, with the room the tablet has:
+The sheet page's tablet pattern (`TabletSheet`, phase 1 §6.2–6.3): a toolbar, the page in a column, the inspector on the right (owner, 2026-12-13).
 
-- **Scale type and key** wrap onto as many rows as they need instead of scrolling sideways.
-- **Play mode** is a normal-width primary button in the row with the instrument; the Fingering button and the ⋯ actions (Save as PDF, Print) sit beside it as on the desktop (my call).
-- **The folded settings** stay folded by default, as on the phone, with the alternates line inside (my call: one way to reach them on both).
-- **The page's heading** shows, as on the desktop (the tablet frame has no large title).
-- Tablet portrait and landscape differ only in how many chips fit in a row.
+```
+[▯]            Scales            [▭ Play mode]  [⋯]  [◫]
+──────────────────────────────────────────────────────────┬──────────────────
+Instrument  [Alto sax (E♭)              ▾]               │ FINGERING  C4  ▾
+[Major][Natural minor][Harmonic minor] …                  │  ‹   C4   ›
+[C][D♭][D][E♭] …                                          │  chart · drawing
+SETTINGS  1 octave · up                              ▸    │  alternates …
+[ scale preview, fitted to the column ]                   │
+```
+
+- **The toolbar** is the sheet's, sticky at the top: the sidebar button on the left, "Scales" in the middle, then Play mode (the screen icon and its name; in portrait the icon alone, named "Play mode"), ⋯ (Save as PDF, Print) and the inspector button. The frame shows no top bar of its own on /scales, as on /sheet: the toolbar's button opens the sidebar.
+- **The column** holds the instrument, the scale types and keys, which wrap onto as many rows as they need, the folded settings (folded by default, as on the phone, with the alternates line inside) and the preview.
+- **The inspector**, 300 px on the right, shows by default. It holds one card, Fingering, open, with the note's name on its line: the Fingering panel as the sheet's inspector has it, or "No note selected" until a note is tapped. The inspector button hides and shows it.
+- **The page's heading** "Scales with fingerings" is for screen readers; the toolbar shows "Scales".
+- Tablet portrait and landscape differ in how many chips fit in a row and in the Play mode button.
 
 ### 4.4 The preview
 
 The scale on the page, to glance at before playing: the caption, the staves with their charts, the legend, as today. It fits the column's width with the line rule of §5, so it never scrolls sideways.
 
-- **A tap on a note** opens its fingering: on the phone in the Note sheet, on the tablet in the Fingering panel beside the preview, as on the desktop. The player picks alternates there; the ⇅ pills are hidden on touch, as on the sheet (phase 1 §5). The panel works as Scales' panel does today (my call): ‹ › step through the scale's notes, "Open in Fingerings ↗" stays, a pick changes the scale with no Undo toast (Scales has "Reset all to auto" instead of an undo history). A tap on another note shows that note; the panel or sheet closes with Done, ✕ or Esc. When the tablet's panel opens, the preview's column narrows and its lines reflow by §5.
+- **A tap on a note** opens its fingering: on the phone in the Note sheet, on the tablet in the inspector's Fingering card (§4.3), which opens; a hidden inspector comes back (owner, 2026-12-13). The player picks alternates there; the ⇅ pills are hidden on touch, as on the sheet (phase 1 §5). The panel works as Scales' panel does today (my call): ‹ › step through the scale's notes, "Open in Fingerings ↗" stays, a pick changes the scale with no Undo toast (Scales has "Reset all to auto" instead of an undo history). A tap on another note shows that note; the Note sheet closes with Done or Esc; in the inspector, Esc clears the card to "No note selected". With a keyboard, I shows or hides the fingering; on the tablet it shows in the inspector and brings a hidden inspector back. When the inspector hides or shows, the preview's column widens or narrows and its lines reflow by §5.
 - **Printing and the PDF** keep today's desktop-width scale (my call): on touch the page also renders the desktop-format scale, hidden on screen and shown only in print, and the preview is hidden in print. The PDF is drawn from the scale's data, as today, and does not change.
 
 ## 5. A scale's line format
@@ -160,6 +170,7 @@ The board's layout (`AppIPad`, `AppIPadPortrait`, "fingerings"):
 - **Approach 1:** shared page logic, touch layouts as their own components (owner, 2026-12-13).
 - **The button is "Play mode", with its screen icon, not "Play"** (owner, 2026-12-13).
 - **No Listen on Scales** (owner, 2026-12-13).
+- **The tablet's Scales page follows the sheet's tablet layout:** a toolbar, the inspector with the Fingering card, no Fingering button (owner, 2026-12-13).
 
 ## 10. Left to the builder
 

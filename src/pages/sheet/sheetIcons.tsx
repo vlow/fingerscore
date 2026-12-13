@@ -10,3 +10,6 @@ export const BACK = 'M15 18l-6-6 6-6';
 export const PLAY = 'M7 4.5v15l12-7.5z';
 export const STOP = 'M7 6h10v12H7z';
 export const PLAY_MODE = 'M4 5h16v11H4zM9 20h6M12 16v4';
+// The iPad toolbars' sidebar and inspector buttons.
+export const SIDEBAR = 'M4 4h16v16H4zM9 4v16';
+export const INSPECTOR = 'M4 4h16v16H4zM15 4v16';

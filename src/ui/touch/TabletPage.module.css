@@ -1,0 +1,138 @@
+/*
+ * A tablet page with its own toolbar and the inspector on the right (design 6.2, 6.3, after the iPad boards): the sheet
+ * page and the Scales page. Touch targets are at least 44 px.
+ */
+
+/* The page brings its own toolbar: the frame's main gives it the full width and no padding. */
+:global(.app-main):has(> .page) {
+  max-width: none;
+  padding: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--c-bg);
+}
+
+/* The sticky toolbar: the sidebar button on the left, the title in the middle, the page's tools and the inspector. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top);
+  background: var(--c-pagebar);
+  border-bottom: 1px solid var(--c-border);
+  backdrop-filter: blur(20px);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 0 12px;
+}
+
+.title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A toolbar button: a word, an icon and a word, or (with .icon) an icon alone. */
+.tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.icon {
+  composes: tool;
+  padding: 0;
+}
+
+/* The page's column beside the inspector, in both orientations. */
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: flex-start;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px 24px 30px;
+}
+
+/* The inspector's place, below the toolbar (--tablet-top: its height). On the sheet the shortcuts panel can take it. */
+.slot {
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--c-bg);
+  position: sticky;
+  top: var(--tablet-top, 0px);
+  flex: 0 0 300px;
+  width: 300px;
+  height: calc(100dvh - var(--tablet-top, 0px));
+  padding-right: env(safe-area-inset-right);
+  border-left: 1px solid var(--c-border);
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 14px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.emptyTitle {
+  font-size: 17px;
+}
+
+.emptyText {
+  color: var(--c-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+@media print {
+  :global(.app-main):has(> .page) {
+    padding: 0;
+  }
+
+  .column {
+    padding: 0;
+  }
+}

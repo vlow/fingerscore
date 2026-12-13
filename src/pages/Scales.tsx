@@ -344,6 +344,6 @@ export default function Scales() {
     openPanel,
   };
   // The page's only branch on the form factor.
-  if (isTouchLayout(formFactor)) return <TouchScales parts={parts} phone={formFactor === 'phone'} />;
+  if (isTouchLayout(formFactor)) return <TouchScales parts={parts} phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} />;
   return <DesktopScales parts={parts} />;
 }

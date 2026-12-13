@@ -1,20 +1,29 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { intentProps } from '../../shell/lazy';
 import { scalePdfModule } from '../../pdf/request';
 import { fingeringTitle } from '../../ui/fingering/panelVariant';
-import { FingeringButton } from '../../ui/fingering/useFingeringPanel';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import FoldCard from '../../ui/touch/FoldCard';
+import { NoNoteSelected, useTopHeight } from '../../ui/touch/TabletPage';
 import TouchPopover from '../../ui/touch/TouchPopover';
-import { Icon } from '../sheet/sheetIcons';
+import { useSidebar } from '../../shell/frame/sidebar';
+import { Icon, INSPECTOR, SIDEBAR } from '../sheet/sheetIcons';
 import { ScalePaper } from './ScalePaper';
 import type { ScalesParts } from './scalesParts';
 import { useScaleFit } from './useScaleFit';
 import sr from '../../styles/srOnly.module.css';
+import p from '../../ui/touch/TabletPage.module.css';
 import t from './TouchScales.module.css';
 
 // The phone board's More icon.
 const MORE = 'M5 12h0M12 12h0M19 12h0';
+
+/** Play mode's icon: a screen on its stand. */
+const ScreenIcon = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 4h16v11H4z" /><path d="M12 15v5" /><path d="M8 20h8" />
+  </svg>
+);
 
 interface Choice { id: string; name: string; content: ReactNode }
 
@@ -76,86 +85,165 @@ function MoreItems({ parts, onClose }: { parts: ScalesParts; onClose(): void }) 
   );
 }
 
+/** The scale types and keys as rows of buttons, and the other settings folded into one line (design 4.1, 4.3). */
+function Choices({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
+  const types = parts.scaleTypes.map(o => ({ id: o.value, name: o.content, content: o.content }));
+  return (
+    <>
+      <ChoiceRow label="Scale" choices={types} current={parts.scaleId} onPick={id => parts.setScale(id as ScalesParts['scaleId'])} swipe={phone} />
+      <ChoiceRow label="Key" choices={parts.keyChips} current={parts.keyId} onPick={parts.setKey} swipe={phone} />
+      <FoldCard title="Settings" value={parts.summary} open={parts.settingsOpen} onToggle={parts.setSettingsOpen}>
+        <div className={t.settings}>
+          {parts.keysBy}
+          {parts.range}
+          {parts.direction}
+          {parts.options}
+          {parts.alternates}
+        </div>
+      </FoldCard>
+    </>
+  );
+}
+
 /**
- * The Scales page on a phone or a tablet (design 4): the instrument, the scale types and keys as rows of buttons, the
- * other settings folded into one line, the Play mode button, and the scale fitted to the width. A tap on a chart opens
- * its fingering: in the Note sheet on the phone, in the panel beside the preview on the tablet. Print and the PDF keep
- * the desktop's scale: a desktop-format copy prints, the preview does not.
+ * The scale fitted to the width, a tap on a chart opening its fingering; and what prints instead: the desktop's scale,
+ * as the PDF has it.
  */
-export default function TouchScales({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
+function Preview({ parts, onChartClick }: { parts: ScalesParts; onChartClick(index: number): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const fit = useScaleFit(box, parts.sig);
+  return (
+    <>
+      <div ref={box} className={t.preview} data-preview="" data-print-hide="" style={{ '--scale-zoom': fit.zoom } as CSSProperties}>
+        <ScalePaper caption={parts.caption} staff={{ ...parts.staff, format: fit.format, onChartClick }} />
+      </div>
+      <div className={t.printOnly} data-print-only="">
+        <ScalePaper caption={parts.caption} staff={parts.staff} page />
+      </div>
+    </>
+  );
+}
+
+/**
+ * The Scales page on a phone (design 4.1, 4.3): the instrument and More, the choices, the large Play mode button, then
+ * the preview. A tap on a chart opens its fingering in the Note sheet.
+ */
+function PhoneScales({ parts }: { parts: ScalesParts }) {
   const { fingering, playMode } = parts;
   const [more, setMore] = useState(false);
-  const moreButton = useRef<HTMLButtonElement>(null);
-  const preview = useRef<HTMLDivElement>(null);
-  const fit = useScaleFit(preview, parts.sig);
   const closeMore = () => setMore(false);
-  const sheetPanel = phone && fingering.panel('sheet');
-  const sidePanel = !phone && fingering.panel('panel');
-  const types = parts.scaleTypes.map(o => ({ id: o.value, name: o.content, content: o.content }));
-
-  const playButton = (
-    <button ref={playMode.buttonRef} type="button" className={phone ? `${t.play} ${t.wide}` : t.play} {...playMode.intent}
-      onClick={playMode.enter}>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 4h16v11H4z" /><path d="M12 15v5" /><path d="M8 20h8" />
-      </svg>
-      Play mode
-    </button>
-  );
-  const moreItems = <MoreItems parts={parts} onClose={closeMore} />;
-
+  const sheetPanel = fingering.panel('sheet');
   return (
     <div className={t.page}>
       {playMode.node}
-      {/* On the phone the frame shows "Scales" large: the heading stays for screen readers only. */}
-      <h1 className={phone ? sr.srOnly : t.h1} data-print-hide="">Scales with fingerings</h1>
+      {/* The frame shows "Scales" large: the heading stays for screen readers only. */}
+      <h1 className={sr.srOnly} data-print-hide="">Scales with fingerings</h1>
       <div className={t.top} data-print-hide="">
         {parts.instrument}
-        {!phone && <FingeringButton ref={fingering.buttonRef} open={fingering.wanted} onToggle={fingering.toggle} />}
-        {!phone && playButton}
-        <button ref={moreButton} type="button" className={t.more} aria-label="More" aria-haspopup="dialog" aria-expanded={more}
-          onClick={() => setMore(true)}>
+        <button type="button" className={t.more} aria-label="More" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}>
           <Icon d={MORE} size={26} />
         </button>
       </div>
       <div className={t.controls} data-print-hide="">
-        <ChoiceRow label="Scale" choices={types} current={parts.scaleId} onPick={id => parts.setScale(id as ScalesParts['scaleId'])} swipe={phone} />
-        <ChoiceRow label="Key" choices={parts.keyChips} current={parts.keyId} onPick={parts.setKey} swipe={phone} />
-        <FoldCard title="Settings" value={parts.summary} open={parts.settingsOpen} onToggle={parts.setSettingsOpen}>
-          <div className={t.settings}>
-            {parts.keysBy}
-            {parts.range}
-            {parts.direction}
-            {parts.options}
-            {parts.alternates}
-          </div>
-        </FoldCard>
-        {phone && playButton}
+        <Choices parts={parts} phone />
+        <button ref={playMode.buttonRef} type="button" className={t.play} {...playMode.intent} onClick={playMode.enter}>
+          <ScreenIcon size={22} />
+          Play mode
+        </button>
       </div>
-
       {parts.notices}
-
-      <div className={t.withPanel}>
-        <div ref={preview} className={t.preview} data-preview="" data-print-hide="" style={{ '--scale-zoom': fit.zoom } as CSSProperties}>
-          <ScalePaper caption={parts.caption} staff={{ ...parts.staff, format: fit.format, onChartClick: parts.openPanel }} />
-        </div>
-        {sidePanel}
-      </div>
-      {/* What prints: the desktop's scale, as the PDF has it. */}
-      <div className={t.printOnly} data-print-only="">
-        <ScalePaper caption={parts.caption} staff={parts.staff} page />
-      </div>
-
-      {phone ? (
-        <BottomSheet title="More" open={more} onClose={closeMore}>{moreItems}</BottomSheet>
-      ) : (
-        <TouchPopover anchor={moreButton} open={more} onClose={closeMore} title="More">{moreItems}</TouchPopover>
-      )}
-      {phone && (
-        <BottomSheet title={fingeringTitle({ name: fingering.noteName, rest: false })} open={Boolean(sheetPanel)} onClose={fingering.close}>
-          {sheetPanel}
-        </BottomSheet>
-      )}
+      <Preview parts={parts} onChartClick={parts.openPanel} />
+      <BottomSheet title="More" open={more} onClose={closeMore}><MoreItems parts={parts} onClose={closeMore} /></BottomSheet>
+      <BottomSheet title={fingeringTitle({ name: fingering.noteName, rest: false })} open={Boolean(sheetPanel)} onClose={fingering.close}>
+        {sheetPanel}
+      </BottomSheet>
     </div>
   );
+}
+
+/**
+ * The Scales page on a tablet (design 4.3, 4.4), after the sheet page's (TabletSheet): a toolbar with the sidebar button,
+ * the title, Play mode, More and the inspector button; the choices and the preview in the column; the inspector on the
+ * right with the Fingering card. A tap on a chart, I or "Show on instrument" fills the card, opens it and brings a hidden
+ * inspector back.
+ */
+function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boolean }) {
+  const { fingering, playMode } = parts;
+  const sidebar = useSidebar();
+  const top = useTopHeight();
+  const [inspector, setInspector] = useState(true);
+  const [noteOpen, setNoteOpen] = useState(true);
+  const [more, setMore] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const closeMore = () => setMore(false);
+  const panel = fingering.panel('inspector');
+
+  const reveal = () => { setInspector(true); setNoteOpen(true); };
+  // The fingering opening, by I or "Show on instrument", shows it; a tap on a chart shows it even while it is open.
+  useEffect(() => {
+    if (!fingering.wanted) return;
+    setInspector(true);
+    setNoteOpen(true);
+  }, [fingering.wanted]);
+  const openChart = (index: number) => { parts.openPanel(index); reveal(); };
+
+  return (
+    <div className={p.page} style={{ '--tablet-top': `${top.height}px` } as CSSProperties}>
+      {playMode.node}
+      <h1 className={sr.srOnly} data-print-hide="">Scales with fingerings</h1>
+      <header ref={top.ref} className={p.top} data-print-hide="">
+        <div role="group" aria-label="Scales tools" className={p.toolbar}>
+          <button type="button" className={p.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
+            <Icon d={SIDEBAR} size={22} />
+          </button>
+          {/* The heading above names the page for screen readers. */}
+          <span className={p.title} aria-hidden="true">Scales</span>
+          <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={portrait ? p.icon : p.tool}
+            aria-label={portrait ? 'Play mode' : undefined} onClick={playMode.enter}>
+            <ScreenIcon size={20} />{!portrait && 'Play mode'}
+          </button>
+          <button ref={moreButton} type="button" className={p.icon} aria-label="More" aria-haspopup="dialog" aria-expanded={more}
+            onClick={() => setMore(true)}>
+            <Icon d={MORE} size={26} />
+          </button>
+          {/* Esc in the Fingering panel closes it and brings the focus back here. */}
+          <button ref={fingering.buttonRef} type="button" className={p.icon} aria-label="Inspector" aria-pressed={inspector}
+            onClick={() => setInspector(on => !on)}>
+            <Icon d={INSPECTOR} size={22} />
+          </button>
+        </div>
+      </header>
+
+      <div className={p.body}>
+        <div className={p.column}>
+          <div className={t.controls} data-print-hide="">
+            {parts.instrument}
+            <Choices parts={parts} phone={false} />
+          </div>
+          {parts.notices}
+          <Preview parts={parts} onChartClick={openChart} />
+        </div>
+        {inspector && (
+          <div className={p.slot} data-print-hide="">
+            <aside aria-label="Inspector" className={p.inspector}>
+              <FoldCard title="Fingering" value={panel ? fingering.noteName : undefined} open={noteOpen} onToggle={setNoteOpen}>
+                {panel || <NoNoteSelected />}
+              </FoldCard>
+            </aside>
+          </div>
+        )}
+      </div>
+
+      <TouchPopover anchor={moreButton} open={more} onClose={closeMore} title="More"><MoreItems parts={parts} onClose={closeMore} /></TouchPopover>
+    </div>
+  );
+}
+
+/**
+ * The Scales page on a phone or a tablet (design 4): the instrument, the scale types and keys as rows of buttons, the
+ * other settings folded into one line, Play mode, and the scale fitted to the width. Print and the PDF keep the
+ * desktop's scale: a desktop-format copy prints, the preview does not.
+ */
+export default function TouchScales({ parts, phone, portrait }: { parts: ScalesParts; phone: boolean; portrait: boolean }) {
+  return phone ? <PhoneScales parts={parts} /> : <TabletScales parts={parts} portrait={portrait} />;
 }

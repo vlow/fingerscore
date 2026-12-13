@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import App from '../App';
 import { phoneFrameModule, tabletFrameModule } from './frameModules';
 import PhoneFrame from './PhoneFrame';
+import TabletFrame from './TabletFrame';
 
 function stub(width: number, height: number, coarse: boolean) {
   vi.stubGlobal('innerWidth', width);
@@ -112,6 +113,29 @@ describe('tablet', () => {
     await userEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar' })).getByRole('link', { name: 'Scales' }));
     expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
   });
+
+  it.each(['/sheet', '/scales'])('shows no top bar on %s: the page brings its own toolbar with the sidebar button', path => {
+    stub(1180, 820, true);
+    render(<MemoryRouter initialEntries={[path]}><TabletFrame>page</TabletFrame></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: 'Show sidebar' })).toBeNull();
+  });
+
+  it.each(['/', '/fingerings', '/tracks', '/imprint'])('shows its top bar with the sidebar button on %s', path => {
+    stub(1180, 820, true);
+    render(<MemoryRouter initialEntries={[path]}><TabletFrame>page</TabletFrame></MemoryRouter>);
+    expect(screen.getByRole('button', { name: 'Show sidebar' })).toBeInTheDocument();
+  });
+
+  it('on /scales the only sidebar button is the page toolbar\'s, and it opens the sidebar', async () => {
+    stub(1180, 820, true);
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    await renderAt('/scales');
+    const button = await screen.findByRole('button', { name: 'Sidebar' });
+    expect(screen.getAllByRole('button', { name: /sidebar/i })).toEqual([button]);
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Close sidebar' })).toBeInTheDocument();
+  });
 });
 
 it('phone: the sheet page gets no footer links or theme at the end; its More sheet holds them', () => {
@@ -129,7 +153,7 @@ it('the frames do not print: only the page in them does', async () => {
   expect(screen.getByText('page').closest('[data-print-hide]')).toBeNull();
   phone.unmount();
   stub(1180, 820, true);
-  await renderAt('/scales');
+  await renderAt('/fingerings');
   expect(screen.getByRole('complementary', { name: 'Sidebar' })).toHaveAttribute('data-print-hide');
   expect(screen.getByRole('button', { name: 'Show sidebar' }).closest('[data-print-hide]')).not.toBeNull();
 });

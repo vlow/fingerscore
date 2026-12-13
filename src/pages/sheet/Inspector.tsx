@@ -1,8 +1,9 @@
 import { headOf } from '../../domain/derive';
 import { useEffect, useRef, useState } from 'react';
 import FoldCard from '../../ui/touch/FoldCard';
+import { NoNoteSelected } from '../../ui/touch/TabletPage';
+import s from '../../ui/touch/TabletPage.module.css';
 import type { SheetParts } from './sheetParts';
-import s from './TabletSheet.module.css';
 
 /** The key line's verdict on the range: notes out of range, hard notes, or that every note fits. */
 export function fitText(counts: { bad: number; ext: number }): string {
@@ -45,12 +46,7 @@ export default function Inspector({ parts }: { parts: SheetParts }) {
   return (
     <aside aria-label="Inspector" data-print-hide="" className={s.inspector}>
       <FoldCard title="Fingering" value={noteName} open={noteOpen} onToggle={setNoteOpen}>
-        {panel || (
-          <div className={s.empty}>
-            <strong className={s.emptyTitle}>No note selected</strong>
-            <span className={s.emptyText}>Tap a note to see its fingering here.</span>
-          </div>
-        )}
+        {panel || <NoNoteSelected />}
       </FoldCard>
       {mode !== 'view' && <FoldCard title="Lyrics & chords" open={textOpen} onToggle={setTextOpen}>{cards.text}</FoldCard>}
       <FoldCard title="Key" value={writtenKey} note={fitText(counts)} warn={counts.bad > 0} open={keyOpen} onToggle={setKeyOpen}>

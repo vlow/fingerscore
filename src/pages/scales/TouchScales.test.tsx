@@ -213,28 +213,110 @@ describe('phone (390 × 844)', () => {
 describe('tablet (820 × 1180)', () => {
   beforeEach(() => touch(820, 1180));
 
-  it('shows the heading, has a Fingering button, and the rows wrap', async () => {
+  const toolbar = () => screen.getByRole('group', { name: 'Scales tools' });
+  const inspector = () => screen.queryByRole('complementary', { name: 'Inspector' });
+  const inspectorButton = () => within(toolbar()).getByRole('button', { name: 'Inspector' });
+  const fingeringHead = () => [...inspector()!.querySelectorAll('summary')].find(h => h.firstElementChild?.textContent === 'Fingering')!;
+
+  it('a toolbar: Sidebar, the title, Play mode, More, Inspector; the heading for screen readers; no Fingering button', async () => {
     await renderScales();
-    expect(screen.getByRole('heading', { level: 1, name: 'Scales with fingerings' }).className).not.toMatch(/srOnly/);
-    expect(screen.getByRole('button', { name: 'Fingering' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Play mode' })).toBeInTheDocument();
+    const bar = toolbar();
+    const names = [...bar.children].map(el => el.getAttribute('aria-label') ?? el.textContent);
+    expect(names).toEqual(['Sidebar', 'Scales', 'Play mode', 'More', 'Inspector']);
+    expect(within(bar).getByRole('button', { name: 'Sidebar' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('heading', { level: 1, name: 'Scales with fingerings' }).className).toMatch(/srOnly/);
+    expect(screen.queryByRole('button', { name: 'Fingering' })).toBeNull();
     expect(types().className).not.toMatch(/swipe/);
     expect(keys().className).not.toMatch(/swipe/);
+    // The choices and the preview in the column, the inspector after them.
+    const order = [screen.getByRole('combobox', { name: 'Instrument' }), types(), keys(), foldHead(), preview(), inspector()!];
+    order.slice(1).forEach((el, k) => expect(follows(order[k], el)).toBe(true));
   });
 
-  it('a tap on a chart opens the Fingering panel beside the preview', async () => {
+  it('in portrait Play mode is the screen icon alone, named by its label; it opens Play mode', async () => {
+    await renderScales();
+    const button = within(toolbar()).getByRole('button', { name: 'Play mode' });
+    expect(button).toHaveAttribute('aria-label', 'Play mode');
+    expect(button).toHaveTextContent(/^$/);
+    expect([...button.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M4 4h16v11H4z', 'M12 15v5', 'M8 20h8']);
+    await user.click(button);
+    expect(await screen.findByRole('region', { name: 'Play mode' })).toBeInTheDocument();
+  });
+
+  it('the inspector shows by default, its Fingering card open with no note selected', async () => {
+    await renderScales();
+    expect(inspectorButton()).toHaveAttribute('aria-pressed', 'true');
+    expect(fingeringHead().parentElement).toHaveAttribute('open');
+    expect(within(inspector()!).getByText('No note selected')).toBeInTheDocument();
+    expect(within(inspector()!).getByText('Tap a note to see its fingering here.')).toBeInTheDocument();
+  });
+
+  it('a tap on a chart fills the Fingering card with the note, and brings a hidden inspector back', async () => {
     await renderScales();
     fireEvent.click(chartHits()[2]);
-    const panel = await screen.findByRole('complementary', { name: 'Fingering' });
-    expect(within(panel).getByText('note 3 of 8')).toBeInTheDocument();
+    await within(fingeringHead()).findByText('E4');
+    expect(inspector()!.querySelector('[data-fingering-panel]')).not.toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
+    // Hidden, the inspector comes back on the next tap, on another note.
+    await user.click(inspectorButton());
+    expect(inspector()).toBeNull();
+    expect(inspectorButton()).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(chartHits()[3]);
+    await within(fingeringHead()).findByText('F4');
+    expect(inspectorButton()).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('Share and more holds Save as PDF and Print', async () => {
+  it('the inspector button hides and shows the inspector; a folded Fingering card opens on a tap on a chart', async () => {
     await renderScales();
-    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(inspectorButton());
+    expect(inspector()).toBeNull();
+    await user.click(inspectorButton());
+    expect(inspector()).not.toBeNull();
+    await user.click(fingeringHead());
+    await waitFor(() => expect(fingeringHead().parentElement).not.toHaveAttribute('open'));
+    fireEvent.click(chartHits()[0]);
+    await waitFor(() => expect(fingeringHead().parentElement).toHaveAttribute('open'));
+  });
+
+  it('I shows and hides the fingering in the inspector, and brings a hidden inspector back', async () => {
+    await renderScales();
+    await user.click(inspectorButton());
+    expect(inspector()).toBeNull();
+    await user.keyboard('i');
+    expect(inspector()).not.toBeNull();
+    await within(fingeringHead()).findByText('C4');
+    await user.keyboard('i');
+    expect(within(inspector()!).getByText('No note selected')).toBeInTheDocument();
+  });
+
+  it('Esc in the inspector\'s fingering closes it and brings the focus to the Inspector button', async () => {
+    await renderScales();
+    fireEvent.click(chartHits()[1]);
+    await within(fingeringHead()).findByText('D4');
+    await user.click(within(inspector()!).getByRole('button', { name: 'Next note' }));
+    await within(fingeringHead()).findByText('E4');
+    await user.keyboard('{Escape}');
+    expect(within(inspector()!).getByText('No note selected')).toBeInTheDocument();
+    expect(inspectorButton()).toHaveFocus();
+  });
+
+  it('More holds Save as PDF and Print', async () => {
+    await renderScales();
+    await user.click(within(toolbar()).getByRole('button', { name: 'More' }));
     const menu = screen.getByRole('dialog');
     expect(within(menu).getByRole('button', { name: 'Save as PDF' })).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: 'Print' })).toBeInTheDocument();
+  });
+});
+
+describe('tablet (1180 × 820)', () => {
+  beforeEach(() => touch(1180, 820));
+
+  it('in landscape Play mode shows its icon and its name', async () => {
+    await renderScales();
+    const button = within(screen.getByRole('group', { name: 'Scales tools' })).getByRole('button', { name: 'Play mode' });
+    expect(button).not.toHaveAttribute('aria-label');
+    expect(button).toHaveTextContent(/^Play mode$/);
+    expect(button.querySelector('svg')).not.toBeNull();
   });
 });

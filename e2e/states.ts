@@ -259,13 +259,15 @@ const RAW: AppState[] = [
   },
   {
     id: 'scales-fingering-panel',
-    // Docked beside the scale on the desktop and the tablets; on the phone in the Note sheet.
-    landmark: page => page.getByRole('complementary', { name: 'Fingering' }).or(page.getByRole('dialog', { name: / · fingering$/ })),
+    // Docked beside the scale on the desktop, in the inspector on the tablets, in the Note sheet on the phone.
+    landmark: page => page.getByRole('complementary', { name: 'Fingering' })
+      .or(page.getByRole('complementary', { name: 'Inspector' }).locator('[data-fingering-panel]'))
+      .or(page.getByRole('dialog', { name: / · fingering$/ })),
     open: async page => {
       await clean(page, '/scales');
       await expect(scalesPage(page)).toBeVisible();
       const button = page.getByRole('button', { name: 'Fingering', exact: true });
-      // The phone has no Fingering button: a tap on a chart opens the note's fingering (design 4.4).
+      // The phone and the tablets have no Fingering button: a tap on a chart opens the note's fingering (design 4.4).
       if (await button.count() > 0) await button.click();
       else await page.locator('[data-chart-hit]').first().click();
     },

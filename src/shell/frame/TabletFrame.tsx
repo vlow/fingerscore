@@ -1,20 +1,17 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { displayName, inst } from '../../domain/instruments';
 import { useApp } from '../../state/store';
 import { LogoMark, Wordmark } from '../icons';
+import type { RoutePath } from '../routePages';
 import { routeIntent, routePath } from '../routes';
 import ThemeMenu from '../ThemeMenu';
 import { SECTIONS, SectionIcon, SiteLinks, useSection } from './shared';
+import { SidebarContext, type Sidebar } from './sidebar';
 import s from './Frame.module.css';
 
-interface Sidebar { open: boolean; toggle(): void }
-const SidebarContext = createContext<Sidebar>({ open: false, toggle() { /* Outside the tablet frame there is no sidebar to toggle. */ } });
-
-/** The sidebar's state, for the sheet toolbar's sidebar button. Outside the tablet frame it is closed and does nothing. */
-export function useSidebar(): Sidebar {
-  return useContext(SidebarContext);
-}
+/** Pages that bring their own toolbar with the sidebar button: the frame shows no top bar of its own there. */
+const OWN_TOOLBAR: ReadonlySet<RoutePath> = new Set<RoutePath>(['/sheet', '/scales']);
 
 const NOTE = 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z';
 
@@ -76,7 +73,7 @@ export default function TabletFrame({ children }: { children: ReactNode }) {
           </div>
         </aside>
         <div className={s.tabletBody}>
-          {route !== '/sheet' && (
+          {!OWN_TOOLBAR.has(route) && (
             <div className={s.topBar} data-print-hide="">
               <button type="button" className={s.sidebarButton} aria-label={open ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={open} onClick={value.toggle}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

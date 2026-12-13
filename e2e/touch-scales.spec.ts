@@ -60,9 +60,15 @@ test('Scales: the folded settings open and change the scale; a transposing instr
 test('Scales: Play mode opens from the button; a preview tap opens the fingering', async ({ page }, info) => {
   await openScales(page);
   await page.locator('[data-preview] [data-chart-hit]').first().tap();
-  if (projectOf(info) === 'phone') await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
-  else await expect(page.getByRole('complementary', { name: 'Fingering' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  if (projectOf(info) === 'phone') {
+    await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+  } else {
+    // The tablet's inspector: the Fingering card names the note and holds its fingering.
+    const inspector = page.getByRole('complementary', { name: 'Inspector' });
+    await expect(inspector.locator('summary', { hasText: 'Fingering' })).toContainText(/[A-G][♭♯]?\d/);
+    await expect(inspector.locator('[data-fingering-panel]')).toBeVisible();
+  }
   await page.getByRole('button', { name: 'Play mode' }).tap();
   await expect(page.getByTestId('play-zoom')).toBeVisible();
 });
@@ -75,6 +81,27 @@ test('Scales: print shows the desktop-width scale and not the preview', async ({
   // Layout width: the print stylesheet may shrink the box to the page with a transform.
   expect(await line.evaluate(el => (el as HTMLElement).offsetWidth)).toBe(860);
   await expect(page.locator('[data-preview]')).toBeHidden();
+});
+
+test('Scales on a tablet: a toolbar, and the inspector beside the preview that the Inspector button hides', async ({ page }, info) => {
+  test.skip(projectOf(info) === 'phone', 'the phone has no toolbar or inspector');
+  await openScales(page);
+  const toolbar = page.getByRole('group', { name: 'Scales tools' });
+  for (const name of ['Sidebar', 'Play mode', 'More', 'Inspector']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
+  // The frame adds no sidebar button of its own above the toolbar.
+  await expect(page.getByRole('button', { name: /sidebar/i })).toHaveCount(1);
+  const inspector = page.getByRole('complementary', { name: 'Inspector' });
+  await expect(inspector).toContainText('No note selected');
+  // The preview ends left of the inspector.
+  const preview = (await page.locator('[data-preview]').boundingBox())!;
+  const side = (await inspector.boundingBox())!;
+  expect(preview.x + preview.width).toBeLessThanOrEqual(side.x);
+  await toolbar.getByRole('button', { name: 'Inspector' }).tap();
+  await expect(inspector).toBeHidden();
+  // Without the inspector the preview takes the width.
+  await expect.poll(async () => (await page.locator('[data-preview]').boundingBox())!.width).toBeGreaterThan(preview.width);
+  await page.locator('[data-preview] [data-chart-hit]').nth(2).tap();
+  await expect(inspector.locator('[data-fingering-panel]')).toBeVisible();
 });
 
 test('Scales: More holds Save as PDF and Print', async ({ page }) => {

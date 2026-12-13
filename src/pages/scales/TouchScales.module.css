@@ -1,4 +1,7 @@
-/* The Scales page on a phone or a tablet (design 4). Touch targets are at least 44 px; the Play mode button 52 px. */
+/*
+ * The Scales page on a phone or a tablet (design 4). Touch targets are at least 44 px; the phone's Play mode button 52 px.
+ * The tablet's toolbar, column and inspector come from ../../ui/touch/TabletPage.module.css.
+ */
 
 .page {
   display: flex;
@@ -7,13 +10,7 @@
   min-width: 0;
 }
 
-.h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
-}
-
-/* The instrument, on the tablet Fingering and Play mode, and More. */
+/* On the phone: the instrument and More. */
 .top {
   display: flex;
   align-items: flex-end;
@@ -44,6 +41,11 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+/* Each at its own height: the instrument field, first on the tablet, keeps the desktop bar's flex basis otherwise. */
+.controls > * {
+  flex: none;
 }
 
 /* Scale types and keys: they wrap on the tablet; on the phone one row swipes sideways inside itself. */
@@ -133,6 +135,7 @@
 .play {
   display: inline-flex;
   flex: none;
+  width: 100%;
   align-items: center;
   justify-content: center;
   gap: 10px;
@@ -152,40 +155,11 @@
   background: var(--c-accent-hover);
 }
 
-.wide {
-  width: 100%;
-}
-
-/* The preview and, on the tablet, the Fingering panel beside it: the preview's column narrows. */
-.withPanel {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-/*
- * The tablet's Fingering panel stays docked beside the preview at every tablet width (design 4.4): below 1024 px the
- * panel's own stylesheet would make it a drawer over the page. A little narrower than on the desktop, as the inspector.
- */
-.withPanel > aside {
-  position: sticky;
-  top: 16px;
-  bottom: auto;
-  z-index: auto;
-  flex: 0 0 340px;
-  width: 340px;
-  max-height: calc(100dvh - 32px);
-  border-width: 1px;
-  border-radius: var(--radius-card);
-  box-shadow: none;
-}
-
 /*
  * The preview's content box is the width the scale's lines fill (useScaleFit measures it): the paper reaches out over
  * the box's padding by the same amount, so its own padding lines up with the box's content.
  */
 .preview {
-  flex: 1 1 0;
   min-width: 0;
   padding: 0 16px;
 }
