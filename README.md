@@ -234,7 +234,7 @@ A phone turned sideways stays a phone. Touch controls are at least 44 px. On a s
 Phase 1 covers:
 
 - The sheet page in View mode: read, play (Listen), transpose, pick alternate fingerings, save, share, download and print. A tap on a note opens its fingering (a sheet on the phone, the inspector on a tablet).
-- Play mode: a tap on the left or right edge turns the page (a third of the width on a phone, a quarter on a tablet); a tap in the middle shows or hides the controls. Play mode opens with a card that says so; a tap anywhere closes it, and the controls' ? button shows it again.
+- Play mode: a tap on the left or right edge turns the page (a third of the width on a phone, a quarter on a tablet); a tap in the middle shows or hides the controls. Play mode opens with a card that says so; a tap anywhere closes it, and the controls' ? button shows it again. Its "Don't show this when Play mode opens" box turns the opening card off on this device.
 - Start, Tracks, Scales, Fingerings and the text pages as before, inside the new frame.
 
 Edit is hidden on phones. Tablets keep today's Edit mode. No shortcut is new: a tablet with a keyboard keeps the sheet and Play mode keys. There is no offline mode and no two-page spread.

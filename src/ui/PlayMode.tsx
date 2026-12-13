@@ -10,7 +10,7 @@ import { systemTopOf, topBar } from '../render/readingPosition';
 import type { TimeSig } from '../domain/types';
 import { createMetronome, type Metronome } from '../audio/metronome';
 import { listEntries } from '../state/library';
-import { defaultZoom, readStoredZoom, writePlayModePrefs } from '../state/playModePrefs';
+import { defaultZoom, readHideTouchCard, readStoredZoom, writePlayModePrefs } from '../state/playModePrefs';
 import { readPlayTempo, writePlayTempo } from '../state/playTempos';
 import { KeyCaps } from './KeyCaps';
 import PaperChoice from './PaperChoice';
@@ -68,11 +68,14 @@ const TOUCH_ROWS = [
 ] as const;
 
 /**
- * How to play from a phone or a tablet, in a card over the sheet: shown when touch Play mode opens, and from the ?
- * button where no keyboard is known. A tap anywhere, the card included, closes it and does nothing else: a layer over
- * the whole screen takes the tap, and the card lets taps through to it but for its close button.
+ * How to play from a phone or a tablet, in a card over the sheet: shown when touch Play mode opens, unless the player
+ * turned that off here, and from the ? button where no keyboard is known. A tap anywhere, the card included, closes it
+ * and does nothing else: a layer over the whole screen takes the tap, and the card lets taps through to it but for its
+ * close button and its checkbox.
  */
 function TouchCard({ onClose }: { onClose(): void }): JSX.Element {
+  const [hide, setHide] = useState(readHideTouchCard);
+  const changeHide = (on: boolean) => { setHide(on); writePlayModePrefs({ hideTouchCard: on }); };
   return (
     <>
       <button type="button" className={s.veil} aria-label="Start playing" onClick={onClose} />
@@ -89,6 +92,10 @@ function TouchCard({ onClose }: { onClose(): void }): JSX.Element {
           ))}
         </ul>
         <p className={s.keysNote}>A page-turn pedal works too. Tap anywhere to start.</p>
+        <label className={s.cardOption}>
+          <input type="checkbox" checked={hide} onChange={e => changeHide(e.target.checked)} />
+          <span>Don&apos;t show this when Play mode opens. <span className={s.cardOptionNote}>Tap the middle, then ?, to see it again.</span></span>
+        </label>
       </div>
     </>
   );
@@ -174,7 +181,7 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
   const [auto, setAuto] = useState(false);
   const [help, setHelp] = useState(false);
   // Touch: the card that says what a tap does, shown when Play mode opens and from the ? button without a keyboard.
-  const [touchCard, setTouchCard] = useState(touch);
+  const [touchCard, setTouchCard] = useState(() => touch && !readHideTouchCard());
   const [page, setPage] = useState({ n: 1, of: 1 });
   // The scroller's width, read when the window changes; 0 while it is not known.
   const [width, setWidth] = useState(0);

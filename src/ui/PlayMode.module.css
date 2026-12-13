@@ -266,8 +266,34 @@
   pointer-events: none;
 }
 
-.touchCard .keysClose {
+.touchCard .keysClose,
+.touchCard .cardOption {
   pointer-events: auto;
+}
+
+/* The touch card's "Don't show this" option: the whole row is the checkbox's label, at least 44 px tall. */
+.cardOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 12px;
+  color: var(--c-text-2);
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.cardOption input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.cardOptionNote {
+  color: var(--c-muted);
 }
 
 /* The touch card's gesture, where the keys card has its keys. */

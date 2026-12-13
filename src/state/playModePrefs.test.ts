@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { defaultZoom, readStoredZoom, writePlayModePrefs } from './playModePrefs';
+import { defaultZoom, readHideTouchCard, readStoredZoom, writePlayModePrefs } from './playModePrefs';
 
 const KEY = 'fingerscore.playmode';
 
@@ -21,5 +21,18 @@ describe('Play mode preferences', () => {
       window.localStorage.setItem(KEY, JSON.stringify({ zoom: bad }));
       expect(readStoredZoom()).toBeNull();
     }
+  });
+
+  it('remembers the touch card turned off, and each preference keeps the other', () => {
+    expect(readHideTouchCard()).toBe(false);
+    writePlayModePrefs({ zoom: 150 });
+    writePlayModePrefs({ hideTouchCard: true });
+    expect(readHideTouchCard()).toBe(true);
+    expect(readStoredZoom()).toBe(150);
+    writePlayModePrefs({ zoom: 100 });
+    expect(readHideTouchCard()).toBe(true);
+    writePlayModePrefs({ hideTouchCard: false });
+    expect(readHideTouchCard()).toBe(false);
+    expect(readStoredZoom()).toBe(100);
   });
 });

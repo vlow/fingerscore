@@ -1028,6 +1028,33 @@ describe('PlayMode on touch', () => {
     expect(screen.getByRole('region', { name: 'Play mode' })).toBeInTheDocument();
   });
 
+  it('"Don\'t show this" keeps the card closed when Play mode next opens; the ? button still shows it', () => {
+    viewport(390, true);
+    const open = () => render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    open();
+    const option = within(touchCard()!).getByRole('checkbox', { name: /Don't show this when Play mode opens/ });
+    expect(option).not.toBeChecked();
+    fireEvent.click(option);
+    // Ticking the box does not close the card, and stores the choice on this device.
+    expect(touchCard()).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('fingerscore.playmode')!)).toEqual({ hideTouchCard: true });
+    cleanup();
+    open();
+    expect(touchCard()).toBeNull();
+    fireEvent.click(screen.getByTestId('play-scroller'), { clientX: 195 });
+    fireEvent.click(within(toolbar()!).getByRole('button', { name: '? How to use Play mode' }));
+    const again = within(touchCard()!).getByRole('checkbox', { name: /Don't show this/ });
+    expect(again).toBeChecked();
+    fireEvent.click(again);
+    cleanup();
+    open();
+    expect(touchCard()).toBeInTheDocument();
+  });
+
   it('opens with no card on the desktop', () => {
     viewport(1280, false);
     render(

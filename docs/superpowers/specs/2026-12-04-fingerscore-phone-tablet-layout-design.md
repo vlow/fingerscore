@@ -161,7 +161,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **Scales:** the Scales page uses the same `PlayMode`. Controls on demand and the tap zones apply there too; the scale's own staff keeps its width in phase 1.
 - **Tablet, both orientations:** one column, today's scroll model. The board's two-page spread comes later (owner, 2026-12-04): it needs a second page model beside today's.
 - **Hint line:** "Tap the edges to turn" on touch layouts; today's keys card stays on desktop.
-- **How-to card (owner, 2026-12-12):** touch Play mode opens with a card in the keys card's design that says what a tap does: previous page (left side), next page (right side), controls and Exit (middle), scroll (swipe). A tap anywhere, the card included, closes it and does nothing else. Where no keyboard is known, the controls' ? button brings it back.
+- **How-to card (owner, 2026-12-12):** touch Play mode opens with a card in the keys card's design that says what a tap does: previous page (left side), next page (right side), controls and Exit (middle), scroll (swipe). A tap anywhere, the card included, closes it and does nothing else. Where no keyboard is known, the controls' ? button brings it back. A checkbox on the card, "Don't show this when Play mode opens. Tap the middle, then ?, to see it again.", turns the opening card off on this device (in `fingerscore.playmode`); the ? button still shows it, with the box ticked, so it can be turned on again (owner, 2026-12-13).
 
 ## 8. Modules, download and speed
 
