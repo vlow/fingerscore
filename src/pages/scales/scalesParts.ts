@@ -45,6 +45,8 @@ export interface ScalesParts {
   setScale(id: ScaleId): void;
   /** The key chips with their "Name keys by" row. */
   keys: ReactNode;
+  /** The "Name keys by" control alone, on a transposing instrument; else false. */
+  keysBy: ReactNode;
   keyChips: { id: string; name: string; content: ReactNode }[];
   keyId: string;
   setKey(id: string): void;
@@ -55,6 +57,9 @@ export interface ScalesParts {
   /** The "n notes have alternate fingerings" line with Reset, else null. */
   alternates: ReactNode | null;
   summary: string;
+  /** Whether the touch layout's folded settings are open; stored with the settings. */
+  settingsOpen: boolean;
+  setSettingsOpen(open: boolean): void;
   /** The PDF error, the Play mode and Fingering load failures, and the status region. */
   notices: ReactNode;
   playMode: { node: ReactNode; enter(): void; buttonRef: RefObject<HTMLButtonElement>; intent: IntentProps };
@@ -66,6 +71,8 @@ export interface ScalesParts {
     buttonRef: RefObject<HTMLButtonElement>;
     open(index: number): void;
     close(): void;
+    /** The name of the note the panel shows: "E4". */
+    noteName: string;
     /** The Fingering panel while it is open and loaded, else null. */
     panel(variant: FingeringVariant): ReactNode | null;
   };

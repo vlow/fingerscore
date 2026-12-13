@@ -344,16 +344,18 @@ declare global {
 
 /** The touch projects (playwright.config.ts) run the state checks below and the touch target check; everything after them is the desktop's. */
 const touchProject = (info: TestInfo) => info.project.name !== 'desktop';
-const OVER_THE_FRAME = new Set(['scales-alt-popover', 'scales-fingering-panel']);
+const OVER_THE_FRAME = new Set(['scales-alt-popover']);
 const PHONE_IDS = new Set(PHONE_STATES.map(s => s.id));
 /**
- * Not in the touch layouts: Play mode has no keys card there, the paper has no alternate-fingering pills (a tap on a note opens
- * its fingering in the inspector), the toolbar has no File menu (Share and more holds its items), the Fingering panel is the
- * inspector, and the shortcuts panel waits for a keyboard.
+ * Not in the touch layouts: Play mode has no keys card there, the paper and the scale have no alternate-fingering pills (a tap
+ * on a note opens its fingering in the inspector, the panel or the Note sheet), the toolbar has no File menu (Share and more
+ * holds its items), the Fingering panel is the inspector, and the shortcuts panel waits for a keyboard.
  */
-const NO_TOUCH = new Set(['play-mode-keys', 'sheet-alt-popover', 'sheet-file-menu', 'sheet-pdf-message', 'sheet-fingering-panel', 'sheet-keys-panel']);
+const NO_TOUCH = new Set([
+  'play-mode-keys', 'sheet-alt-popover', 'scales-alt-popover', 'sheet-file-menu', 'sheet-pdf-message', 'sheet-fingering-panel', 'sheet-keys-panel',
+]);
 /** Pages without a phase 1 design (design 4.4): they render as today inside the new frame, so the 44 px rule does not reach them. */
-const NO_PHASE_1_DESIGN = new Set(['start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks', 'scales', 'scales-alt-popover', 'scales-fingering-panel', 'fingerings', 'about', 'imprint', 'privacy', 'terms']);
+const NO_PHASE_1_DESIGN = new Set(['start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks', 'scales-alt-popover', 'fingerings', 'about', 'imprint', 'privacy', 'terms']);
 const TOUCH_TARGETS = 'touch targets of 44 px';
 
 test.beforeEach(({}, info) => {

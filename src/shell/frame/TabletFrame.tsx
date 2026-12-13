@@ -51,6 +51,7 @@ export default function TabletFrame({ children }: { children: ReactNode }) {
           tabIndex={-1}
           aria-label="Sidebar"
           className={`${s.sidebar} ${open ? s.sidebarOpen : ''}`}
+          data-print-hide=""
         >
           <Link to="/" {...routeIntent('/')} className={s.sideBrand} onClick={close}>
             <LogoMark size={28} />
@@ -76,7 +77,7 @@ export default function TabletFrame({ children }: { children: ReactNode }) {
         </aside>
         <div className={s.tabletBody}>
           {route !== '/sheet' && (
-            <div className={s.topBar}>
+            <div className={s.topBar} data-print-hide="">
               <button type="button" className={s.sidebarButton} aria-label={open ? 'Hide sidebar' : 'Show sidebar'} aria-expanded={open} onClick={value.toggle}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M3 5h18v14H3zM9 5v14" />

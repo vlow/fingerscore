@@ -1,0 +1,269 @@
+/* The Scales page on a phone or a tablet (design 4). Touch targets are at least 44 px; the Play mode button 52 px. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Visually hidden, read by screen readers (the phone's heading: the frame shows "Scales"). */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The instrument, on the tablet Fingering and Play mode, and More. */
+.top {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.top > :first-child {
+  flex: 1 1 0;
+}
+
+.more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--c-accent);
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Scale types and keys: they wrap on the tablet; on the phone one row swipes sideways inside itself. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swipe {
+  flex-wrap: nowrap;
+  margin: 0 calc(-1 * var(--page-padding, 16px));
+  padding: 2px var(--page-padding, 16px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--page-padding, 16px);
+  scrollbar-width: none;
+}
+
+.swipe::-webkit-scrollbar {
+  display: none;
+}
+
+.choice {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Pressed: a 2px teal border; padding shrinks by 1px so the size does not change. */
+.choice[aria-pressed='true'] {
+  padding: 3px 13px;
+  border: 2px solid var(--c-accent);
+  background: var(--c-accent-tint-2);
+  font-weight: 700;
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.choice[aria-pressed='true'] .face > span {
+  color: var(--c-accent-hover);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* The folded settings: each control on its own line, each at least 44 px tall. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings > :is(div, label) {
+  flex: none;
+}
+
+.settings label {
+  min-height: 44px;
+}
+
+.settings button:is([role='radio'], [type='button']) {
+  min-height: 44px;
+}
+
+.play {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 12px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.play:hover {
+  background: var(--c-accent-hover);
+}
+
+.wide {
+  width: 100%;
+}
+
+/* The preview and, on the tablet, the Fingering panel beside it: the preview's column narrows. */
+.withPanel {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+/*
+ * The tablet's Fingering panel stays docked beside the preview at every tablet width (design 4.4): below 1024 px the
+ * panel's own stylesheet would make it a drawer over the page. A little narrower than on the desktop, as the inspector.
+ */
+.withPanel > aside {
+  position: sticky;
+  top: 16px;
+  bottom: auto;
+  z-index: auto;
+  flex: 0 0 340px;
+  width: 340px;
+  max-height: calc(100dvh - 32px);
+  border-width: 1px;
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+/*
+ * The preview's content box is the width the scale's lines fill (useScaleFit measures it): the paper reaches out over
+ * the box's padding by the same amount, so its own padding lines up with the box's content.
+ */
+.preview {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 16px;
+}
+
+.preview > section {
+  width: auto;
+  margin: 0 -16px;
+  padding: 20px 16px 16px;
+}
+
+/* Fewer than 8 notes a line would not fit 1:1: the lines keep 8 notes and scale down (design 5). */
+.preview [data-line-box] {
+  zoom: var(--scale-zoom, 1);
+}
+
+/* More's items, as the sheet's More menu has them (sheetMenus.module.css). */
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--c-border);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:disabled {
+  color: var(--c-subtle);
+  cursor: progress;
+}
+
+.grow {
+  flex: 1 1 0;
+}
+
+.meta {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+.printOnly {
+  display: none;
+}
+
+@media print {
+  .printOnly {
+    display: block;
+  }
+}

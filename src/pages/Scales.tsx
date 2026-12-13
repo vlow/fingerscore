@@ -9,7 +9,8 @@ import {
 import type { InstId } from '../domain/types';
 import { scaleLines, type ScaleStaffProps } from '../render/ScaleStaff';
 import { requestScalePdf } from '../pdf/request';
-import { intentProps } from '../shell/lazy';
+import { isTouchLayout, useFormFactor } from '../shell/formFactor';
+import { intentProps, lazyModule, lazyView } from '../shell/lazy';
 import { readJSON, writeJSON } from '../shell/storage';
 import { useApp } from '../state/store';
 import { Segmented } from '../ui/Segmented';
@@ -25,11 +26,17 @@ import s from './Scales.module.css';
 
 const KEY = 'fingerscore.scales';
 
+/** The phone and tablet layout is a chunk of its own (design 4): the desktop never loads it. */
+export const touchScalesModule = lazyModule(() => import('./scales/TouchScales').then(m => m.default));
+const TouchScales = lazyView(touchScalesModule);
+
 interface Settings {
   inst: InstId; scale: ScaleId; tonicPc: number; sharp: boolean; range: ScaleRange; direction: ScaleDirection; by: KeysBy;
   chartStyle: 'compact' | 'full'; recorderSystem: RecorderSystem; showAlternates: boolean; showNames: boolean;
   /** The player's fingering picks: note index in the scale's sequence → option index. */
   overrides: Record<number, number>;
+  /** Whether the touch layout's folded settings are open (design 4.2). */
+  touchSettingsOpen: boolean;
 }
 
 /** Settings that change the note sequence or its fingering tables: a change clears the picks. */
@@ -66,6 +73,7 @@ function load(preferred: InstId): Settings {
     showAlternates: bool(r.showAlternates, false),
     showNames: bool(r.showNames, true),
     overrides: {},
+    touchSettingsOpen: bool(r.touchSettingsOpen, false),
   };
   // A pick is kept only when its key is a note index of the rebuilt scale, its option index is valid for that note and
   // it differs from the automatic choice (which would count as changed without changing anything).
@@ -98,6 +106,7 @@ export default function Scales() {
   });
   useEffect(() => { writeJSON('local', KEY, st); }, [st]);
 
+  const formFactor = useFormFactor();
   const pdf = usePdfJob();
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState('');
@@ -187,6 +196,12 @@ export default function Scales() {
     };
   });
 
+  const keysBy = transposing && (
+    <div className={s.inline}>
+      <span className={s.inlineLabel} aria-hidden="true">Name keys by</span>
+      <Segmented label="Name keys by" size="small" value={st.by} options={BY} onChange={v => set({ by: v })} />
+    </div>
+  );
   const parts: ScalesParts = {
     caption,
     staff,
@@ -219,16 +234,12 @@ export default function Scales() {
       <div className={s.keys}>
         <div className={s.keysHead}>
           <span className={s.label} aria-hidden="true">Key</span>
-          {transposing && (
-            <div className={s.inline}>
-              <span className={s.inlineLabel} aria-hidden="true">Name keys by</span>
-              <Segmented label="Name keys by" size="small" value={st.by} options={BY} onChange={v => set({ by: v })} />
-            </div>
-          )}
+          {keysBy}
         </div>
         <Segmented label="Key" size="chip" value={chipId(current)} options={chipOptions} onChange={setKey} />
       </div>
     ),
+    keysBy,
     keyChips: chipOptions.map(o => ({ id: o.value, name: o.name, content: o.content })),
     keyId: chipId(current),
     setKey,
@@ -279,6 +290,8 @@ export default function Scales() {
         )}
       </div>
     ),
+    settingsOpen: st.touchSettingsOpen,
+    setSettingsOpen: touchSettingsOpen => set({ touchSettingsOpen }),
     summary: summaryOf({ range: st.range, direction: st.direction, by }, transposing),
     notices: (
       <>
@@ -311,6 +324,7 @@ export default function Scales() {
       buttonRef: fingeringButton,
       open: openPanel,
       close: closeFingering,
+      noteName: panelNotes.length > 0 ? panelNotes[Math.min(panelIndex, panelNotes.length - 1)].name : '',
       panel: variant => fingering.open && fingering.Panel && !performing && panelNotes.length > 0 && (
         <fingering.Panel inst={st.inst} recorderSystem={st.recorderSystem} notes={panelNotes} arrowKeys
           variant={variant === 'panel' ? undefined : variant}
@@ -321,5 +335,8 @@ export default function Scales() {
     renderUnderChart,
     openPanel,
   };
+  // The page's only branch on the form factor.
+  if (formFactor === 'phone') return <TouchScales parts={parts} phone />;
+  if (isTouchLayout(formFactor)) return <TouchScales parts={parts} phone={false} />;
   return <DesktopScales parts={parts} />;
 }

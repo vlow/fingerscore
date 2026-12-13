@@ -119,3 +119,17 @@ it('phone: the sheet page gets no footer links or theme at the end; its More she
   expect(screen.queryByRole('link', { name: 'Imprint' })).toBeNull();
   expect(screen.queryByRole('contentinfo')).toBeNull();
 });
+
+it('the frames do not print: only the page in them does', async () => {
+  stub(390, 844, true);
+  const phone = render(<MemoryRouter initialEntries={['/scales']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
+  expect(screen.getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-print-hide');
+  expect(screen.getByRole('link', { name: 'Imprint' }).closest('[data-print-hide]')).not.toBeNull();
+  expect(screen.getByText('Scales', { selector: '[aria-hidden]' })).toHaveAttribute('data-print-hide');
+  expect(screen.getByText('page').closest('[data-print-hide]')).toBeNull();
+  phone.unmount();
+  stub(1180, 820, true);
+  await renderAt('/scales');
+  expect(screen.getByRole('complementary', { name: 'Sidebar' })).toHaveAttribute('data-print-hide');
+  expect(screen.getByRole('button', { name: 'Show sidebar' }).closest('[data-print-hide]')).not.toBeNull();
+});
