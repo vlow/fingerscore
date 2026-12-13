@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { optionsFor } from '../domain/fingerings';
-import { FAMILIES, familyMembers, inst, isTransposing } from '../domain/instruments';
+import { optionsFor, type FingeringOption } from '../domain/fingerings';
+import { FAMILIES, familyMembers, inst, isTransposing, type Instrument } from '../domain/instruments';
 import type { InstId } from '../domain/types';
 import { FingeringChart } from '../render/FingeringChart';
 import { modelFor } from '../render/keymap/models';
@@ -9,6 +9,8 @@ import { useApp } from '../state/store';
 import { FingeringView, fingeringNote } from '../ui/fingering/FingeringView';
 import { Segmented } from '../ui/Segmented';
 import { isApple } from '../ui/shortcuts';
+import { isTouchLayout, useFormFactor } from '../shell/formFactor';
+import { lazyModule, lazyView } from '../shell/lazy';
 import { spell, type Spelled } from '../domain/keys';
 import { readNote } from '../domain/noteText';
 import { defaultNote, inRange, readAddress, writeAddress, type FingeringsState } from './fingerings/address';
@@ -31,6 +33,33 @@ function nearestOf(letter: string, near: number, lo: number, hi: number): number
   return 'pitch' in read ? read.pitch : null;
 }
 
+/** The phone and tablet layout is a chunk of its own (design 6): the desktop never loads it. */
+export const touchFingeringsModule = lazyModule(() => import('./fingerings/TouchFingerings').then(m => m.default));
+const TouchFingerings = lazyView(touchFingeringsModule);
+
+/** The note's fingerings, each a mini chart with its name and tip; the chosen one pressed. */
+function AlternateList({ kind, options, alt, onPick }: {
+  kind: Instrument['kind']; options: FingeringOption[]; alt: number; onPick(index: number): void;
+}) {
+  return (
+    <ul className={s.alts}>
+      {options.map((o, k) => (
+        <li key={`${k}-${o.n}`}>
+          <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => onPick(k)}>
+            <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
+              <FingeringChart kind={kind} option={o} style="full" x={0} y={0} />
+            </svg>
+            <span className={s.altText}>
+              <span className={s.altName}>{optionLabel(k)}</span>
+              {fingeringNote(o.n) && <span className={s.altTip}>{fingeringNote(o.n)}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Where the page's keys do nothing: typing, and controls that use the arrow keys themselves. */
 const OWN_KEYS = 'input, textarea, select, [contenteditable="true"], [role="radiogroup"]';
 
@@ -38,6 +67,7 @@ const OWN_KEYS = 'input, textarea, select, [contenteditable="true"], [role="radi
 export default function Fingerings() {
   const [params, setParams] = useSearchParams();
   const preferred = useApp(a => a.instId);
+  const formFactor = useFormFactor();
   const st = useMemo(() => readAddress(params, preferred, readSoprano()), [params, preferred]);
   const i = inst(st.inst);
   const options = optionsFor(st.inst, st.note, st.system);
@@ -135,23 +165,7 @@ export default function Fingerings() {
         <Accidentals spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} mod={mod} onPick={pickSpelled} />
       </>
     ),
-    alternates: options.length > 0 ? (
-      <ul className={s.alts}>
-        {options.map((o, k) => (
-          <li key={`${k}-${o.n}`}>
-            <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => show({ alt: k })}>
-              <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
-                <FingeringChart kind={i.kind} option={o} style="full" x={0} y={0} />
-              </svg>
-              <span className={s.altText}>
-                <span className={s.altName}>{optionLabel(k)}</span>
-                {fingeringNote(o.n) && <span className={s.altTip}>{fingeringNote(o.n)}</span>}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    ) : null,
+    alternates: options.length > 0 ? <AlternateList kind={i.kind} options={options} alt={alt} onPick={k => show({ alt: k })} /> : null,
     alternateCount: options.length,
     view: opts => (
       <FingeringView inst={st.inst} written={st.note} name={spelled.name} bySound={bySound} option={option}
@@ -159,5 +173,8 @@ export default function Fingerings() {
     ),
   };
 
+  // The page's only branch on the form factor.
+  if (formFactor === 'phone') return <TouchFingerings parts={parts} phone />;
+  if (isTouchLayout(formFactor)) return <TouchFingerings parts={parts} phone={false} />;
   return <DesktopFingerings parts={parts} />;
 }

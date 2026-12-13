@@ -314,6 +314,31 @@
   cursor: pointer;
 }
 
+/*
+ * A finger (phone and tablet: a coarse pointer is never the desktop layout): notes and page buttons at least 44 px.
+ * The strip reads --strip-cell to count how many notes fit.
+ */
+@media (pointer: coarse) {
+  .strip {
+    --strip-cell: 44px;
+  }
+
+  .stripNote {
+    min-width: 44px;
+    height: 44px;
+    border-radius: 8px;
+  }
+
+  .pageButton,
+  .segButton {
+    min-height: 44px;
+  }
+
+  .segButton {
+    min-width: 44px;
+  }
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

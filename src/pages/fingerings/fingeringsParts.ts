@@ -27,8 +27,11 @@ export function summaryOf(o: { by: NameBy; system: RecorderSystem; shape: Sopran
   return parts.length > 0 ? parts.join(' · ') : 'You read';
 }
 
-/** What a layout may add to the FingeringView the page builds: the desktop's note picker and fingering list. */
-export type FingeringsViewOptions = Pick<FingeringViewProps, 'onlyView' | 'foldKeys' | 'aboveChart' | 'belowChart'>;
+/**
+ * What a layout may add to the FingeringView the page builds: the desktop's note picker and fingering list, the touch
+ * page's one view at a time and its block before Keys by finger.
+ */
+export type FingeringsViewOptions = Pick<FingeringViewProps, 'onlyView' | 'foldKeys' | 'aboveChart' | 'belowChart' | 'beforeKeys' | 'keysBeside'>;
 
 /**
  * What the Fingerings page computes, for a layout to place: the desktop page or the touch page. The nodes are ready to
