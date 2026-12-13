@@ -7,10 +7,29 @@
   min-width: 0;
 }
 
-.h1 {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 700;
+/* On the tablet: the column under the toolbar. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 24px 30px;
+}
+
+/* The tablet's note chips: a dot marks a note with more than one fingering, a shade one above the normal range. */
+.extended {
+  background: var(--c-warning-bg);
+}
+
+.dot,
+.noDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.dot {
+  background: currentColor;
 }
 
 /* The instrument fills the line; its "for" label is read, not shown (the page hides it). */

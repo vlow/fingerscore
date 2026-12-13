@@ -42,15 +42,28 @@ export interface FingeringsParts {
   views: { id: string; label: string }[];
   /** "Note as you read it" or "Note as it sounds". */
   noteHeading: string;
-  /** The labelled instrument select; with `labelHidden` its "for" label is read, not shown. */
-  instrument(labelHidden: boolean): ReactNode;
+  /** The labelled instrument select; with `labelHidden` its "for" label is read, not shown; with `selectClass`, in that look. */
+  instrument(labelHidden: boolean, selectClass?: string): ReactNode;
+  /** The instrument's name as the select shows it: "Alto sax (E♭)". */
+  instrumentName: string;
   /** Recorder system and soprano shape, whichever apply; false when neither. */
   settings: ReactNode;
   /** The "Name notes as" control on a transposing instrument, else false. */
   nameBy: ReactNode;
   summary: string;
-  /** The range strip. */
+  /** The range strip (desktop and phone). */
   noteRow: ReactNode;
+  /** The range as data, for the tablet's row of note chips: written pitches, named as the settings say. */
+  range: {
+    notes: number[];
+    current: number;
+    pick(pitch: number): void;
+    name(pitch: number): string;
+    /** Whether the note has more than one fingering. */
+    multi(pitch: number): boolean;
+    /** Whether the note is above the instrument's normal range. */
+    extended(pitch: number): boolean;
+  };
   /** The staff note picker with its ♭ ♮ ♯ row. */
   staffPicker: ReactNode;
   /** The list of the note's fingerings; null when it has none. */

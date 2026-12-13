@@ -11,7 +11,7 @@ import { SidebarContext, type Sidebar } from './sidebar';
 import s from './Frame.module.css';
 
 /** Pages that bring their own toolbar with the sidebar button: the frame shows no top bar of its own there. */
-const OWN_TOOLBAR: ReadonlySet<RoutePath> = new Set<RoutePath>(['/sheet', '/scales']);
+const OWN_TOOLBAR: ReadonlySet<RoutePath> = new Set<RoutePath>(['/sheet', '/scales', '/fingerings']);
 
 const NOTE = 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z';
 

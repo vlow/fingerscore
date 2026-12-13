@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { intentProps } from '../../shell/lazy';
 import { scalePdfModule } from '../../pdf/request';
 import { fingeringTitle } from '../../ui/fingering/panelVariant';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import FoldCard from '../../ui/touch/FoldCard';
-import { NoNoteSelected, useTopHeight } from '../../ui/touch/TabletPage';
+import SwipeRow from '../../ui/touch/SwipeRow';
+import { NoNoteSelected, TitleMenu, useTopHeight } from '../../ui/touch/TabletPage';
 import TouchPopover from '../../ui/touch/TouchPopover';
 import { useSidebar } from '../../shell/frame/sidebar';
 import { Icon, INSPECTOR, PLAY_MODE, SIDEBAR } from '../sheet/sheetIcons';
@@ -13,20 +14,13 @@ import type { ScalesParts } from './scalesParts';
 import { useScaleFit } from './useScaleFit';
 import sr from '../../styles/srOnly.module.css';
 import p from '../../ui/touch/TabletPage.module.css';
+import w from '../../ui/touch/SwipeRow.module.css';
 import t from './TouchScales.module.css';
 
-// The phone board's More icon, and the instrument menu's chevron.
+// The phone board's More icon.
 const MORE = 'M5 12h0M12 12h0M19 12h0';
-const CHEVRON = 'M6 9l6 6 6-6';
 
 interface Choice { id: string; name: string; content: ReactNode }
-
-/** Whether `el` lies outside its row's visible part, sideways. */
-function hiddenSideways(el: Element, row: Element): boolean {
-  const r = row.getBoundingClientRect();
-  const c = el.getBoundingClientRect();
-  return c.left < r.left || c.right > r.right;
-}
 
 /**
  * A chip whose two lines would read run together ("Csounds E♭"): the lines are shown, the name ("C · sounds E♭") is read.
@@ -39,68 +33,18 @@ const ChoiceFace = ({ choice }: { choice: Choice }) => (
   </>
 );
 
-/**
- * Marks on `box` how far `row` is scrolled, for the fade at its ends and the pill under it: data-overflow when it scrolls
- * at all, data-start and data-end when there is more on that side, and --swipe-progress from 0 to 1. Set on the element,
- * not in state: a swipe re-renders nothing.
- */
-function useSwipeMarks(box: RefObject<HTMLDivElement>, row: RefObject<HTMLDivElement>, content: unknown) {
-  const update = useRef(() => {});
-  useLayoutEffect(() => {
-    const el = row.current;
-    const marks = box.current;
-    if (!el || !marks) return;
-    const mark = (name: string, on: boolean) => { if (on) marks.setAttribute(name, ''); else marks.removeAttribute(name); };
-    update.current = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      const x = el.scrollLeft;
-      mark('data-overflow', max > 1);
-      mark('data-start', max > 1 && x > 1);
-      mark('data-end', max > 1 && x < max - 1);
-      marks.style.setProperty('--swipe-progress', String(max > 1 ? Math.min(1, Math.max(0, x / max)) : 0));
-    };
-    const run = () => update.current();
-    run();
-    el.addEventListener('scroll', run, { passive: true });
-    const resize = new ResizeObserver(run);
-    resize.observe(el);
-    return () => { el.removeEventListener('scroll', run); resize.disconnect(); };
-  }, [box, row]);
-  // Other choices (another instrument's keys) change the width without a resize of the row.
-  useLayoutEffect(() => update.current(), [content]);
-}
-
-/**
- * A row of choices as buttons, the current one pressed (design 4.1, 4.3, 4.4): one row that swipes sideways, the current
- * choice scrolled into view when it is out of sight. The row fades at a side with more choices, and a short pill under
- * it shows where it is scrolled to. On the tablet a small heading names the row (`heading`).
- */
-function ChoiceRow({ label, choices, current, onPick, bleed, heading, className }: {
-  label: string; choices: Choice[]; current: string; onPick(id: string): void; bleed: boolean; heading: boolean;
-  className?: string;
+/** A row of choices as buttons, the current one pressed (design 4.1, 4.3, 4.4), in a row that swipes. */
+function ChoiceRow({ label, choices, current, onPick, phone, className }: {
+  label: string; choices: Choice[]; current: string; onPick(id: string): void; phone: boolean; className?: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const row = useRef<HTMLDivElement>(null);
-  const headId = useId();
-  useSwipeMarks(box, row, choices);
-  useLayoutEffect(() => {
-    const el = row.current;
-    const pressed = el?.querySelector('[aria-pressed="true"]');
-    if (el && pressed && hiddenSideways(pressed, el)) pressed.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [current]);
   return (
-    <div ref={box} className={className ? `${t.swipeBox} ${className}` : t.swipeBox}>
-      {heading && <span id={headId} className={t.rowHead}>{label}</span>}
-      <div ref={row} role="group" aria-label={heading ? undefined : label} aria-labelledby={heading ? headId : undefined}
-        className={bleed ? `${t.row} ${t.bleed}` : t.row}>
-        {choices.map(c => (
-          <button key={c.id} type="button" className={t.choice} aria-pressed={c.id === current} onClick={() => onPick(c.id)}>
-            {c.name === c.content ? c.content : <ChoiceFace choice={c} />}
-          </button>
-        ))}
-      </div>
-      <div className={t.track} aria-hidden="true"><span className={t.pill} /></div>
-    </div>
+    <SwipeRow label={label} heading={!phone} bleed={phone} className={className} current={current}>
+      {choices.map(c => (
+        <button key={c.id} type="button" className={w.chip} aria-pressed={c.id === current} onClick={() => onPick(c.id)}>
+          {c.name === c.content ? c.content : <ChoiceFace choice={c} />}
+        </button>
+      ))}
+    </SwipeRow>
   );
 }
 
@@ -129,8 +73,8 @@ function Choices({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
   return (
     <>
       <ChoiceRow label="Scale" choices={types} current={parts.scaleId} onPick={id => parts.setScale(id as ScalesParts['scaleId'])}
-        bleed={phone} heading={!phone} />
-      <ChoiceRow label="Key" choices={parts.keyChips} current={parts.keyId} onPick={parts.setKey} bleed={phone} heading={!phone}
+        phone={phone} />
+      <ChoiceRow label="Key" choices={parts.keyChips} current={parts.keyId} onPick={parts.setKey} phone={phone}
         className={phone ? undefined : t.split} />
       <FoldCard title="Settings" value={parts.summary} open={parts.settingsOpen} onToggle={parts.setSettingsOpen}>
         <div className={t.settings}>
@@ -244,13 +188,7 @@ function TabletScales({ parts }: { parts: ScalesParts }) {
             <Icon d={SIDEBAR} size={22} />
           </button>
           {/* The heading above names the page for screen readers; the instrument under the title is a menu. */}
-          <div className={t.titleBlock}>
-            <span className={t.pageTitle} aria-hidden="true">Scales</span>
-            <span className={t.instPick}>
-              <span className={t.instName} aria-hidden="true">{parts.instrumentName}<Icon d={CHEVRON} size={14} /></span>
-              {parts.instrument(t.instSelect)}
-            </span>
-          </div>
+          <TitleMenu title="Scales" name={parts.instrumentName} menu={parts.instrument} />
           <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={t.playTool} onClick={playMode.enter}>
             <Icon d={PLAY_MODE} size={18} />Play mode
           </button>

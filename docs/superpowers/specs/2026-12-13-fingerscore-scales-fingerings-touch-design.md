@@ -153,10 +153,11 @@ The same card line as on Scales. Folded by default.
 
 The board's layout (`AppIPad`, `AppIPadPortrait`, "fingerings"):
 
-- **The note row** wraps onto as many rows as it needs, as today's strip does on the desktop; with every note in view it needs no scrolling to the current one. Scales' key chips likewise.
+- **The toolbar** is Scales' (§4.3): the sidebar button, then "Fingerings" with the instrument under it as a menu. There is no Play mode and no ⋯. The frame shows no top bar of its own on /fingerings; the heading "Fingerings" is for screen readers (owner, 2026-12-13).
+- **The note row** comes first, under the heading "Note" with the hint "a dot marks notes with more than one fingering": every note of the range as a chip in Scales' style, in one row that swipes, with the fade and the teal pill of §4.3. The current note scrolls into view; there are no page buttons. Notes above the normal range are shaded.
+- **The folded settings** follow the note row.
 - **Below it, two columns:** on the left the note's name and the fingering (chart and drawing, both views of the instrument where they fit); on the right, 300 px, the alternates and Keys by finger, unfolded.
 - **The staff picker** stays on the tablet, at the top of the right column: on an iPad with room it is a second way to pick a note, by its place on the staff.
-- **The heading** shows, as on the desktop.
 
 ## 7. Desktop, modules and speed
 
@@ -179,6 +180,7 @@ The board's layout (`AppIPad`, `AppIPadPortrait`, "fingerings"):
 - **No Listen on Scales** (owner, 2026-12-13).
 - **The tablet's Scales page follows the sheet's tablet layout:** a toolbar, the inspector with the Fingering card, no Fingering button (owner, 2026-12-13).
 - **A calmer tablet toolbar, "A2" on the design canvas:** the instrument as a menu under the title, Play mode the one filled button; scale types and keys swipe in one row each, under headings, with a hairline between; the scroll shows by a fade and a teal pill, no button and no scrollbar (owner, 2026-12-13).
+- **The tablet's Fingerings page takes the same toolbar and a note row that swipes** (owner, 2026-12-13, from the canvas board "Fingerings on the iPad, the Scales top bar").
 
 ## 10. Left to the builder
 

@@ -120,9 +120,43 @@ describe('phone (390 × 844)', () => {
 describe('tablet (820 × 1180)', () => {
   beforeEach(() => touch(820, 1180));
 
-  it('shows the heading, no side switch, and two columns: the staff picker, the fingerings and Keys by finger on the right', async () => {
+  const toolbar = () => screen.getByRole('group', { name: 'Fingerings tools' });
+  const notes = () => screen.getByRole('group', { name: 'Note' });
+
+  it('a toolbar: the sidebar button and the title over the instrument menu; the heading for screen readers', async () => {
     await renderAt('?inst=asax&note=Bb4');
-    expect(screen.getByRole('heading', { level: 1, name: 'Fingerings' }).className).not.toMatch(/srOnly/);
+    const bar = toolbar();
+    expect(within(bar).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual(['Sidebar']);
+    expect(bar).toHaveTextContent(/^FingeringsAlto sax \(E♭\)/);
+    expect(within(bar).getByRole('combobox', { name: /instrument/ })).toHaveValue('asax');
+    expect(screen.getByRole('heading', { level: 1, name: 'Fingerings' }).className).toMatch(/srOnly/);
+    // The note row first, then the settings and the note.
+    const order = [notes(), foldHead(), view()];
+    order.slice(1).forEach((el, k) => expect(follows(order[k], el)).toBe(true));
+    expect(screen.queryByRole('group', { name: 'Notes of the range' })).toBeNull();
+  });
+
+  it('the instrument menu changes the instrument and the name under the title', async () => {
+    await renderAt('?inst=asax&note=Bb4');
+    await user.selectOptions(within(toolbar()).getByRole('combobox', { name: /instrument/ }), 'fl');
+    expect(toolbar()).toHaveTextContent(/^FingeringsFlute \(C\)/);
+    expect(address()).toMatch(/inst=fl/);
+  });
+
+  it('the note row: every note of the range as a chip under the heading Note, the current one pressed; a tap picks a note', async () => {
+    await renderAt('?inst=asax&note=Bb4');
+    expect(screen.getByText('Note', { selector: 'span' }).id).toBe(notes().getAttribute('aria-labelledby'));
+    const chips = within(notes()).getAllByRole('button');
+    expect(chips[0]).toHaveAccessibleName('B♭3');
+    expect(within(notes()).getByRole('button', { name: 'B♭4, more than one fingering' })).toHaveAttribute('aria-pressed', 'true');
+    expect(chips[chips.length - 1].getAttribute('aria-label')).toMatch(/, extended$/);
+    await user.click(within(notes()).getByRole('button', { name: 'C5, more than one fingering' }));
+    expect(noteName()).toBe('C5');
+    expect(within(notes()).getByRole('button', { name: 'C5, more than one fingering' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('no side switch, and two columns: the staff picker, the fingerings and Keys by finger on the right', async () => {
+    await renderAt('?inst=asax&note=Bb4');
     expect(screen.queryByRole('radiogroup', { name: 'Side of the instrument' })).toBeNull();
     expect(view().className).toMatch(/beside/);
     const column = staffPicker()!.closest<HTMLElement>('[class*="beforeKeys"]')!;

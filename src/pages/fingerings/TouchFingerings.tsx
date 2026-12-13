@@ -1,9 +1,14 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useSidebar } from '../../shell/frame/sidebar';
 import FoldCard from '../../ui/touch/FoldCard';
+import SwipeRow from '../../ui/touch/SwipeRow';
+import { TitleMenu } from '../../ui/touch/TabletPage';
 import { Segmented } from '../../ui/Segmented';
 import type { FingeringsParts } from './fingeringsParts';
 import s from '../Fingerings.module.css';
 import sr from '../../styles/srOnly.module.css';
+import p from '../../ui/touch/TabletPage.module.css';
+import w from '../../ui/touch/SwipeRow.module.css';
 import t from './TouchFingerings.module.css';
 
 /** The note's fingerings under their heading, as the desktop's left column has them; null when it has none. */
@@ -50,8 +55,54 @@ function useChosenView(views: FingeringsParts['views']): [string, (id: string) =
 }
 
 /**
+ * The tablet's note row (design 6.3): the whole range as chips in a row that swipes, as Scales' rows do, under the heading
+ * Note. A dot marks a note with more than one fingering; a note above the normal range is shaded.
+ */
+function NoteRow({ range }: { range: FingeringsParts['range'] }) {
+  return (
+    <SwipeRow label="Note" heading hint="a dot marks notes with more than one fingering" current={range.current}>
+      {range.notes.map(n => {
+        const multi = range.multi(n);
+        const ext = range.extended(n);
+        const name = range.name(n);
+        let label = name;
+        if (multi) label += ', more than one fingering';
+        if (ext) label += ', extended';
+        return (
+          <button key={n} type="button" className={ext ? `${w.chip} ${t.extended}` : w.chip} aria-pressed={n === range.current}
+            aria-label={label} onClick={() => range.pick(n)}>
+            <span>{name}</span>
+            <span className={multi ? t.dot : t.noDot} aria-hidden="true" />
+          </button>
+        );
+      })}
+    </SwipeRow>
+  );
+}
+
+/** The tablet's toolbar (design 6.3), as Scales has it: the sidebar button, and the title with the instrument menu under it. */
+function Toolbar({ parts }: { parts: FingeringsParts }) {
+  const sidebar = useSidebar();
+  return (
+    <header className={p.top} data-print-hide="">
+      <div role="group" aria-label="Fingerings tools" className={p.toolbar}>
+        <button type="button" className={p.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+            strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 4h16v16H4zM9 4v16" />
+          </svg>
+        </button>
+        {/* The page's heading names it for screen readers; the instrument under the title is a menu. */}
+        <TitleMenu title="Fingerings" name={parts.instrumentName} menu={c => parts.instrument(true, c)} />
+      </div>
+    </header>
+  );
+}
+
+/**
  * The Fingerings page on a phone or a tablet (design 6): the instrument, the settings folded into one line, the note
- * row, and the note's fingering. The phone shows the note's fingerings under the chart and Keys by finger folded; it has
+ * row, and the note's fingering. On the tablet the page has its own toolbar with the instrument menu, as Scales has,
+ * and the note row comes first. The phone shows the note's fingerings under the chart and Keys by finger folded; it has
  * no staff picker, the note row replaces it. The tablet puts the staff picker, the fingerings and Keys by finger in a
  * column beside the chart and the drawing. The drawing shows one view of the instrument at a time, with a switch above
  * it, on the phone and wherever both views do not fit beside the column.
@@ -77,27 +128,45 @@ export default function TouchFingerings({ parts, phone }: { parts: FingeringsPar
     ? { foldKeys: true, beforeKeys: <Alternates parts={parts} /> }
     : { keysBeside: true, beforeKeys: tabletColumn };
 
+  const settings = hasSettings && (
+    <FoldCard title="Settings" value={parts.summary} open={settingsOpen} onToggle={setSettingsOpen}>
+      <div className={t.settings}>
+        {parts.nameBy}
+        {parts.settings}
+      </div>
+    </FoldCard>
+  );
+  const fingering = (
+    <div ref={card} className={t.view}>
+      {oneView && parts.views.length > 1 && (
+        <Segmented<string> label="Side of the instrument" value={view} onChange={setView}
+          options={parts.views.map(v => ({ value: v.id, content: v.label }))} />
+      )}
+      {parts.view({ ...layout, onlyView: oneView ? view : undefined })}
+    </div>
+  );
+
+  if (!phone) {
+    return (
+      <div className={p.page}>
+        <h1 className={sr.srOnly}>Fingerings</h1>
+        <Toolbar parts={parts} />
+        <div className={t.column}>
+          <NoteRow range={parts.range} />
+          {settings}
+          {fingering}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={t.page}>
-      {/* On the phone the frame shows "Fingerings" large: the heading stays for screen readers only. */}
-      <h1 className={phone ? sr.srOnly : t.h1}>Fingerings</h1>
+      {/* The frame shows "Fingerings" large: the heading stays for screen readers only. */}
+      <h1 className={sr.srOnly}>Fingerings</h1>
       <div className={t.top}>{parts.instrument(true)}</div>
-      {hasSettings && (
-        <FoldCard title="Settings" value={parts.summary} open={settingsOpen} onToggle={setSettingsOpen}>
-          <div className={t.settings}>
-            {parts.nameBy}
-            {parts.settings}
-          </div>
-        </FoldCard>
-      )}
+      {settings}
       {parts.noteRow}
-      <div ref={card} className={t.view}>
-        {oneView && parts.views.length > 1 && (
-          <Segmented<string> label="Side of the instrument" value={view} onChange={setView}
-            options={parts.views.map(v => ({ value: v.id, content: v.label }))} />
-        )}
-        {parts.view({ ...layout, onlyView: oneView ? view : undefined })}
-      </div>
+      {fingering}
     </div>
   );
 }

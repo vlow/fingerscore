@@ -10,7 +10,8 @@ async function openFingerings(page: Page, query: string) {
   await expect(page.getByRole('region', { name: /^Fingering for / })).toBeVisible();
 }
 
-const noteRow = (page: Page) => page.getByRole('group', { name: 'Notes of the range' });
+/** The phone's range strip, or the tablet's row of note chips that swipes. */
+const noteRow = (page: Page) => page.getByRole('group', { name: /^(Notes of the range|Note)$/ });
 const fold = (page: Page) => page.locator('details').filter({ has: page.locator('summary', { hasText: 'Settings' }) });
 
 test('Fingerings: nothing scrolls sideways, and the note cells are at least 44 px', async ({ page }) => {
@@ -45,6 +46,29 @@ test('Fingerings: a note cell picks the note', async ({ page }) => {
   await other.tap();
   await expect(noteRow(page).getByRole('button', { name: name! })).toHaveAttribute('aria-pressed', 'true');
   await expect(region).not.toHaveAttribute('aria-label', before!);
+});
+
+test('Fingerings on a tablet: a toolbar with the instrument menu; the note row swipes with a fade and a pill, no page buttons', async ({ page }, info) => {
+  test.skip(projectOf(info) === 'phone', 'the phone keeps its range strip and the frame\'s title');
+  await openFingerings(page, 'inst=asax&note=Bb3');
+  const toolbar = page.getByRole('group', { name: 'Fingerings tools' });
+  const menu = toolbar.getByRole('combobox', { name: /instrument/ });
+  expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // The frame adds no sidebar button of its own above the toolbar.
+  await expect(page.getByRole('button', { name: /sidebar/i })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Show (lower|higher) notes/ })).toHaveCount(0);
+  const row = noteRow(page);
+  const box = row.locator('..');
+  await expect(box).toHaveAttribute('data-end', '');
+  await expect(box).not.toHaveAttribute('data-start');
+  const pill = box.locator(':scope > [aria-hidden="true"] > span');
+  await expect(pill).toBeVisible();
+  const start = (await pill.boundingBox())!.x;
+  await row.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect(box).toHaveAttribute('data-start', '');
+  await expect.poll(async () => (await pill.boundingBox())!.x).toBeGreaterThan(start + 100);
+  await menu.selectOption('fl');
+  await expect(toolbar).toContainText('Flute (C)');
 });
 
 test('Fingerings: the folded settings open; a flute has none', async ({ page }) => {

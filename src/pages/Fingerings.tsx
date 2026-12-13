@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { optionsFor, type FingeringOption } from '../domain/fingerings';
-import { FAMILIES, familyMembers, inst, isTransposing, type Instrument } from '../domain/instruments';
+import { FAMILIES, familyMembers, inst, isTransposing, noteNameFlat, type Instrument } from '../domain/instruments';
 import type { InstId } from '../domain/types';
 import { FingeringChart } from '../render/FingeringChart';
 import { modelFor } from '../render/keymap/models';
@@ -125,10 +125,10 @@ export default function Fingerings() {
   const parts: FingeringsParts = {
     views: modelFor(st.inst, i.kind, st.shape).views.map(v => ({ id: v.id, label: v.label })),
     noteHeading: bySound ? 'Note as it sounds' : 'Note as you read it',
-    instrument: labelHidden => (
+    instrument: (labelHidden, selectClass) => (
       <>
         <label htmlFor="fingerings-inst" className={labelHidden ? sr.srOnly : s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
-        <select id="fingerings-inst" className={s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
+        <select id="fingerings-inst" className={selectClass ?? s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
           {FAMILIES.map(f => (
             <optgroup key={f} label={f}>
               {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -137,6 +137,7 @@ export default function Fingerings() {
         </select>
       </>
     ),
+    instrumentName: i.name,
     settings: (i.kind === 'rec' || st.inst === 'ssax') && (
       <>
         {i.kind === 'rec' && (
@@ -151,6 +152,14 @@ export default function Fingerings() {
       <Segmented label="Name notes as" size="small" value={st.by ?? 'read'} options={BY} onChange={by => show({ by })} />
     ),
     summary: summaryOf({ by: st.by ?? 'read', system: st.system, shape: st.shape }, st.inst, i.kind, isTransposing(i)),
+    range: {
+      notes: range,
+      current: st.note,
+      pick: pickNote,
+      name: n => noteNameFlat(n + shift),
+      multi: n => optionsFor(st.inst, n, st.system).length > 1,
+      extended: n => n > i.hi,
+    },
     noteRow: (
       <RangeStrip notes={range} current={st.note} onPick={pickNote} shift={shift}
         hasAlternates={n => optionsFor(st.inst, n, st.system).length > 1} extended={n => n > i.hi} />
