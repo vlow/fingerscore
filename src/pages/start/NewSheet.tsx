@@ -1,0 +1,162 @@
+import { useEffect, useId, useState, type ChangeEvent, type RefObject } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { TUNES } from '../../content/tunes';
+import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
+import BottomSheet from '../../ui/touch/BottomSheet';
+import TouchPopover from '../../ui/touch/TouchPopover';
+import type { StartParts } from './startParts';
+import sr from '../../styles/srOnly.module.css';
+import n from './NewSheet.module.css';
+
+interface Props {
+  parts: StartParts;
+  phone: boolean;
+  open: boolean;
+  onClose(): void;
+  /** The tablet's New sheet button: the popover hangs from it. */
+  anchor: RefObject<HTMLElement>;
+  /** A song or sheet dropped on the tablet's drop line: it is read as soon as the New sheet opens with it. */
+  dropped?: File | null;
+}
+
+/** What the New sheet shows under its file rows: nothing, the file being read, a sheet opened unsaved, or an error. */
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'reading'; file: string }
+  | { kind: 'unsaved'; title: string; message: string }
+  | { kind: 'error'; message: string };
+
+const IDLE: Status = { kind: 'idle' };
+
+/** A file input dressed as a row: the label is the row, the input stays for keyboards and screen readers. */
+function FileRow({ label, accept, onFile }: { label: string; accept: string; onFile(file: File): void }) {
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) onFile(file);
+  };
+  return (
+    <label className={n.row}>
+      <input type="file" accept={accept} className={sr.srOnly} onChange={onChange} />
+      {label}
+    </label>
+  );
+}
+
+function StatusLine({ status }: { status: Status }) {
+  switch (status.kind) {
+    case 'reading':
+      return <p role="status" className={n.status}>Reading {status.file}…</p>;
+    case 'unsaved':
+      return (
+        <div className={n.result}>
+          <p role="status" className={n.status}>✓ "{status.title}" opened — it could not be saved in this browser.</p>
+          <p role="alert" className={n.error}>{status.message}</p>
+          <Link to="/sheet" className={n.open}>Open sheet →</Link>
+        </div>
+      );
+    case 'error':
+      return <p role="alert" className={n.error}>{status.message}</p>;
+    default:
+      return null;
+  }
+}
+
+/**
+ * New sheet (spec 6.1): a song from Files, a saved sheet or library, the sample songs and the key preferences. A bottom
+ * sheet on the phone, a popover under the New sheet button on the tablet.
+ */
+export default function NewSheet({ parts, phone, open, onClose, anchor, dropped }: Props) {
+  const navigate = useNavigate();
+  const [status, setStatus] = useState<Status>(IDLE);
+  const samplesId = useId();
+  const keyId = useId();
+
+  const close = () => {
+    setStatus(IDLE);
+    onClose();
+  };
+
+  /** Reads a song, a saved sheet or a library, and goes where it leads. */
+  async function read(file: File) {
+    parts.setError(null);
+    setStatus({ kind: 'reading', file: file.name });
+    const outcome = await readImportFile(file);
+    switch (outcome.kind) {
+      case 'song':
+        setStatus(IDLE);
+        parts.acceptSong(outcome.song);
+        // Several parts: today's parts page, until Choose a part comes into the New sheet.
+        parts.continueWith(outcome.song, { onChoose: () => { close(); navigate('/tracks'); } });
+        break;
+      case 'sheet':
+        close();
+        navigate(`/sheet?id=${encodeURIComponent(outcome.entry.id)}`);
+        break;
+      case 'library':
+        close();
+        parts.bumpLibrary();
+        navigate('/?view=all');
+        break;
+      case 'unsaved':
+        parts.openUnsaved(outcome.doc, file.name);
+        setStatus(outcome);
+        break;
+      case 'error':
+        setStatus(outcome);
+        break;
+    }
+  }
+
+  const onFile = (file: File) => {
+    if (status.kind !== 'reading') void read(file);
+  };
+
+  // A drop opens the New sheet with its file: read it once, when it arrives.
+  useEffect(() => {
+    if (open && dropped) void read(dropped);
+  }, [open, dropped]);
+
+  const body = (
+    <div className={n.body}>
+      <div className={n.group}>
+        <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={onFile} />
+        <FileRow label="Open a saved sheet or library" accept={ACCEPT_SHEETS} onFile={onFile} />
+      </div>
+      <StatusLine status={status} />
+      {parts.error && <p role="alert" className={n.error}>{parts.error}</p>}
+      <p className={n.notice}>
+        <span>Nothing is uploaded. Only import songs you have the rights to.</span>{' '}
+        <Link to="/terms" onClick={close}>Terms of Use</Link>
+      </p>
+      <div role="group" aria-labelledby={samplesId}>
+        <h3 id={samplesId} className={n.label}>Sample songs</h3>
+        <div className={n.group}>
+          {TUNES.map(tune => (
+            <button key={tune.file} type="button" className={n.row} onClick={() => parts.openTune(tune, false)}>
+              <span className={n.grow}>{tune.title}</span>
+              <span className={n.meta}>{tune.meta}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div role="group" aria-labelledby={keyId}>
+        <h3 id={keyId} className={n.label}>Key</h3>
+        <div className={n.group}>
+          <label className={n.row}>
+            <input type="checkbox" checked={parts.prefs.easyRegister} onChange={e => parts.setPrefs({ easyRegister: e.target.checked })} />
+            Easy register
+          </label>
+          <label className={n.row}>
+            <input type="checkbox" checked={parts.prefs.fewAccidentals} onChange={e => parts.setPrefs({ fewAccidentals: e.target.checked })} />
+            Few ♯ and ♭
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+
+  return phone
+    ? <BottomSheet title="New sheet" open={open} onClose={close}>{body}</BottomSheet>
+    : <TouchPopover anchor={anchor} open={open} onClose={close} title="New sheet">{body}</TouchPopover>;
+}

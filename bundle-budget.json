@@ -18,7 +18,7 @@
     "src/pages/sheet/PhoneSheet.tsx": 8192,
     "src/pages/sheet/TabletSheet.tsx": 11264,
     "src/pages/scales/TouchScales.tsx": 10240,
-    "src/pages/start/TouchStart.tsx": 7168,
+    "src/pages/start/TouchStart.tsx": 10240,
     "src/pages/fingerings/TouchFingerings.tsx": 6144,
     "src/ui/AltFingeringPopover.tsx": 2048,
     "src/ui/BulkCard.tsx": 3072,

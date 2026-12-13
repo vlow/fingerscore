@@ -1,4 +1,4 @@
-import { useId, useState, type DragEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { TUNES } from '../../content/tunes';
 import { inst } from '../../domain/instruments';
@@ -10,14 +10,15 @@ import SwipeRow from '../../ui/touch/SwipeRow';
 import { InstrumentMenu, TitleMenu } from '../../ui/touch/TabletPage';
 import { Icon, SIDEBAR } from '../sheet/sheetIcons';
 import MiniStaff from './MiniStaff';
+import NewSheet from './NewSheet';
 import SheetList from './SheetList';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
 import p from '../../ui/touch/TabletPage.module.css';
 import t from './TouchStart.module.css';
 
-/** The New sheet (Task 6 shows it): whether it is open, and a song dropped on the tablet's drop line for it to import. */
-interface NewSheet { open: boolean; file: File | null }
+/** The New sheet's state: whether it is open, and a song dropped on the tablet's drop line for it to import. */
+interface NewSheetState { open: boolean; file: File | null }
 
 /** Cards on the tablet in landscape: one row of three. Portrait has two rows of two. */
 const LANDSCAPE_CARDS = 3;
@@ -46,7 +47,7 @@ function YourSheets({ children }: { children: ReactNode }) {
 }
 
 /** With no sheet yet, in place of Your sheets: Import a song (it opens the New sheet) and Try a sample. */
-const FirstSteps = ({ parts, newSheet, onImport }: { parts: StartParts; newSheet: NewSheet; onImport(): void }) => (
+const FirstSteps = ({ parts, newSheet, onImport }: { parts: StartParts; newSheet: NewSheetState; onImport(): void }) => (
   <div className={t.firstSteps}>
     <button type="button" className={t.primary} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={onImport}>Import a song</button>
     <button type="button" className={t.secondary} onClick={() => void parts.openSample()}>Try a sample</button>
@@ -74,9 +75,14 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
   const formFactor = useFormFactor();
   const sidebar = useSidebar();
   const menuId = useId();
-  const [newSheet, setNewSheet] = useState<NewSheet>({ open: false, file: null });
+  const [newSheet, setNewSheet] = useState<NewSheetState>({ open: false, file: null });
   const lib = useLibrary({ version: parts.libraryVersion, view: 'strip' });
+  const newSheetButton = useRef<HTMLButtonElement>(null);
   const openNewSheet = () => setNewSheet({ open: true, file: null });
+  const newSheetDialog = (
+    <NewSheet parts={parts} phone={phone} open={newSheet.open} onClose={() => setNewSheet({ open: false, file: null })}
+      anchor={newSheetButton} dropped={newSheet.file} />
+  );
   const menu = instrumentMenu(parts, menuId);
   const instName = inst(parts.instId).name;
   const has = lib.entries.length > 0;
@@ -105,6 +111,7 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
         )}
         <Alert text={parts.error} />
         <Tunes parts={parts} phone />
+        {newSheetDialog}
       </div>
     );
   }
@@ -126,7 +133,7 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
             <Icon d={SIDEBAR} size={22} />
           </button>
           <TitleMenu title="Sheets" name={instName} menu={menu} />
-          <button type="button" className={p.filledTool} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={openNewSheet}>
+          <button ref={newSheetButton} type="button" className={p.filledTool} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={openNewSheet}>
             + New sheet
           </button>
         </div>
@@ -140,6 +147,7 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
         <Alert text={parts.error} />
         <Tunes parts={parts} phone={false} />
       </div>
+      {newSheetDialog}
     </div>
   );
 }

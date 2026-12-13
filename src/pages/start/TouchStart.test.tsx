@@ -1,7 +1,10 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { writeMidi, type MidiEvent } from 'midi-file';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { sampleDoc } from '../../domain/fixture';
+import { serializeLibrary } from '../../domain/persistence';
 import { DEFAULT_PREFS } from '../../domain/transpose';
 import TabletFrame from '../../shell/frame/TabletFrame';
 import { listEntries, saveEntry } from '../../state/library';
@@ -27,15 +30,39 @@ function saveSheets(n: number) {
   for (let i = 1; i <= n; i++) saveEntry({ ...sampleDoc('asax'), title: `Sheet ${i}` }, null, new Date(Date.UTC(2026, 10, 22, 10, i)));
 }
 
+let where = '';
+function Probe() {
+  const loc = useLocation();
+  where = loc.pathname + loc.search;
+  return null;
+}
+
 async function renderStart({ frame = false } = {}) {
-  const page = <Start />;
-  render(<MemoryRouter initialEntries={['/']}>{frame ? <TabletFrame>{page}</TabletFrame> : page}</MemoryRouter>);
+  const page = <><Start /><Probe /></>;
+  render(
+    <MemoryRouter initialEntries={['/']}>
+      <Routes><Route path="*" element={frame ? <TabletFrame>{page}</TabletFrame> : page} /></Routes>
+    </MemoryRouter>,
+  );
   // The touch layout is a chunk of its own: wait until it has arrived.
   await act(async () => { await touchStartModule.load(); });
 }
 
 const yourSheets = () => screen.getByRole('region', { name: 'Your sheets' });
 const sheetLinks = () => within(yourSheets()).getAllByRole('link').filter(a => /^\/sheet\?id=[^&]+$/.test(a.getAttribute('href')!));
+/** A MIDI file with one part: four quarter notes. */
+function oneMidi() {
+  const notes = [60, 62, 64, 65].flatMap(n => [
+    { deltaTime: 0, type: 'noteOn', channel: 0, noteNumber: n, velocity: 80 },
+    { deltaTime: 480, type: 'noteOff', channel: 0, noteNumber: n, velocity: 0 },
+  ]);
+  const bytes = new Uint8Array(writeMidi({
+    header: { format: 1, numTracks: 1, ticksPerBeat: 480 },
+    tracks: [[...notes, { deltaTime: 0, meta: true, type: 'endOfTrack' }] as MidiEvent[]],
+  }));
+  return new File([bytes], 'scale.mid');
+}
+
 const playLinks = () => within(yourSheets()).getAllByRole('link', { name: /^Play mode: / });
 
 beforeEach(() => {
@@ -96,6 +123,54 @@ describe('phone (390 × 844)', () => {
     expect(alert).toHaveTextContent('Ode_to_Joy.abc');
     expect(alert.compareDocumentPosition(screen.getByRole('group', { name: 'Start with a tune' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+
+  it('New sheet opens a dialog: Choose from Files, a saved sheet or library, the rights line, Sample songs, Key', async () => {
+    saveSheets(1);
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: '+ New sheet' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const songs = within(dialog).getByLabelText('Choose from Files');
+    expect(songs).toHaveAttribute('type', 'file');
+    expect(songs.getAttribute('accept')).toMatch(/\.mid/);
+    expect(songs.getAttribute('accept')).not.toMatch(/\.json/);
+    expect(within(dialog).getByLabelText('Open a saved sheet or library')).toHaveAttribute('accept', '.json');
+    expect(within(dialog).getByText('Nothing is uploaded. Only import songs you have the rights to.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms');
+    const samples = within(dialog).getByRole('group', { name: 'Sample songs' });
+    expect(within(samples).getAllByRole('button')).toHaveLength(5);
+    const key = within(dialog).getByRole('group', { name: 'Key' });
+    const few = within(key).getByRole('checkbox', { name: 'Few ♯ and ♭' });
+    expect(within(key).getByRole('checkbox', { name: 'Easy register' })).toBeInTheDocument();
+    const before = useApp.getState().prefs.fewAccidentals;
+    await user.click(few);
+    expect(useApp.getState().prefs.fewAccidentals).toBe(!before);
+  });
+
+  it('a song with one part, chosen from Files, opens as a sheet', async () => {
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: 'Import a song' }));
+    await user.upload(screen.getByLabelText('Choose from Files'), oneMidi());
+    await waitFor(() => expect(where).toBe('/sheet'));
+    expect(useApp.getState().doc?.inst).toBe('asax');
+  });
+
+  it('a song with several parts closes the New sheet and goes to the parts page', async () => {
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: 'Import a song' }));
+    await user.upload(screen.getByLabelText('Choose from Files'), new File([readFileSync('public/demo/Auld_Lang_Syne.mid')], 'Auld_Lang_Syne.mid'));
+    await waitFor(() => expect(where).toBe('/tracks'));
+    expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
+  });
+
+  it('a file that cannot be read shows its error inside the dialog', async () => {
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: 'Import a song' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    await user.upload(within(dialog).getByLabelText('Open a saved sheet or library'), new File(['{"name":"x"}'], 'foreign.json', { type: 'application/json' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('"foreign.json" isn\'t a fingerscore sheet.');
+    expect(where).toBe('/');
+    expect(listEntries()).toEqual([]);
+  });
 });
 
 describe('tablet (1180 × 820)', () => {
@@ -128,6 +203,19 @@ describe('tablet (1180 × 820)', () => {
     expect(fireEvent.dragOver(line, { dataTransfer: { files: [file] } })).toBe(false);
     expect(fireEvent.drop(line, { dataTransfer: { files: [file] } })).toBe(false);
     expect(screen.getByRole('button', { name: '+ New sheet' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('a library dropped on the drop line is read at once: its sheets are added, Show all opens (review focus 3)', async () => {
+    saveSheets(1);
+    await renderStart();
+    const text = serializeLibrary([1, 2].map(n => ({ title: `L${n}`, inst: '', key: '', fam: '', savedAt: `2026-11-2${n}T10:00:00.000Z`, doc: { ...sampleDoc('fl'), title: `L${n}` } })));
+    const file = new File([text], 'fingerscore-library.json', { type: 'application/json' });
+    fireEvent.drop(screen.getByText('Drop a song here, or drag one in from Files in Split View'), { dataTransfer: { files: [file] } });
+    expect(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('status')).toHaveTextContent('Reading fingerscore-library.json…');
+    await waitFor(() => expect(where).toBe('/?view=all'));
+    expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
+    expect(listEntries().map(e => e.title)).toEqual(['Sheet 1', 'L2', 'L1']);
+    expect(yourSheets()).toHaveTextContent('L2');
   });
 
   it('with no sheet yet: Import a song and Try a sample, no cards', async () => {
