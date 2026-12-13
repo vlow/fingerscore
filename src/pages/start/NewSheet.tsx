@@ -79,8 +79,9 @@ function StatusLine({ status }: { status: Status }) {
 export default function NewSheet({ parts, phone, open, onClose, anchor, dropped }: Props) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>(IDLE);
-  // The song whose part is being chosen: Choose a part shows in place of the list.
-  const [choosing, setChoosing] = useState<ParsedSong | null>(null);
+  // The song whose part is being chosen, with the read it came from: Choose a part shows in place of the list, afresh
+  // for each read.
+  const [choosing, setChoosing] = useState<{ song: ParsedSong; read: number } | null>(null);
   const samplesId = useId();
   const keyId = useId();
   // One read at a time, from Files or a drop. Closing abandons the read under way: its result is dropped.
@@ -109,7 +110,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
       case 'song':
         setStatus(IDLE);
         parts.acceptSong(outcome.song);
-        parts.continueWith(outcome.song, { onChoose: () => setChoosing(outcome.song) });
+        parts.continueWith(outcome.song, { onChoose: () => setChoosing({ song: outcome.song, read: id }) });
         break;
       case 'sheet':
         close();
@@ -135,7 +136,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
     if (open && dropped) void read(dropped);
   }, [open, dropped]);
 
-  const body = choosing ? <ChoosePart song={choosing} onBack={() => setChoosing(null)} /> : (
+  const body = choosing ? <ChoosePart key={choosing.read} song={choosing.song} onBack={() => setChoosing(null)} /> : (
     <div className={n.body}>
       <div className={n.group}>
         <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={read} />
