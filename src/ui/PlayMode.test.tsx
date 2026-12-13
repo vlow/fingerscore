@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
@@ -709,6 +709,12 @@ describe('PlayMode on touch', () => {
     })));
   }
   const toolbar = () => screen.queryByRole('toolbar', { name: 'Play mode controls' });
+  const touchCard = () => screen.queryByRole('dialog', { name: 'How to use Play mode' });
+  /** Touch Play mode opens with the card that says what a tap does: close it, as a player does before playing. */
+  function closeTouchCard() {
+    const card = touchCard();
+    if (card) fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
+  }
 
   /** Play mode with a sheet laid out for the format it asks for; `sheet` records each format asked for. */
   function openSheet() {
@@ -719,6 +725,7 @@ describe('PlayMode on touch', () => {
       return { node: <Paper doc={doc} derived={derived} layout={layout} playingId={null} readOnly touch />, lines: sheetLines(doc, layout.systems, layout.systemHeight), layout };
     });
     render(<PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sig={derived.sig} onExit={vi.fn()}>{sheet}</PlayMode>);
+    closeTouchCard();
     const region = screen.getByRole('region', { name: 'Play mode' });
     const scroller = screen.getByTestId('play-scroller');
     const scrollTo = vi.fn();
@@ -983,9 +990,51 @@ describe('PlayMode on touch', () => {
       </PlayMode>,
     );
     const scroller = screen.getByTestId('play-scroller');
+    // The card that says what a tap does opens with it; a tap anywhere only closes it.
+    expect(touchCard()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start playing' }));
+    expect(touchCard()).toBeNull();
     expect(toolbar()).toBeNull();
     fireEvent.click(scroller, { clientX: 195 });
     expect(toolbar()).toBeInTheDocument();
     expect(screen.getByText('scale')).toBeInTheDocument();
+  });
+
+  it('opens with a card that says what a tap does; a tap anywhere closes it and turns no page', () => {
+    viewport(390, true);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    const card = touchCard()!;
+    expect([...card.querySelectorAll('li')].map(li => li.textContent)).toEqual([
+      'Previous pageTap the left side', 'Next pageTap the right side', 'Controls and ExitTap the middle', 'ScrollSwipe up or down',
+    ]);
+    const scroller = screen.getByTestId('play-scroller');
+    const scrollTo = vi.fn();
+    scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
+    size(scroller, 3000, 800, 1000);
+    // A layer over the whole screen takes the tap: it closes the card and turns no page.
+    fireEvent.click(screen.getByRole('button', { name: 'Start playing' }));
+    expect(touchCard()).toBeNull();
+    expect(scrollTo).not.toHaveBeenCalled();
+    // The ? button in the controls brings it back where no keyboard is known; Esc closes it and stays in Play mode.
+    fireEvent.click(scroller, { clientX: 195 });
+    fireEvent.click(within(toolbar()!).getByRole('button', { name: '? How to use Play mode' }));
+    expect(touchCard()).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Play mode' }), { key: 'Escape' });
+    expect(touchCard()).toBeNull();
+    expect(screen.getByRole('region', { name: 'Play mode' })).toBeInTheDocument();
+  });
+
+  it('opens with no card on the desktop', () => {
+    viewport(1280, false);
+    render(
+      <PlayMode lines={[{ beats: 15, height: 200 }]} tempo={60} timeSig={[4, 4]} onExit={vi.fn()}>
+        <div data-play-line="">scale</div>
+      </PlayMode>,
+    );
+    expect(touchCard()).toBeNull();
   });
 });

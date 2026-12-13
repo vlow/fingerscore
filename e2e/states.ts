@@ -216,6 +216,10 @@ const RAW: AppState[] = [
     open: async page => {
       await sheet(page);
       await page.getByRole('button', { name: 'Play mode' }).click();
+      // Touch Play mode opens with the card that says what a tap does: close it, as a player does before playing.
+      await expect(page.getByRole('region', { name: 'Play mode' })).toBeVisible();
+      const card = page.getByRole('dialog', { name: 'How to use Play mode' });
+      if (await card.count() > 0) await card.getByRole('button', { name: 'Close' }).click();
     },
   },
   {

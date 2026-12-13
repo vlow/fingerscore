@@ -249,6 +249,34 @@
   flex: 1 1 0;
 }
 
+/* Under the touch card: a tap anywhere closes it. */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: none;
+  background: var(--c-scrim);
+  cursor: pointer;
+}
+
+/* The touch card lets taps through to the layer under it, but for its close button. */
+.touchCard {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.touchCard .keysClose {
+  pointer-events: auto;
+}
+
+/* The touch card's gesture, where the keys card has its keys. */
+.gesture {
+  color: var(--c-text);
+  font-weight: 700;
+  text-align: right;
+}
+
 .keysNote {
   margin: 0;
   padding-top: 10px;

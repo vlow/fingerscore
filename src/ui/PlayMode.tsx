@@ -59,6 +59,41 @@ function KeysCard({ onClose }: { onClose(): void }): JSX.Element {
   );
 }
 
+/** What a tap does in touch Play mode, in the keys card's design, from where the finger lands to what it does. */
+const TOUCH_ROWS = [
+  { does: 'Previous page', where: 'Tap the left side' },
+  { does: 'Next page', where: 'Tap the right side' },
+  { does: 'Controls and Exit', where: 'Tap the middle' },
+  { does: 'Scroll', where: 'Swipe up or down' },
+] as const;
+
+/**
+ * How to play from a phone or a tablet, in a card over the sheet: shown when touch Play mode opens, and from the ?
+ * button where no keyboard is known. A tap anywhere, the card included, closes it and does nothing else: a layer over
+ * the whole screen takes the tap, and the card lets taps through to it but for its close button.
+ */
+function TouchCard({ onClose }: { onClose(): void }): JSX.Element {
+  return (
+    <>
+      <button type="button" className={s.veil} aria-label="Start playing" onClick={onClose} />
+      <div role="dialog" aria-label="How to use Play mode" className={`${s.keysCard} ${s.touchCard}`}>
+        <div className={s.keysHead}>
+          <h2 className={s.keysTitle}>Play mode</h2>
+          <button type="button" className={s.keysClose} aria-label="Close" onClick={onClose}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <ul className={s.keysRows}>
+          {TOUCH_ROWS.map(r => (
+            <li key={r.does} className={s.keysRow}><span>{r.does}</span><span className={s.gesture}>{r.where}</span></li>
+          ))}
+        </ul>
+        <p className={s.keysNote}>A page-turn pedal works too. Tap anywhere to start.</p>
+      </div>
+    </>
+  );
+}
+
 /** The scroll has reached the end when less than this many pixels are left. */
 const END_SLACK = 2;
 /** A smooth page turn is over after this long at the latest, whatever became of it. */
@@ -138,6 +173,8 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
   const metronome = useRef<Metronome | null>(null);
   const [auto, setAuto] = useState(false);
   const [help, setHelp] = useState(false);
+  // Touch: the card that says what a tap does, shown when Play mode opens and from the ? button without a keyboard.
+  const [touchCard, setTouchCard] = useState(touch);
   const [page, setPage] = useState({ n: 1, of: 1 });
   // The scroller's width, read when the window changes; 0 while it is not known.
   const [width, setWidth] = useState(0);
@@ -348,7 +385,13 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     // Tab moves on to the toolbar: it shows before the focus moves, so the keyboard reaches its controls.
     if (e.key === 'Tab' && !showControls) flushSync(() => setControlsOn(true));
-    if (e.key === 'Escape') { e.preventDefault(); if (help) setHelp(false); else onExit(); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (touchCard) setTouchCard(false);
+      else if (help) setHelp(false);
+      else onExit();
+      return;
+    }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // A key press is a keyboard: the card opens on `?` on touch as well, and the button shows from then on.
     if (e.key === '?') { e.preventDefault(); setHelp(on => !on); return; }
@@ -424,9 +467,12 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
       <button type="button" className={s.btn} aria-label="A+ Larger" title="Larger (+)" aria-disabled={!canGrow}
         onClick={larger}>A+</button>
       <PaperChoice variant="toolbar" buttonClassName={s.btn} />
-      {keysCard && (
+      {keysCard ? (
         <button type="button" className={`${s.btn} ${help ? s.on : ''}`} aria-label="? Keyboard shortcuts" aria-expanded={help}
           aria-keyshortcuts="?" title="Keyboard shortcuts (?)" onClick={() => setHelp(on => !on)}>?</button>
+      ) : (
+        <button type="button" className={`${s.btn} ${touchCard ? s.on : ''}`} aria-label="? How to use Play mode" aria-expanded={touchCard}
+          onClick={() => setTouchCard(on => !on)}>?</button>
       )}
     </div>
   );
@@ -449,6 +495,7 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
         </div>
       ) : toolbar}
       {help && <KeysCard onClose={() => { setHelp(false); regionRef.current?.focus(); }} />}
+      {touchCard && !help && <TouchCard onClose={() => { setTouchCard(false); regionRef.current?.focus(); }} />}
     </div>,
     document.body,
   );

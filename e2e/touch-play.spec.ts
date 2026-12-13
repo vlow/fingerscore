@@ -10,6 +10,13 @@ test('Play mode: edge taps turn, a middle tap shows the controls, Exit leaves', 
   const scroller = page.getByTestId('play-scroller');
   const controls = page.getByRole('toolbar', { name: 'Play mode controls' });
   await expect(region).toBeVisible();
+  // It opens with a card that says what a tap does; the first tap closes it and turns no page.
+  const card = page.getByRole('dialog', { name: 'How to use Play mode' });
+  await expect(card).toBeVisible();
+  await expect(card.getByText('Tap the right side')).toBeVisible();
+  await page.touchscreen.tap(page.viewportSize()!.width - 20, page.viewportSize()!.height / 2);
+  await expect(card).toHaveCount(0);
+  expect(await page.getByTestId('play-scroller').evaluate(el => el.scrollTop)).toBe(0);
   // The controls are away until a tap in the middle asks for them.
   await expect(controls).toHaveCount(0);
   await expect(region.getByText(/^Page 1 \/ \d+$/)).toHaveCount(0);
@@ -48,6 +55,7 @@ test('Play mode: the paper fills the width and the line holds the bars that fit'
   const project = projectOf(info);
   await openSampleSheet(page);
   await page.getByRole('button', { name: 'Play mode' }).tap();
+  await page.getByRole('dialog', { name: 'How to use Play mode' }).getByRole('button', { name: 'Close' }).tap();
   const scroller = page.getByTestId('play-scroller');
   const zoomed = page.getByTestId('play-zoom');
   await expect(zoomed).toBeVisible();
