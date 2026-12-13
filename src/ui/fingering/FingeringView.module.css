@@ -326,7 +326,7 @@ details[open] > .keysSummary::after {
   list-style: none;
 }
 
-/* 36 px high: the app's smallest target. Pressed keys are filled with ink; the key pointed at turns accent. */
+/* 36 px high, the app's smallest target; 44 px under a coarse pointer (below). Pressed keys are filled with ink; the key pointed at turns accent. */
 .pill {
   display: inline-flex;
   align-items: center;

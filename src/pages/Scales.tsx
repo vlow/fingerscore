@@ -8,7 +8,7 @@ import {
 } from '../domain/scales';
 import type { InstId } from '../domain/types';
 import { scaleFormat, scaleLines, type ScaleStaffProps } from '../render/ScaleStaff';
-import type { LineFormat } from '../render/layout';
+import { DESKTOP_FORMAT, type LineFormat } from '../render/layout';
 import type { PlayContent } from '../ui/PlayMode';
 import { requestScalePdf } from '../pdf/request';
 import { isTouchLayout, useFormFactor } from '../shell/formFactor';
@@ -171,11 +171,12 @@ export default function Scales() {
   const current = chips.find(c => c.writtenPc === st.tonicPc && c.sharp === st.sharp) ?? chips.find(c => c.writtenPc === st.tonicPc)!;
   const caption = `${displayName(i)} · ${scale.tonic} ${name}` + (transposing ? ` · sounds ${current.concert} ${name}` : '');
 
-  // Play mode asks for the scale at its line format: the desktop's gives today's 15 notes, a touch layout's fills the width.
+  // Play mode asks for the scale at its line format: the desktop's gives today's 15 notes on today's paper, a touch
+  // layout's fills the width, and so does its paper.
   const playContent = useCallback((format: LineFormat): PlayContent => {
     const fitted = { ...staff, format: scaleFormat(format.systemWidth, scale.sig) };
     return {
-      node: <ScalePaper caption={caption} staff={fitted} />,
+      node: <ScalePaper caption={caption} staff={fitted} fill={format !== DESKTOP_FORMAT} />,
       lines: scaleLines(fitted).map(l => ({ beats: l.notes, height: l.height })),
     };
   }, [staff, scale.sig, caption]);
@@ -214,7 +215,6 @@ export default function Scales() {
   const parts: ScalesParts = {
     caption,
     staff,
-    scale,
     sig: scale.sig,
     instrument: (
       <div className={s.field}>
@@ -331,7 +331,6 @@ export default function Scales() {
       wanted: fingering.wanted,
       toggle: toggleFingering,
       buttonRef: fingeringButton,
-      open: openPanel,
       close: closeFingering,
       noteName: panelNotes.length > 0 ? panelNotes[Math.min(panelIndex, panelNotes.length - 1)].name : '',
       panel: variant => fingering.open && fingering.Panel && !performing && panelNotes.length > 0 && (
@@ -345,7 +344,6 @@ export default function Scales() {
     openPanel,
   };
   // The page's only branch on the form factor.
-  if (formFactor === 'phone') return <TouchScales parts={parts} phone />;
-  if (isTouchLayout(formFactor)) return <TouchScales parts={parts} phone={false} />;
+  if (isTouchLayout(formFactor)) return <TouchScales parts={parts} phone={formFactor === 'phone'} />;
   return <DesktopScales parts={parts} />;
 }

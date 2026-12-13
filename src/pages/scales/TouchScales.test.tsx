@@ -180,6 +180,15 @@ describe('phone (390 × 844)', () => {
     expect(boxes[0].querySelectorAll('[data-note]')).toHaveLength(format.notesPerLine);
   });
 
+  it('Play mode shows the scale on the paper that fills its box, not the desktop\'s 940 px paper', async () => {
+    await renderScales();
+    await user.click(screen.getByRole('button', { name: 'Play mode' }));
+    const region = await screen.findByRole('region', { name: 'Play mode' });
+    const paper = within(region).getByRole('region', { name: 'Scale' });
+    expect(paper.className).toMatch(/paperFill/);
+    expect(paper.style.width).toBe('');
+  });
+
   it('More holds Save as PDF and Print', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
     await renderScales();

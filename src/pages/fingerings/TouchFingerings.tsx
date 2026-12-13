@@ -3,6 +3,7 @@ import FoldCard from '../../ui/touch/FoldCard';
 import { Segmented } from '../../ui/Segmented';
 import type { FingeringsParts } from './fingeringsParts';
 import s from '../Fingerings.module.css';
+import sr from '../../styles/srOnly.module.css';
 import t from './TouchFingerings.module.css';
 
 /** The note's fingerings under their heading, as the desktop's left column has them; null when it has none. */
@@ -79,8 +80,8 @@ export default function TouchFingerings({ parts, phone }: { parts: FingeringsPar
   return (
     <div className={t.page}>
       {/* On the phone the frame shows "Fingerings" large: the heading stays for screen readers only. */}
-      <h1 className={phone ? t.srOnly : t.h1}>Fingerings</h1>
-      <div className={t.top}>{parts.instrument}</div>
+      <h1 className={phone ? sr.srOnly : t.h1}>Fingerings</h1>
+      <div className={t.top}>{parts.instrument(true)}</div>
       {hasSettings && (
         <FoldCard title="Settings" value={parts.summary} open={settingsOpen} onToggle={setSettingsOpen}>
           <div className={t.settings}>

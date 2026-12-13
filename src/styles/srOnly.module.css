@@ -1,0 +1,9 @@
+/* Visually hidden, read by screen readers. One definition for the layouts that share it. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

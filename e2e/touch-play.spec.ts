@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openSampleSheet, projectOf } from './touch-helpers';
 
 // Play mode on touch: a tap on an edge turns the page, a tap in the middle shows the controls, Exit leaves.
@@ -73,6 +73,26 @@ test('Play mode: the paper fills the width and the line holds the bars that fit'
   await expect.poll(barsNow).toBe(BARS_LARGER[project]);
 });
 
+/**
+ * Whether the scale's paper stays inside the screen: no wider than its zoom box, the last line inside the paper, and
+ * nothing to scroll sideways. A list of what is off; empty when all is in.
+ */
+async function scaleOverflow(page: Page): Promise<string[]> {
+  return page.getByTestId('play-zoom').evaluate(zoom => {
+    const off: string[] = [];
+    const paper = zoom.querySelector('section[aria-label="Scale"]')!.getBoundingClientRect();
+    const box = zoom.getBoundingClientRect();
+    if (paper.width > box.width + 1) off.push(`paper ${paper.width} wider than its box ${box.width}`);
+    const lines = zoom.querySelectorAll('[data-line-box]');
+    const last = lines[lines.length - 1].getBoundingClientRect();
+    if (last.right > paper.right + 1) off.push(`last line ends at ${last.right}, the paper at ${paper.right}`);
+    for (const el of [zoom.parentElement!, zoom.closest('[data-testid="play-scroller"]')!]) {
+      if (el.scrollWidth > el.clientWidth) off.push(`${el.className} scrolls sideways: ${el.scrollWidth} > ${el.clientWidth}`);
+    }
+    return off;
+  });
+}
+
 // A scale in Play mode fills the width too; the zoom sets how many notes a line holds.
 // Notes on a scale line (C major, whole range up and down): measured by running the test and reading the first line's
 // screen-reader note list at the opening zoom and after one A+ step. A phone stops at one step.
@@ -99,10 +119,12 @@ test('Play mode on Scales: the paper fills the width and the notes per line foll
   // The first line's notes, read from its screen-reader text.
   const notesOnFirstLine = async () => (await scroller.locator('[data-line-box] p').first().textContent())!.split(', ').length;
   expect(await notesOnFirstLine()).toBe(SCALE_OPENING_NOTES[project]);
+  expect(await scaleOverflow(page)).toEqual([]);
   await page.getByTestId('play-scroller').tap({ position: { x: room / 2, y: 300 } });
   await page.getByRole('button', { name: 'A+ Larger' }).tap();
   await expect.poll(fills).toBeLessThanOrEqual(2);
   await expect.poll(notesOnFirstLine).toBe(SCALE_LARGER_NOTES[project]);
+  await expect.poll(() => scaleOverflow(page)).toEqual([]);
 });
 
 // Turning the device in a scale's Play mode: the notes per line follow the new width and the paper still fills it.
@@ -124,6 +146,7 @@ test('Play mode on Scales: a rotation re-lays the lines and the paper fills the 
   const notesOnFirstLine = async () => (await scroller.locator('[data-line-box] p').first().textContent())!.split(', ').length;
   const fills = async () => Math.abs((await zoomed.boundingBox())!.width - ((await scroller.evaluate(el => el.clientWidth)) - 24));
   expect(await fills()).toBeLessThanOrEqual(2);
+  expect(await scaleOverflow(page)).toEqual([]);
   const before = await notesOnFirstLine();
 
   // A phone turned sideways stays a phone; a tablet changes between landscape and portrait.
@@ -131,4 +154,5 @@ test('Play mode on Scales: a rotation re-lays the lines and the paper fills the 
   await page.setViewportSize({ width: height, height: width });
   await expect.poll(notesOnFirstLine, `notes on the first line change from ${before} (${project})`).not.toBe(before);
   await expect.poll(fills).toBeLessThanOrEqual(2);
+  await expect.poll(() => scaleOverflow(page)).toEqual([]);
 });

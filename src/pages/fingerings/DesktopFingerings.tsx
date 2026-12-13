@@ -8,7 +8,7 @@ export default function DesktopFingerings({ parts }: { parts: FingeringsParts })
       <div className={s.head}>
         <h1 className={s.h1}>Fingerings</h1>
         <div className={s.bar}>
-          {parts.instrument}
+          {parts.instrument(false)}
           {parts.settings}
         </div>
         {parts.nameBy && <div className={s.byBar}>{parts.nameBy}</div>}

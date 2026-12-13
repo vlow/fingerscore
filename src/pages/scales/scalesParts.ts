@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
-import type { ScaleDirection, ScaleId, ScaleRange, ScaleResult } from '../../domain/scales';
+import type { ScaleDirection, ScaleId, ScaleRange } from '../../domain/scales';
 import type { ScaleChartSlot, ScaleStaffProps } from '../../render/ScaleStaff';
 import type { IntentProps } from '../../shell/lazy';
 import type { FingeringVariant } from '../../ui/fingering/panelVariant';
@@ -34,7 +34,6 @@ export interface ScalesParts {
   caption: string;
   /** The staff's props without the desktop-only chart slot and click handler. */
   staff: ScaleStaffProps;
-  scale: ScaleResult;
   sig: number;
   /** The labelled instrument select. */
   instrument: ReactNode;
@@ -54,8 +53,8 @@ export interface ScalesParts {
   direction: ReactNode;
   /** Chart style, recorder system and the two checkboxes. */
   options: ReactNode;
-  /** The "n notes have alternate fingerings" line with Reset, else null. */
-  alternates: ReactNode | null;
+  /** The "n notes have alternate fingerings" line with Reset, else false. */
+  alternates: ReactNode;
   summary: string;
   /** Whether the touch layout's folded settings are open; stored with the settings. */
   settingsOpen: boolean;
@@ -69,12 +68,11 @@ export interface ScalesParts {
     wanted: boolean;
     toggle(): void;
     buttonRef: RefObject<HTMLButtonElement>;
-    open(index: number): void;
     close(): void;
     /** The name of the note the panel shows: "E4". */
     noteName: string;
-    /** The Fingering panel while it is open and loaded, else null. */
-    panel(variant: FingeringVariant): ReactNode | null;
+    /** The Fingering panel while it is open and loaded, else false. */
+    panel(variant: FingeringVariant): ReactNode;
   };
   renderUnderChart: ScaleChartSlot;
   openPanel(index: number): void;

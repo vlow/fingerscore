@@ -189,6 +189,8 @@ describe('Play mode', () => {
     expect(boxes.length).toBeGreaterThan(1);
     for (const box of boxes) expect(box.style.width).toBe('860px');
     expect(boxes[0].querySelectorAll('[data-note]')).toHaveLength(15);
+    // The desktop's paper: 940 px wide, as on the page.
+    expect(within(region).getByRole('region', { name: 'Scale' }).className).not.toMatch(/paperFill/);
   });
 
   it('starts the tempo at 60 on every visit and stores none', async () => {

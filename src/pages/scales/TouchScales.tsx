@@ -10,6 +10,7 @@ import { Icon } from '../sheet/sheetIcons';
 import { ScalePaper } from './ScalePaper';
 import type { ScalesParts } from './scalesParts';
 import { useScaleFit } from './useScaleFit';
+import sr from '../../styles/srOnly.module.css';
 import t from './TouchScales.module.css';
 
 // The phone board's More icon.
@@ -31,7 +32,7 @@ function hiddenSideways(el: Element, row: Element): boolean {
 const ChoiceFace = ({ choice }: { choice: Choice }) => (
   <>
     <span className={t.face} aria-hidden="true">{choice.content}</span>
-    <span className={t.srOnly}>{choice.name}</span>
+    <span className={sr.srOnly}>{choice.name}</span>
   </>
 );
 
@@ -107,7 +108,7 @@ export default function TouchScales({ parts, phone }: { parts: ScalesParts; phon
     <div className={t.page}>
       {playMode.node}
       {/* On the phone the frame shows "Scales" large: the heading stays for screen readers only. */}
-      <h1 className={phone ? t.srOnly : t.h1} data-print-hide="">Scales with fingerings</h1>
+      <h1 className={phone ? sr.srOnly : t.h1} data-print-hide="">Scales with fingerings</h1>
       <div className={t.top} data-print-hide="">
         {parts.instrument}
         {!phone && <FingeringButton ref={fingering.buttonRef} open={fingering.wanted} onToggle={fingering.toggle} />}

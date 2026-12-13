@@ -183,9 +183,10 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
   // Touch: the card that says what a tap does, shown when Play mode opens and from the ? button without a keyboard.
   const [touchCard, setTouchCard] = useState(() => touch && !readHideTouchCard());
   const [page, setPage] = useState({ n: 1, of: 1 });
-  // The scroller's width, read when the window changes; 0 while it is not known.
+  // The scroller's width, read when the window or the scroller changes size; 0 while it is not known.
   const [width, setWidth] = useState(0);
-  // On touch a sheet is laid out again in the format its zoom fits; a node child (a scale) keeps its width.
+  // On touch the music is laid out again in the format its zoom fits: a function child (a sheet, a scale) takes the
+  // format; a node child keeps its width.
   const fitsFormat = touch && typeof children === 'function';
   // On touch the paper fills the width and the zoom sets the size, up to the largest at which one bar still fits.
   // Elsewhere the paper is never wider than the screen: the chosen zoom is kept, a narrow screen shows less of it.
@@ -273,9 +274,9 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
     if (!el || !layout || !before.layout || before.layout.format === layout.format || before.bar === null) return;
     el.scrollTop = lines.current.firstTop + systemTopOf(layout, before.bar, zoom / 100);
   }, [layout, zoom]);
-  // The width to fit depends on the window alone, and is read only when the window changes: the zoom it leads to
-  // must never be a reason to read it again. (The scroller always shows its scrollbar, so the zoom cannot change
-  // the width either; a width that followed the zoom would flip between two sizes without end.)
+  // The width to fit depends on the window alone, and is read when the window or the scroller changes size: the zoom
+  // it leads to must never be a reason to read it again. (The scroller always shows its scrollbar, so the zoom cannot
+  // change the scroller's width either; a width that followed the zoom would flip between two sizes without end.)
   useLayoutEffect(() => {
     const onResize = () => {
       const el = scrollerRef.current;
@@ -286,8 +287,11 @@ export default function PlayMode({ lines: givenLines, tempo, timeSig, sig = 0, s
     window.addEventListener('resize', onResize);
     // A turned device can report its new size to the window before the scroller has it (a wide scale was laid out in the old width): read again when the scroller itself changes.
     const scroller = scrollerRef.current;
-    const observer = scroller && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
-    if (scroller) observer?.observe(scroller);
+    let observer: ResizeObserver | null = null;
+    if (scroller && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(onResize);
+      observer.observe(scroller);
+    }
     return () => { window.removeEventListener('resize', onResize); observer?.disconnect(); };
   }, [measure]);
 

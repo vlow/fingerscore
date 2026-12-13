@@ -21,8 +21,8 @@ import DesktopFingerings from './fingerings/DesktopFingerings';
 import { BY, SHAPES, summaryOf, SYSTEMS, type FingeringsParts } from './fingerings/fingeringsParts';
 import { readSoprano, writeSoprano } from './fingerings/prefs';
 import { pitchOf } from './fingerings/staff';
+import sr from '../styles/srOnly.module.css';
 import s from './Fingerings.module.css';
-
 
 /** "Standard" for the first option, "Alternate n" for the others. */
 const optionLabel = (index: number) => (index === 0 ? 'Standard' : `Alternate ${index}`);
@@ -123,15 +123,11 @@ export default function Fingerings() {
   }, [st, setParams, i.lo, i.ext, shift]);
 
   const parts: FingeringsParts = {
-    inst: st.inst,
-    kind: i.kind,
-    shape: st.shape,
     views: modelFor(st.inst, i.kind, st.shape).views.map(v => ({ id: v.id, label: v.label })),
-    title: spelled.name,
     noteHeading: bySound ? 'Note as it sounds' : 'Note as you read it',
-    instrument: (
+    instrument: labelHidden => (
       <>
-        <label htmlFor="fingerings-inst" className={s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
+        <label htmlFor="fingerings-inst" className={labelHidden ? sr.srOnly : s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
         <select id="fingerings-inst" className={s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
           {FAMILIES.map(f => (
             <optgroup key={f} label={f}>
@@ -174,7 +170,6 @@ export default function Fingerings() {
   };
 
   // The page's only branch on the form factor.
-  if (formFactor === 'phone') return <TouchFingerings parts={parts} phone />;
-  if (isTouchLayout(formFactor)) return <TouchFingerings parts={parts} phone={false} />;
+  if (isTouchLayout(formFactor)) return <TouchFingerings parts={parts} phone={formFactor === 'phone'} />;
   return <DesktopFingerings parts={parts} />;
 }

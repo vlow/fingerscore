@@ -38,17 +38,12 @@ export type FingeringsViewOptions = Pick<FingeringViewProps, 'onlyView' | 'foldK
  * render; a layout adds its own headings and bars around them.
  */
 export interface FingeringsParts {
-  inst: InstId;
-  kind: Instrument['kind'];
-  shape: SopranoShape;
   /** The model's views of the instrument ("Front", "Back"…), for a view switch. */
   views: { id: string; label: string }[];
-  /** The shown note's name as the score spells it: "B♯4". */
-  title: ReactNode;
   /** "Note as you read it" or "Note as it sounds". */
   noteHeading: string;
-  /** The labelled instrument select. */
-  instrument: ReactNode;
+  /** The labelled instrument select; with `labelHidden` its "for" label is read, not shown. */
+  instrument(labelHidden: boolean): ReactNode;
   /** Recorder system and soprano shape, whichever apply; false when neither. */
   settings: ReactNode;
   /** The "Name notes as" control on a transposing instrument, else false. */
