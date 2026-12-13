@@ -16,7 +16,7 @@
     "src/shell/frame/PhoneFrame.tsx": 3072,
     "src/shell/frame/TabletFrame.tsx": 4096,
     "src/pages/sheet/PhoneSheet.tsx": 8192,
-    "src/pages/sheet/TabletSheet.tsx": 10240,
+    "src/pages/sheet/TabletSheet.tsx": 11264,
     "src/pages/scales/TouchScales.tsx": 10240,
     "src/pages/start/TouchStart.tsx": 7168,
     "src/pages/fingerings/TouchFingerings.tsx": 6144,

@@ -1,10 +1,10 @@
 import { useId, useState, type DragEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { TUNES } from '../../content/tunes';
-import { FAMILIES, familyMembers, inst } from '../../domain/instruments';
-import type { InstId } from '../../domain/types';
+import { inst } from '../../domain/instruments';
 import { useFormFactor } from '../../shell/formFactor';
 import { useSidebar } from '../../shell/frame/sidebar';
+import InstrumentSelect from '../../ui/InstrumentSelect';
 import { BARS, useLibrary } from '../../ui/library/useLibrary';
 import SwipeRow from '../../ui/touch/SwipeRow';
 import { InstrumentMenu, TitleMenu } from '../../ui/touch/TabletPage';
@@ -25,16 +25,7 @@ const LANDSCAPE_CARDS = 3;
 /** The instrument select for `InstrumentMenu`: the system's menu over the name, its label for screen readers. */
 function instrumentMenu(parts: StartParts, id: string) {
   return (selectClass: string) => (
-    <>
-      <label htmlFor={id} className={sr.srOnly}>Instrument</label>
-      <select id={id} className={selectClass} value={parts.instId} onChange={e => parts.setInstrument(e.target.value as InstId)}>
-        {FAMILIES.map(f => (
-          <optgroup key={f} label={f}>
-            {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </optgroup>
-        ))}
-      </select>
-    </>
+    <InstrumentSelect id={id} value={parts.instId} onChange={parts.setInstrument} selectClass={selectClass} labelClass={sr.srOnly} />
   );
 }
 
@@ -119,7 +110,7 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
   }
 
   // The drop line takes a song from Files in Split View; the New sheet imports it.
-  const onDragOver = (e: DragEvent) => e.preventDefault();
+  const allowDrop = (e: DragEvent) => e.preventDefault();
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
@@ -135,7 +126,7 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
             <Icon d={SIDEBAR} size={22} />
           </button>
           <TitleMenu title="Sheets" name={instName} menu={menu} />
-          <button type="button" className={t.newTool} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={openNewSheet}>
+          <button type="button" className={p.filledTool} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={openNewSheet}>
             + New sheet
           </button>
         </div>
@@ -143,7 +134,7 @@ export default function TouchStart({ parts, phone }: { parts: StartParts; phone:
       <div className={`${p.column} ${t.column}`}>
         <Alert text={missing} />
         {sheets}
-        <div className={t.drop} onDragEnter={onDragOver} onDragOver={onDragOver} onDrop={onDrop}>
+        <div className={t.drop} onDragEnter={allowDrop} onDragOver={allowDrop} onDrop={onDrop}>
           Drop a song here, or drag one in from Files in Split View
         </div>
         <Alert text={parts.error} />

@@ -53,23 +53,6 @@
   border-top: 1px solid var(--c-border);
 }
 
-/* The tablet's toolbar: Play mode is the one filled button. "button." outranks .tool whichever chunk's CSS loads last. */
-.playTool {
-  composes: tool from '../../ui/touch/TabletPage.module.css';
-}
-
-button.playTool {
-  margin-right: 4px;
-  padding: 0 16px;
-  border-radius: 22px;
-  background: var(--c-primary-bg);
-  color: var(--c-on-accent);
-}
-
-button.playTool:hover {
-  background: var(--c-accent-hover);
-}
-
 .face {
   display: flex;
   flex-direction: column;
