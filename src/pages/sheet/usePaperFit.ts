@@ -23,7 +23,7 @@ function sameFormat(a: LineFormat, b: LineFormat): boolean {
 /** The width of `el`'s content box: what a ResizeObserver reports as `contentRect.width`. */
 function contentWidth(el: HTMLElement): number {
   const style = getComputedStyle(el);
-  return el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+  return el.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
 }
 
 /**
