@@ -32,7 +32,7 @@ export async function homeWithSheet(page: Page) {
   await expect(page.getByRole('region', { name: 'Your sheets' })).toBeVisible();
 }
 
-/** The sample sheet, opened from an empty profile: the home's Try a sample, then its Tracks page. */
+/** The sample sheet, opened from an empty profile: the home's Try a sample, then Choose a part in the New sheet. */
 export async function openSampleSheet(page: Page) {
   await enterApp(page);
   await page.getByRole('button', { name: 'Try a sample' }).click();

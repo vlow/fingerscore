@@ -20,6 +20,8 @@ interface Props {
   anchor: RefObject<HTMLElement>;
   /** A song or sheet dropped on the tablet's drop line: it is read as soon as the New sheet opens with it. */
   dropped?: File | null;
+  /** Opened by the home's Try a sample: the sample song is read as soon as the New sheet opens. */
+  sample?: boolean;
 }
 
 /** What the New sheet shows under its file rows: nothing, the file being read, a sheet opened unsaved, or an error. */
@@ -77,7 +79,7 @@ function StatusLine({ status }: { status: Status }) {
  * sheet on the phone, a popover under the New sheet button on the tablet. A song without a single usable part shows
  * Choose a part (spec 6.2) in place of the list.
  */
-export default function NewSheet({ parts, phone, open, onClose, anchor, dropped }: Props) {
+export default function NewSheet({ parts, phone, open, onClose, anchor, dropped, sample }: Props) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>(IDLE);
   // The song whose part is being chosen, with the read it came from: Choose a part shows in place of the list, afresh
@@ -97,21 +99,38 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
     onClose();
   };
 
+  /** Starts a read of `name`, unless one is under way; returns its number, or null. */
+  function begin(name: string): number | null {
+    if (reading.current) return null;
+    reading.current = true;
+    parts.setError(null);
+    setStatus({ kind: 'reading', file: name });
+    return ++run.current;
+  }
+
+  /** Ends read `id`; false when the New sheet was closed during it, and its result is to be dropped. */
+  function end(id: number): boolean {
+    if (id !== run.current) return false;
+    reading.current = false;
+    return true;
+  }
+
+  /** Choose a part for read `id`'s song, in place of the list. */
+  const chooseFor = (id: number) => (song: ParsedSong) => {
+    if (id === run.current) setChoosing({ song, read: id });
+  };
+
   /** Reads a song, a saved sheet or a library, and goes where it leads. */
   async function read(file: File) {
-    if (reading.current) return;
-    reading.current = true;
-    const id = ++run.current;
-    parts.setError(null);
-    setStatus({ kind: 'reading', file: file.name });
+    const id = begin(file.name);
+    if (id === null) return;
     const outcome = await readImportFile(file);
-    if (id !== run.current) return;
-    reading.current = false;
+    if (!end(id)) return;
     switch (outcome.kind) {
       case 'song':
         setStatus(IDLE);
         parts.acceptSong(outcome.song);
-        parts.continueWith(outcome.song, { onChoose: () => setChoosing({ song: outcome.song, read: id }) });
+        parts.continueWith(outcome.song, { onChoose: chooseFor(id) });
         break;
       case 'sheet':
         close();
@@ -132,10 +151,21 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
     }
   }
 
-  // A drop opens the New sheet with its file: read it once, when it arrives.
+  /** The sample song: its parts show in Choose a part; an error shows in the sheet. */
+  async function readSample() {
+    const id = begin('the sample song');
+    if (id === null) return;
+    await parts.openSample({ onChoose: chooseFor(id) });
+    if (end(id)) setStatus(IDLE);
+  }
+
+  // A drop opens the New sheet with its file, Try a sample with the sample: read it once, when it arrives.
   useEffect(() => {
     if (open && dropped) void read(dropped);
   }, [open, dropped]);
+  useEffect(() => {
+    if (open && sample) void readSample();
+  }, [open, sample]);
 
   const body = choosing ? <ChoosePart key={choosing.read} song={choosing.song} onBack={() => setChoosing(null)} /> : (
     <div className={n.body}>

@@ -143,6 +143,19 @@ test('New sheet: a song with two parts from Files shows Choose a part with a pia
   expect(new URL(page.url()).pathname).toBe('/sheet');
 });
 
+test('Try a sample opens the New sheet with the sample\'s 4 parts in Choose a part; Make the sheet opens it', async ({ page }, info) => {
+  test.skip(projectOf(info) === 'tablet-portrait', 'the phone and one tablet');
+  await emptyHome(page);
+  await page.getByRole('button', { name: 'Try a sample' }).click();
+  const dialog = newSheet(page);
+  await expect(dialog.getByRole('heading', { name: 'Choose a part' })).toBeVisible();
+  await expect(dialog.getByRole('img', { name: /^Piano roll of / })).toHaveCount(4);
+  expect(new URL(page.url()).pathname).toBe('/');
+  await dialog.getByRole('button', { name: 'Make the sheet from Melody' }).click();
+  await expect(system(page)).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/sheet');
+});
+
 test('with a saved sheet the home lists it, and its Play mode button opens Play mode', async ({ page }) => {
   await homeWithSheet(page);
   const sheets = page.getByRole('region', { name: 'Your sheets' });

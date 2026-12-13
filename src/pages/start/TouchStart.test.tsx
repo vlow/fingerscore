@@ -175,6 +175,34 @@ describe('phone (390 × 844)', () => {
     expect(useApp.getState().doc?.source.track).toBe('Melody');
   });
 
+  it('Try a sample opens the New sheet and reads the sample there: Choose a part with its 4 parts; Make the sheet opens it', async () => {
+    const bytes = readFileSync('public/demo/Auld_Lang_Syne.mid');
+    const fetch = vi.fn(async () => ({ ok: true, arrayBuffer: async () => bytes }));
+    vi.stubGlobal('fetch', fetch);
+    await renderStart();
+    const sample = screen.getByRole('button', { name: 'Try a sample' });
+    await user.click(sample);
+    expect(sample).toHaveAttribute('aria-expanded', 'true');
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    await within(dialog).findByRole('heading', { name: 'Choose a part' });
+    expect(fetch).toHaveBeenCalledWith('/demo/Auld_Lang_Syne.mid');
+    expect(within(dialog).getAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
+    expect(where).toBe('/');
+    await user.click(within(dialog).getByRole('button', { name: 'Make the sheet from Melody' }));
+    expect(where).toBe('/sheet');
+    expect(useApp.getState().doc?.source.track).toBe('Melody');
+  });
+
+  it('a sample that fails to load shows its error inside the New sheet', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Not Found' })));
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: 'Try a sample' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Auld_Lang_Syne.mid');
+    expect(within(dialog).queryByRole('status')).toBeNull();
+    expect(where).toBe('/');
+  });
+
   it('a saved sheet that cannot be stored opens unsaved, with today\'s message in the dialog', async () => {
     await renderStart();
     const setItem = Storage.prototype.setItem;

@@ -18,8 +18,11 @@ import sr from '../../styles/srOnly.module.css';
 import p from '../../ui/touch/TabletPage.module.css';
 import t from './TouchStart.module.css';
 
-/** The New sheet's state: whether it is open, and a song dropped on the tablet's drop line for it to import. */
-interface NewSheetState { open: boolean; file: File | null }
+/**
+ * The New sheet's state: whether it is open, a song dropped on the tablet's drop line for it to import, and whether Try a
+ * sample opened it to read the sample.
+ */
+interface NewSheetState { open: boolean; file: File | null; sample?: boolean }
 
 /** Show all is a chunk of its own: the home's first load does not carry it. */
 export const showAllModule = lazyModule(() => import('./ShowAll').then(m => m.default));
@@ -51,11 +54,18 @@ function YourSheets({ children }: { children: ReactNode }) {
   );
 }
 
-/** With no sheet yet, in place of Your sheets: Import a song (it opens the New sheet) and Try a sample. */
-const FirstSteps = ({ parts, newSheet, onImport }: { parts: StartParts; newSheet: NewSheetState; onImport(): void }) => (
+/**
+ * With no sheet yet, in place of Your sheets: Import a song and Try a sample. Both open the New sheet; Try a sample reads
+ * the sample there, so its parts show in Choose a part.
+ */
+const FirstSteps = ({ newSheet, onImport, onSample }: { newSheet: NewSheetState; onImport(): void; onSample(): void }) => (
   <div className={t.firstSteps}>
-    <button type="button" className={t.primary} aria-haspopup="dialog" aria-expanded={newSheet.open} onClick={onImport}>Import a song</button>
-    <button type="button" className={t.secondary} onClick={() => void parts.openSample()}>Try a sample</button>
+    <button type="button" className={t.primary} aria-haspopup="dialog" aria-expanded={newSheet.open && !newSheet.sample} onClick={onImport}>
+      Import a song
+    </button>
+    <button type="button" className={t.secondary} aria-haspopup="dialog" aria-expanded={newSheet.open && !!newSheet.sample} onClick={onSample}>
+      Try a sample
+    </button>
   </div>
 );
 
@@ -94,7 +104,7 @@ function Home({ parts, phone }: Props) {
   const openNewSheet = () => setNewSheet({ open: true, file: null });
   const newSheetDialog = (
     <NewSheet parts={parts} phone={phone} open={newSheet.open} onClose={() => setNewSheet({ open: false, file: null })}
-      anchor={newSheetButton} dropped={newSheet.file} />
+      anchor={newSheetButton} dropped={newSheet.file} sample={newSheet.sample} />
   );
   const menu = instrumentMenu(parts, menuId);
   const instName = inst(parts.instId).name;
@@ -104,7 +114,7 @@ function Home({ parts, phone }: Props) {
 
   const sheets = has
     ? <YourSheets><SheetList entries={shown} now={lib.now} phone={phone} /></YourSheets>
-    : <FirstSteps parts={parts} newSheet={newSheet} onImport={openNewSheet} />;
+    : <FirstSteps newSheet={newSheet} onImport={openNewSheet} onSample={() => setNewSheet({ open: true, file: null, sample: true })} />;
 
   if (phone) {
     return (

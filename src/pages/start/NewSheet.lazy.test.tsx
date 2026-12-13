@@ -22,7 +22,7 @@ function quietErrors() {
 
 const parts = {
   prefs: { easyRegister: false, fewAccidentals: false }, error: null, setError: vi.fn(), acceptSong: vi.fn(),
-  continueWith: (_: ParsedSong, opts?: { onChoose?(): void }) => opts?.onChoose?.(),
+  continueWith: (song: ParsedSong, opts?: { onChoose?(song: ParsedSong): void }) => opts?.onChoose?.(song),
 } as unknown as StartParts;
 
 it('says Loading… while Choose a part loads, and the reload notice in the sheet when it cannot', async () => {

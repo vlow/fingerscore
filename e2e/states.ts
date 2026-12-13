@@ -34,7 +34,7 @@ async function mode(page: Page, name: 'View' | 'Edit notes' | 'Lyrics' | 'Chords
 const heading = (name: string | RegExp) => (page: Page) => page.getByRole('heading', { level: 1, name });
 const scalesPage = (page: Page) => page.getByRole('heading', { name: 'Scales with fingerings' });
 
-/** The sample, from the desktop's start page or the touch home's "Try a sample": its Tracks page. */
+/** The sample, from the desktop's start page (its Tracks page) or the touch home's "Try a sample" (Choose a part in the New sheet). */
 async function sample(page: Page) {
   await enterApp(page);
   await page.getByRole('button', { name: SAMPLE }).click();
