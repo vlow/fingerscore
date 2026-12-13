@@ -17,12 +17,14 @@ const MARKER_MAX = 30;
 
 /**
  * The selected event's column: light teal with a teal outline. SystemView draws it beneath the
- * staff so staff lines and glyphs stay visible; the playing highlight is drawn above it.
+ * staff so staff lines and glyphs stay visible; the playing highlight is drawn above it. It ends at
+ * `bottom`, by default the sheet's column bottom (a scale line passes its own).
  */
-export function SelectedMarker(p: { x: number; columnWidth: number; top: number }): JSX.Element {
+export function SelectedMarker(p: { x: number; columnWidth: number; top: number; bottom?: number }): JSX.Element {
   const pal = usePalette();
   const w = Math.min(MARKER_MAX, p.columnWidth);
-  return <rect data-mark="selected" x={p.x - w / 2} y={p.top + 0.75} width={w} height={COLUMN_BOTTOM - p.top - 0.75} rx={6}
+  const bottom = p.bottom ?? COLUMN_BOTTOM;
+  return <rect data-mark="selected" x={p.x - w / 2} y={p.top + 0.75} width={w} height={bottom - p.top - 0.75} rx={6}
     fill={pal.selection} stroke={pal.chord} strokeWidth={1.5} />;
 }
 export const CHORD_FONT_PX = 13;

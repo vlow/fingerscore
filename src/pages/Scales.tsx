@@ -93,8 +93,11 @@ function load(preferred: InstId): Settings {
 /** The Scales page (design 4.4): one control card, the notice, and the scale on paper. */
 export default function Scales() {
   const [st, setSt] = useState<Settings>(() => load(useApp.getState().instId));
+  // The note selected in a touch layout's preview (design 4.4): UI state, not stored; a new note sequence clears it.
+  const [selected, setSelected] = useState<number | null>(null);
   const set = (patch: Partial<Settings>) => {
     if (SEQUENCE.some(k => k in patch)) closeAlt(false);
+    if (SEQUENCE.some(k => k in patch && patch[k] !== st[k])) setSelected(null);
     setSt(prev => {
       const reset = SEQUENCE.some(k => k in patch && patch[k] !== prev[k]);
       return { ...prev, ...patch, ...(reset ? { overrides: {} } : {}) };
@@ -109,6 +112,7 @@ export default function Scales() {
   useEffect(() => { writeJSON('local', KEY, st); }, [st]);
 
   const formFactor = useFormFactor();
+  const touch = isTouchLayout(formFactor);
   const pdf = usePdfJob();
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState('');
@@ -119,6 +123,11 @@ export default function Scales() {
   const [panelIndex, setPanelIndex] = useState(0);
   const fingeringButton = useRef<HTMLButtonElement>(null);
   const openPanel = (index: number) => { setPanelIndex(index); fingering.show(); };
+  // ‹ › in the panel: in a touch layout the selection moves with it, as on the sheet.
+  const step = (index: number) => {
+    setPanelIndex(index);
+    if (touch) setSelected(index);
+  };
   const { closeAlt, renderUnderChart } = useScaleAlternatives(i.kind, st.chartStyle, pickFingering, openPanel);
   const transposing = isKeyTransposing(st.inst);
   const name = scaleName(st.scale);
@@ -336,14 +345,16 @@ export default function Scales() {
       panel: variant => fingering.open && fingering.Panel && !performing && panelNotes.length > 0 && (
         <fingering.Panel inst={st.inst} recorderSystem={st.recorderSystem} notes={panelNotes} arrowKeys
           variant={variant === 'panel' ? undefined : variant}
-          currentId={String(Math.min(panelIndex, panelNotes.length - 1))} onStep={id => setPanelIndex(Number(id))}
+          currentId={String(Math.min(panelIndex, panelNotes.length - 1))} onStep={id => step(Number(id))}
           onPick={(id, option) => pickFingering(Number(id), option)} onClose={closeFingering} />
       ),
     },
     renderUnderChart,
     openPanel,
+    selected,
+    select: setSelected,
   };
   // The page's only branch on the form factor.
-  if (isTouchLayout(formFactor)) return <TouchScales parts={parts} phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} />;
+  if (touch) return <TouchScales parts={parts} phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} />;
   return <DesktopScales parts={parts} />;
 }

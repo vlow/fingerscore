@@ -39,6 +39,13 @@ const foldHead = () => [...document.querySelectorAll('summary')].find(h => h.fir
 const types = () => screen.getByRole('group', { name: 'Scale' });
 const keys = () => screen.getByRole('group', { name: 'Key' });
 const chartHits = () => [...preview().querySelectorAll<SVGRectElement>('[data-chart-hit]')];
+const noteHits = () => [...preview().querySelectorAll<SVGRectElement>('[data-note-hit]')];
+/** The name of the note the preview marks as selected, or null. */
+const marked = () => {
+  const notes = [...preview().querySelectorAll('[data-note]')];
+  const k = notes.findIndex(n => n.getAttribute('data-selected') === 'true');
+  return k < 0 ? null : preview().querySelectorAll('[data-name]')[k].textContent;
+};
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 beforeAll(async () => { await fingeringPanelModule.load(); await playModeModule.load(); });
@@ -130,6 +137,37 @@ describe('phone (390 × 844)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'E4 · fingering' });
     await user.click(within(sheet).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a tap in a note\'s column selects it and opens its Note sheet; after the sheet, a tap on it again unselects it', async () => {
+    await renderScales();
+    expect(preview().querySelector('[data-mark="selected"]')).toBeNull();
+    fireEvent.click(noteHits()[2]);
+    const sheet = await screen.findByRole('dialog', { name: 'E4 · fingering' });
+    expect(marked()).toBe('E4');
+    expect(preview().querySelectorAll('[data-mark="selected"]')).toHaveLength(1);
+    await user.click(within(sheet).getByRole('button', { name: 'Done' }));
+    // Closing the sheet keeps the note selected, as on the sheet page.
+    expect(marked()).toBe('E4');
+    fireEvent.click(noteHits()[2]);
+    expect(marked()).toBeNull();
+    expect(preview().querySelector('[data-mark="selected"]')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a tap on a chart selects its note too; a change of key clears the selection', async () => {
+    await renderScales();
+    fireEvent.click(chartHits()[1]);
+    const sheet = await screen.findByRole('dialog', { name: 'D4 · fingering' });
+    expect(marked()).toBe('D4');
+    await user.click(within(sheet).getByRole('button', { name: 'Done' }));
+    await user.click(within(keys()).getByRole('button', { name: 'D · sounds F' }));
+    expect(marked()).toBeNull();
+    // A tap on the key already on keeps the selection.
+    fireEvent.click(noteHits()[0]);
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Done' }));
+    await user.click(within(keys()).getByRole('button', { name: 'D · sounds F' }));
+    expect(marked()).toBe('D4');
   });
 
   it('a change of key clears the picks, as on the desktop, and the Note sheet then opens on a note of the new scale', async () => {
@@ -264,6 +302,33 @@ describe('tablet (820 × 1180)', () => {
     fireEvent.click(chartHits()[3]);
     await within(fingeringHead()).findByText('F4');
     expect(inspectorButton()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('a tap in a note\'s column selects it and fills the Fingering card; a tap on it again unselects it, the card keeps the note', async () => {
+    await renderScales();
+    await user.click(inspectorButton());
+    expect(inspector()).toBeNull();
+    fireEvent.click(noteHits()[2]);
+    await within(fingeringHead()).findByText('E4');
+    expect(marked()).toBe('E4');
+    expect(inspector()!.querySelector('[data-fingering-panel]')).not.toBeNull();
+    fireEvent.click(noteHits()[2]);
+    expect(marked()).toBeNull();
+    expect(within(fingeringHead()).getByText('E4')).toBeInTheDocument();
+    expect(inspector()!.querySelector('[data-fingering-panel]')).not.toBeNull();
+  });
+
+  it('‹ › in the inspector move the selection with the note', async () => {
+    await renderScales();
+    fireEvent.click(noteHits()[1]);
+    await within(fingeringHead()).findByText('D4');
+    expect(marked()).toBe('D4');
+    await user.click(within(inspector()!).getByRole('button', { name: 'Next note' }));
+    await within(fingeringHead()).findByText('E4');
+    expect(marked()).toBe('E4');
+    await user.click(within(inspector()!).getByRole('button', { name: 'Previous note' }));
+    await within(fingeringHead()).findByText('D4');
+    expect(marked()).toBe('D4');
   });
 
   it('the inspector button hides and shows the inspector; a folded Fingering card opens on a tap on a chart', async () => {

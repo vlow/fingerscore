@@ -76,4 +76,7 @@ export interface ScalesParts {
   };
   renderUnderChart: ScaleChartSlot;
   openPanel(index: number): void;
+  /** The note selected in a touch layout's preview, by index; null when none is. */
+  selected: number | null;
+  select(index: number | null): void;
 }

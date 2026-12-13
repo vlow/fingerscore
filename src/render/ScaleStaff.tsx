@@ -9,7 +9,7 @@ import { FingeringChart, MissingChart } from './FingeringChart';
 import { Glyph, glyphInk } from './Glyph';
 import { HEADER, headerWidth, SHEET } from './layout';
 import { TEXT_EM_PER_CHAR } from './lyrics';
-import { ACCIDENTAL_GAP, FONT, LedgerLines, missingType, NoteHead, yOfPos } from './NoteView';
+import { ACCIDENTAL_GAP, FONT, LedgerLines, missingType, NoteHead, SelectedMarker, yOfPos } from './NoteView';
 import styles from './ScaleStaff.module.css';
 import { FLAT_POS, SHARP_POS } from './SystemView';
 import { usePalette } from './palette';
@@ -89,6 +89,7 @@ function OptionName(p: { text: string; x: number; y: number; maxChars: number })
 interface LineProps {
   notes: Placed[]; sig: number; last: boolean; kind: Instrument['kind']; chartStyle: 'compact' | 'full';
   showNames: boolean; showAlternates: boolean; line: number; format: ScaleFormat; renderUnderChart?: ScaleChartSlot; onChartClick?(index: number): void;
+  selectedIndex?: number | null; onSelect?(index: number | null): void;
 }
 
 /** Where everything of one scale line sits, in the line's own coordinates; `height` is the line's drawn height in units. */
@@ -132,11 +133,13 @@ function ScaleLine(p: LineProps) {
   const sigPos = p.sig > 0 ? SHARP_POS : FLAT_POS;
 
   const slot = p.renderUnderChart;
+  const selected = p.notes.findIndex(n => n.index === p.selectedIndex);
   return (
     <div className={styles.lineBox} data-line-box="" data-play-line="" style={{ width, height }}>
       <p className={styles.srOnly}>{p.notes.map(n => n.note.spelled.name + (n.note.state === 'ext' ? ' (extended)' : '')).join(', ')}</p>
       <svg data-testid="scale-line" aria-hidden="true" className={styles.line}
         width={width} height={height} viewBox={`0 ${top} ${width} ${height}`}>
+        {selected >= 0 && <SelectedMarker x={xOf(selected)} columnWidth={step} top={top} bottom={chartY + CHART_H} />}
         {[0, 1, 2, 3, 4].map(i => <rect key={i} x={0} y={staffTop + 10 * i} width={end} height={1} fill={pal.staff} />)}
         <rect x={0} y={staffTop} width={1} height={STAFF_H} fill={pal.ink} />
         <g data-clef=""><Glyph name="trebleClef" x={HEADER.clefInset} y={staffBottom} /></g>
@@ -154,7 +157,7 @@ function ScaleLine(p: LineProps) {
           const color = ext ? pal.warning : pal.ink;
           const acc = n.note.accidental;
           return (
-            <g key={n.index} data-note="" data-state={n.note.state}>
+            <g key={n.index} data-note="" data-state={n.note.state} data-selected={k === selected ? 'true' : undefined}>
               <LedgerLines pos={staffPos(n.note.spelled)} x={x} />
               <NoteHead d={WHOLE} x={x} y={y} color={color} />
               {acc && <g data-acc={acc}><Glyph name={acc} x={x - ACCIDENTAL_GAP - glyphInk(acc).right} y={y} fill={color} /></g>}
@@ -174,6 +177,11 @@ function ScaleLine(p: LineProps) {
             </g>
           );
         })}
+        {/* Each note's column, from the line's top to the end of its stack: a click selects the note, on the selected one unselects it (touch). */}
+        {p.onSelect && p.notes.map((n, k) => (
+          <rect key={`hit-${n.index}`} data-note-hit={n.index} x={xOf(k) - step / 2} y={top} width={step} height={stacks[k].bottom - top}
+            fill="transparent" style={{ cursor: 'pointer' }} onClick={() => p.onSelect?.(k === selected ? null : n.index)} />
+        ))}
         {/* Over each note's chart: a click opens the note's fingering on the instrument (the Scales page). */}
         {p.onChartClick && p.notes.map((n, k) => (
           <rect key={`chart-${n.index}`} data-chart-hit={n.index} x={xOf(k) - step / 2} y={chartY} width={step} height={CHART_H}
@@ -206,6 +214,13 @@ export interface ScaleStaffProps {
   renderUnderChart?: ScaleChartSlot;
   /** A click on a note's chart, by note index (the Scales page's Fingering panel). */
   onChartClick?(index: number): void;
+  /** The selected note's index, marked as the sheet marks its selected note (touch layouts). */
+  selectedIndex?: number | null;
+  /**
+   * A click in a note's column, by note index; on the selected note, null. Without it the line has no click columns
+   * (the desktop page, Play mode, the PDF and print).
+   */
+  onSelect?(index: number | null): void;
   /** The line's width and notes per line; the desktop page, the PDF and print pass none and get DESKTOP_SCALE. */
   format?: ScaleFormat;
 }
@@ -223,6 +238,7 @@ export function scaleLines(p: ScaleStaffProps): { height: number; notes: number;
     const props: LineProps = {
       notes: placed.slice(i, i + format.notesPerLine), sig: p.scale.sig, last: i + format.notesPerLine >= placed.length, kind, chartStyle: p.chartStyle,
       showNames: p.showNames, showAlternates: p.showAlternates, line, format, renderUnderChart: p.renderUnderChart, onChartClick: p.onChartClick,
+      selectedIndex: p.selectedIndex, onSelect: p.onSelect,
     };
     lines.push({ height: layoutLine(props).height, notes: props.notes.length, render: () => <ScaleLine {...props} /> });
   }

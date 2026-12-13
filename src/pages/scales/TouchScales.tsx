@@ -106,16 +106,23 @@ function Choices({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
 }
 
 /**
- * The scale fitted to the width, a tap on a chart opening its fingering; and what prints instead: the desktop's scale,
- * as the PDF has it.
+ * The scale fitted to the width; and what prints instead: the desktop's scale, as the PDF has it. A tap in a note's
+ * column selects it and opens its fingering (`open`), a tap on the selected note unselects it; a tap on a chart opens
+ * its fingering and selects the note, as on the sheet.
  */
-function Preview({ parts, onChartClick }: { parts: ScalesParts; onChartClick(index: number): void }) {
+function Preview({ parts, open }: { parts: ScalesParts; open(index: number): void }) {
   const box = useRef<HTMLDivElement>(null);
   const fit = useScaleFit(box, parts.sig);
+  const select = (index: number) => { parts.select(index); open(index); };
+  const onSelect = (index: number | null) => {
+    if (index === null) parts.select(null);
+    else select(index);
+  };
+  const staff = { ...parts.staff, format: fit.format, onChartClick: select, selectedIndex: parts.selected, onSelect };
   return (
     <>
       <div ref={box} className={t.preview} data-preview="" data-print-hide="" style={{ '--scale-zoom': fit.zoom } as CSSProperties}>
-        <ScalePaper caption={parts.caption} staff={{ ...parts.staff, format: fit.format, onChartClick }} />
+        <ScalePaper caption={parts.caption} staff={staff} />
       </div>
       <div className={t.printOnly} data-print-only="">
         <ScalePaper caption={parts.caption} staff={parts.staff} page />
@@ -126,7 +133,7 @@ function Preview({ parts, onChartClick }: { parts: ScalesParts; onChartClick(ind
 
 /**
  * The Scales page on a phone (design 4.1, 4.3): the instrument and More, the choices, the large Play mode button, then
- * the preview. A tap on a chart opens its fingering in the Note sheet.
+ * the preview. A tap on a note opens its fingering in the Note sheet.
  */
 function PhoneScales({ parts }: { parts: ScalesParts }) {
   const { fingering, playMode } = parts;
@@ -152,7 +159,7 @@ function PhoneScales({ parts }: { parts: ScalesParts }) {
         </button>
       </div>
       {parts.notices}
-      <Preview parts={parts} onChartClick={parts.openPanel} />
+      <Preview parts={parts} open={parts.openPanel} />
       <BottomSheet title="More" open={more} onClose={closeMore}><MoreItems parts={parts} onClose={closeMore} /></BottomSheet>
       <BottomSheet title={fingeringTitle({ name: fingering.noteName, rest: false })} open={Boolean(sheetPanel)} onClose={fingering.close}>
         {sheetPanel}
@@ -164,7 +171,7 @@ function PhoneScales({ parts }: { parts: ScalesParts }) {
 /**
  * The Scales page on a tablet (design 4.3, 4.4), after the sheet page's (TabletSheet): a toolbar with the sidebar button,
  * the title, Play mode, More and the inspector button; the choices and the preview in the column; the inspector on the
- * right with the Fingering card. A tap on a chart, I or "Show on instrument" fills the card, opens it and brings a hidden
+ * right with the Fingering card. A tap on a note, I or "Show on instrument" fills the card, opens it and brings a hidden
  * inspector back.
  */
 function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boolean }) {
@@ -179,13 +186,13 @@ function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boole
   const panel = fingering.panel('inspector');
 
   const reveal = () => { setInspector(true); setNoteOpen(true); };
-  // The fingering opening, by I or "Show on instrument", shows it; a tap on a chart shows it even while it is open.
+  // The fingering opening, by I or "Show on instrument", shows it; a tap on a note shows it even while it is open.
   useEffect(() => {
     if (!fingering.wanted) return;
     setInspector(true);
     setNoteOpen(true);
   }, [fingering.wanted]);
-  const openChart = (index: number) => { parts.openPanel(index); reveal(); };
+  const openNote = (index: number) => { parts.openPanel(index); reveal(); };
 
   return (
     <div className={p.page} style={{ '--tablet-top': `${top.height}px` } as CSSProperties}>
@@ -221,7 +228,7 @@ function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boole
             <Choices parts={parts} phone={false} />
           </div>
           {parts.notices}
-          <Preview parts={parts} onChartClick={openChart} />
+          <Preview parts={parts} open={openNote} />
         </div>
         {inspector && (
           <div className={p.slot} data-print-hide="">

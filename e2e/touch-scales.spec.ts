@@ -73,6 +73,31 @@ test('Scales: Play mode opens from the button; a preview tap opens the fingering
   await expect(page.getByTestId('play-zoom')).toBeVisible();
 });
 
+test('Scales: a tap on a note\'s head selects it with the sheet\'s mark and shows its fingering; a second tap unselects it', async ({ page }, info) => {
+  await openScales(page);
+  const head = page.locator('[data-preview] [data-note]').nth(2).locator('[data-head]');
+  const tapHead = async () => {
+    await head.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const box = (await head.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  const mark = page.locator('[data-preview] [data-mark="selected"]');
+  await expect(mark).toHaveCount(0);
+  await tapHead();
+  await expect(mark).toBeVisible();
+  await expect(page.locator('[data-preview] [data-note]').nth(2)).toHaveAttribute('data-selected', 'true');
+  if (projectOf(info) === 'phone') {
+    await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  } else {
+    await expect(page.getByRole('complementary', { name: 'Inspector' }).locator('[data-fingering-panel]')).toBeVisible();
+  }
+  await tapHead();
+  await expect(mark).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('Scales: print shows the desktop-width scale and not the preview', async ({ page }) => {
   await openScales(page, { range: 'all', direction: 'updown' });
   await page.emulateMedia({ media: 'print' });
