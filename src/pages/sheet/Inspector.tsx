@@ -1,36 +1,8 @@
 import { headOf } from '../../domain/derive';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import FoldCard from '../../ui/touch/FoldCard';
 import type { SheetParts } from './sheetParts';
 import s from './TabletSheet.module.css';
-
-interface CardProps {
-  title: string;
-  /** Beside the title, bold: the note or the key. */
-  value?: string;
-  /** After the value, muted, or in the warning colour with `warn`. */
-  note?: string;
-  warn?: boolean;
-  open: boolean;
-  onToggle(open: boolean): void;
-  children: ReactNode;
-}
-
-/**
- * One section of the inspector: a white card whose heading line folds and unfolds it, with what it holds at a glance.
- * Every section looks and folds the same way.
- */
-function Card({ title, value, note, warn = false, open, onToggle, children }: CardProps) {
-  return (
-    <details className={s.card} open={open} onToggle={e => onToggle(e.currentTarget.open)}>
-      <summary className={s.cardHead}>
-        <span className={s.cardTitle}>{title}</span>
-        {value && <span className={s.cardValue}>{value}</span>}
-        {note && <span className={warn ? s.cardWarn : s.cardNote}>{note}</span>}
-      </summary>
-      <div className={s.cardBody}>{children}</div>
-    </details>
-  );
-}
 
 /** The key line's verdict on the range: notes out of range, hard notes, or that every note fits. */
 export function fitText(counts: { bad: number; ext: number }): string {
@@ -72,19 +44,19 @@ export default function Inspector({ parts }: { parts: SheetParts }) {
 
   return (
     <aside aria-label="Inspector" data-print-hide="" className={s.inspector}>
-      <Card title="Fingering" value={noteName} open={noteOpen} onToggle={setNoteOpen}>
+      <FoldCard title="Fingering" value={noteName} open={noteOpen} onToggle={setNoteOpen}>
         {panel || (
           <div className={s.empty}>
             <strong className={s.emptyTitle}>No note selected</strong>
             <span className={s.emptyText}>Tap a note to see its fingering here.</span>
           </div>
         )}
-      </Card>
-      {mode !== 'view' && <Card title="Lyrics & chords" open={textOpen} onToggle={setTextOpen}>{cards.text}</Card>}
-      <Card title="Key" value={writtenKey} note={fitText(counts)} warn={counts.bad > 0} open={keyOpen} onToggle={setKeyOpen}>
+      </FoldCard>
+      {mode !== 'view' && <FoldCard title="Lyrics & chords" open={textOpen} onToggle={setTextOpen}>{cards.text}</FoldCard>}
+      <FoldCard title="Key" value={writtenKey} note={fitText(counts)} warn={counts.bad > 0} open={keyOpen} onToggle={setKeyOpen}>
         {cards.key}
         {cards.range}
-      </Card>
+      </FoldCard>
     </aside>
   );
 }
