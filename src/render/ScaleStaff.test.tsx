@@ -4,7 +4,8 @@ import { optionsFor } from '../domain/fingerings';
 import { buildScale, type ScaleResult } from '../domain/scales';
 import type { InstId } from '../domain/types';
 import { pathBox } from './pathBox';
-import { ScaleStaff, scaleLines } from './ScaleStaff';
+import { headerWidth } from './layout';
+import { DESKTOP_SCALE, ScaleStaff, scaleFit, scaleFormat, scaleLines } from './ScaleStaff';
 
 const draw = (o: Partial<Parameters<typeof ScaleStaff>[0]> & { scale: ScaleResult; inst: InstId }) =>
   render(<ScaleStaff chartStyle="compact" recorderSystem="baroque" showNames showAlternates={false} {...o} />);
@@ -311,5 +312,42 @@ describe('scaleLines', () => {
       unmount();
     });
     expect(tallest, 'precondition (fingerings): a line with many wrapped label lines').toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('a scale line format', () => {
+  const share = (860 - headerWidth(0, false)) / 15;
+  const eightWidth = headerWidth(0, false) + 8 * share;
+
+  it('keeps the desktop line: 860 units, 15 notes', () => {
+    expect(scaleFormat(860, 0)).toEqual(DESKTOP_SCALE);
+    expect(scaleFormat(860, -6)).toEqual(DESKTOP_SCALE);
+  });
+
+  it('fits as many notes as keep their desktop share, never fewer than 4', () => {
+    expect(scaleFormat(eightWidth, 0).notesPerLine).toBe(8);
+    expect(scaleFormat(1100, 0)).toEqual({ width: 1100, notesPerLine: Math.floor((1100 - headerWidth(0, false)) / share) });
+    expect(scaleFormat(100, 0).notesPerLine).toBe(4);
+  });
+
+  it('fits a preview: 1:1 from 8 notes up, else 8 notes scaled down', () => {
+    expect(scaleFit(860, 0)).toEqual({ format: DESKTOP_SCALE, zoom: 1 });
+    const small = scaleFit(eightWidth / 2, 0);
+    expect(small.format.notesPerLine).toBe(8);
+    expect(small.zoom).toBeCloseTo(0.5, 2);
+  });
+
+  it('lays a scale out in the format: lines of notesPerLine notes, as wide as the format', () => {
+    const scale = buildScale({ inst: 'fl', scale: 'maj', tonicPc: 0, range: 'one', direction: 'updown' });   // 15 notes
+    expect(scale.notes).toHaveLength(15);
+    const props = { inst: 'fl' as const, scale, chartStyle: 'compact' as const, recorderSystem: 'baroque' as const, showNames: true, showAlternates: false };
+    expect(scaleLines(props).map(l => l.notes)).toEqual([15]);
+    const format = { width: Math.floor(eightWidth), notesPerLine: 8 };
+    expect(scaleLines({ ...props, format }).map(l => l.notes)).toEqual([8, 7]);
+    const { container } = draw({ ...props, format });
+    const boxes = [...container.querySelectorAll<HTMLElement>('[data-line-box]')];
+    expect(boxes).toHaveLength(2);
+    boxes.forEach(b => expect(b.style.width).toBe(`${format.width}px`));
+    expect(container.querySelector('[data-testid="scale-line"]')).toHaveAttribute('width', String(format.width));
   });
 });
