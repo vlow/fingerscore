@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hasSatellites, type RecorderSystem } from '../domain/fingerings';
 import { SCALE_TEMPO } from '../domain/playMode';
 import { displayName, FAMILIES, familyMembers, inst, ORDER } from '../domain/instruments';
@@ -7,7 +7,9 @@ import {
   type ScaleRange,
 } from '../domain/scales';
 import type { InstId } from '../domain/types';
-import { scaleLines, type ScaleStaffProps } from '../render/ScaleStaff';
+import { scaleFormat, scaleLines, type ScaleStaffProps } from '../render/ScaleStaff';
+import type { LineFormat } from '../render/layout';
+import type { PlayContent } from '../ui/PlayMode';
 import { requestScalePdf } from '../pdf/request';
 import { isTouchLayout, useFormFactor } from '../shell/formFactor';
 import { intentProps, lazyModule, lazyView } from '../shell/lazy';
@@ -133,7 +135,6 @@ export default function Scales() {
     () => ({ inst: st.inst, scale, chartStyle: st.chartStyle, recorderSystem: st.recorderSystem, showNames: st.showNames, showAlternates: st.showAlternates, overrides: st.overrides }),
     [st.inst, scale, st.chartStyle, st.recorderSystem, st.showNames, st.showAlternates, st.overrides],
   );
-  const playLines = useMemo(() => scaleLines(staff).map(l => ({ beats: l.notes, height: l.height })), [staff]);
   const [performing, setPerforming] = useState(false);
   const playModeButton = useRef<HTMLButtonElement>(null);
   const { value: PlayMode, failed: playModeFailed, request: enterPlayMode } = usePlayModeLoad(() => {
@@ -170,6 +171,14 @@ export default function Scales() {
   const current = chips.find(c => c.writtenPc === st.tonicPc && c.sharp === st.sharp) ?? chips.find(c => c.writtenPc === st.tonicPc)!;
   const caption = `${displayName(i)} · ${scale.tonic} ${name}` + (transposing ? ` · sounds ${current.concert} ${name}` : '');
 
+  // Play mode asks for the scale at its line format: the desktop's gives today's 15 notes, a touch layout's fills the width.
+  const playContent = useCallback((format: LineFormat): PlayContent => {
+    const fitted = { ...staff, format: scaleFormat(format.systemWidth, scale.sig) };
+    return {
+      node: <ScalePaper caption={caption} staff={fitted} />,
+      lines: scaleLines(fitted).map(l => ({ beats: l.notes, height: l.height })),
+    };
+  }, [staff, scale.sig, caption]);
   async function downloadPdf() {
     closeAlt(false);
     setPdfProgress('');
@@ -308,8 +317,8 @@ export default function Scales() {
     ),
     playMode: {
       node: performing && PlayMode && (
-        <PlayMode lines={playLines} tempo={SCALE_TEMPO} timeSig={[4, 4]} onExit={() => setPerforming(false)}>
-          <ScalePaper caption={caption} staff={staff} />
+        <PlayMode tempo={SCALE_TEMPO} timeSig={[4, 4]} sig={scale.sig} onExit={() => setPerforming(false)}>
+          {playContent}
         </PlayMode>
       ),
       enter: enterPlayMode,
