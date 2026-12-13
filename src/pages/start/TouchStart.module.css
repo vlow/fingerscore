@@ -30,6 +30,13 @@
   gap: 18px;
 }
 
+/* Show all's place while its chunk loads. */
+.loading {
+  margin: 0;
+  padding: 16px;
+  color: var(--c-muted);
+}
+
 .alert {
   margin: 0;
   padding: 10px 14px;

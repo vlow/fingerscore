@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { TUNES } from '../../content/tunes';
 import { inst } from '../../domain/instruments';
 import { useFormFactor } from '../../shell/formFactor';
+import { lazyModule, lazyView } from '../../shell/lazy';
 import { useSidebar } from '../../shell/frame/sidebar';
 import InstrumentSelect from '../../ui/InstrumentSelect';
 import { BARS, useLibrary } from '../../ui/library/useLibrary';
@@ -11,7 +12,6 @@ import { InstrumentMenu, TitleMenu } from '../../ui/touch/TabletPage';
 import { Icon, SIDEBAR } from '../sheet/sheetIcons';
 import MiniStaff from './MiniStaff';
 import NewSheet from './NewSheet';
-import ShowAll from './ShowAll';
 import SheetList from './SheetList';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
@@ -20,6 +20,10 @@ import t from './TouchStart.module.css';
 
 /** The New sheet's state: whether it is open, and a song dropped on the tablet's drop line for it to import. */
 interface NewSheetState { open: boolean; file: File | null }
+
+/** Show all is a chunk of its own: the home's first load does not carry it. */
+export const showAllModule = lazyModule(() => import('./ShowAll').then(m => m.default));
+const ShowAll = lazyView(showAllModule, { fallback: <p role="status" className={t.loading}>Loading…</p> });
 
 /** Cards on the tablet in landscape: one row of three. Portrait has two rows of two. */
 const LANDSCAPE_CARDS = 3;

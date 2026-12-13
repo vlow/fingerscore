@@ -244,11 +244,12 @@ describe('tablet (1180 × 820)', () => {
     fireEvent.drop(screen.getByText('Drop a song here, or drag one in from Files in Split View'), { dataTransfer: { files: [file] } });
     expect(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('status')).toHaveTextContent('Reading fingerscore-library.json…');
     await waitFor(() => expect(where).toBe('/?view=all'));
+    // Show all is a chunk of its own: wait until it has arrived.
+    await screen.findByRole('heading', { level: 1, name: 'Your sheets' });
     expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
     expect(listEntries().map(e => e.title)).toEqual(['Sheet 1', 'L2', 'L1']);
     expect(yourSheets()).toHaveTextContent('L2');
     // Show all says what the import added.
-    expect(screen.getByRole('heading', { level: 1, name: 'Your sheets' })).toBeInTheDocument();
     expect(within(yourSheets()).getByText('✓ 2 sheets added to your sheets')).toBeInTheDocument();
   });
 

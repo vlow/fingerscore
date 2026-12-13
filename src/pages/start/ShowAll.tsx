@@ -30,11 +30,26 @@ function useArrivedNote(): [string, () => void] {
   return [note, () => setNote('')];
 }
 
-/** A ref callback that keeps `map` up to date: each sheet's element by its id. */
-const refIn = <T,>(map: Map<string, T>) => (id: string) => (el: T | null) => {
-  if (el) map.set(id, el);
-  else map.delete(id);
-};
+/**
+ * Elements by sheet id, and a ref callback for each id that keeps the map up to date. The callbacks are made once per
+ * id, so React does not detach and attach them again on every render.
+ */
+function useRefsById<T>() {
+  const [refs] = useState(() => {
+    const map = new Map<string, T>();
+    const callbacks = new Map<string, (el: T | null) => void>();
+    const refFor = (id: string) => {
+      let cb = callbacks.get(id);
+      if (!cb) {
+        cb = el => { if (el) map.set(id, el); else map.delete(id); };
+        callbacks.set(id, cb);
+      }
+      return cb;
+    };
+    return { map, refFor };
+  });
+  return refs;
+}
 
 /**
  * Show all (spec 7): the library on a phone or a tablet, at "/?view=all". Search, the instrument filter, the sort, the
@@ -46,8 +61,8 @@ export default function ShowAll({ parts, phone }: { parts: StartParts; phone: bo
   const [editing, setEditing] = useState(false);
   // A control that takes focus after the next render: a restored sheet's link, or the delete button of a sheet kept.
   const [focus, setFocus] = useState<{ id: string; on: 'link' | 'bin' } | null>(null);
-  const links = useRef(new Map<string, HTMLAnchorElement>());
-  const bins = useRef(new Map<string, HTMLButtonElement>());
+  const links = useRefsById<HTMLAnchorElement>();
+  const bins = useRefsById<HTMLButtonElement>();
   const back = useRef<HTMLAnchorElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [arrived, clearArrived] = useArrivedNote();
@@ -55,14 +70,14 @@ export default function ShowAll({ parts, phone }: { parts: StartParts; phone: bo
     version: parts.libraryVersion,
     view: 'all',
     // Focus moves before the toast appears; the toast returns focus here when it goes away.
-    onDeleted: neighbour => (neighbour ? links.current.get(neighbour.id) : back.current)?.focus(),
+    onDeleted: neighbour => (neighbour ? links.map.get(neighbour.id) : back.current)?.focus(),
     onRestored: entry => setFocus({ id: entry.id, on: 'link' }),
   });
   const { entries, shown, fam, families, confirmId } = lib;
 
   useEffect(() => {
     if (focus === null) return;
-    (focus.on === 'link' ? links.current : bins.current).get(focus.id)?.focus();
+    (focus.on === 'link' ? links : bins).map.get(focus.id)?.focus();
     setFocus(null);
   }, [focus]);
 
@@ -84,7 +99,7 @@ export default function ShowAll({ parts, phone }: { parts: StartParts; phone: bo
     onAsk: lib.ask,
     onKeep: id => { lib.keep(); setFocus({ id, on: 'bin' }); },
     onDelete: lib.remove,
-    binRef: refIn(bins.current),
+    binRef: bins.refFor,
   } : undefined;
   const has = entries.length > 0;
   // With the last sheet gone there is nothing to edit: a later import starts out of Edit mode.
@@ -123,7 +138,7 @@ export default function ShowAll({ parts, phone }: { parts: StartParts; phone: bo
               </select>
             </label>
           </div>
-          <SheetList entries={shown} now={lib.now} phone={phone} edit={edit} linkRef={refIn(links.current)} />
+          <SheetList entries={shown} now={lib.now} phone={phone} edit={edit} linkRef={links.refFor} />
         </>
       )}
       {has && shown.length === 0 && <p className={a.none}>No sheets match your search.</p>}

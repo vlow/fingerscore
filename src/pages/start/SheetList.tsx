@@ -5,7 +5,7 @@ import { routeIntent } from '../../shell/routes';
 import type { LibraryEntry } from '../../state/library';
 import { ConfirmDelete, Incipit, playUrl, sheetUrl } from '../../ui/Gallery';
 import { BIN, Icon, PLAY_MODE } from '../sheet/sheetIcons';
-import a from './ShowAll.module.css';
+import a from './SheetEdit.module.css';
 import t from './TouchStart.module.css';
 
 /** Show all's Edit mode: each sheet's delete button, and "Delete? [Delete] [Keep]" in place of a sheet's controls. */

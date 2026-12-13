@@ -107,8 +107,11 @@ export function computeLayers(chunks: ChunkNode[], routeModules: Record<string, 
     const shellLoaded = importers.length === 0 && chunks.some(i => shell.has(i.file) && i.dynamicImports.includes(c.file))
       && ![...routeSets.values()].some(set => set.has(c.file));
     if (importers.length === 0 && !shellLoaded) continue;
-    // The code a route holds too is no cost of the frame: the page that opens beside it loads it anyway.
-    const loaders = shellLoaded ? [...routeSets.values()] : [...routeSets.values()].filter(set => importers.some(i => set.has(i.file)));
+    // The code a route holds too is no cost of the frame: the page that opens beside it loads it anyway. Nor is the
+    // code of the chunk that loads the feature (a feature loaded by a feature): it is there before the import() runs.
+    const loaders = shellLoaded
+      ? [...routeSets.values()]
+      : [...[...routeSets.values()].filter(set => importers.some(i => set.has(i.file))), ...importers.map(closure)];
     features[featureKey(c)] = { entry: c.file, files: minus(closure(c), shell, ...loaders) };
   }
 

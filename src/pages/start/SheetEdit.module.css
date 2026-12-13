@@ -1,0 +1,57 @@
+/*
+ * SheetList in Show all's Edit mode (spec 7): each sheet's delete button, and "Delete? [Delete] [Keep]" in place of its
+ * controls. Touch targets are at least 44 px.
+ */
+
+.bin {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-error-bg);
+  color: var(--c-error);
+  cursor: pointer;
+}
+
+.confirm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.ask {
+  color: var(--c-error);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.confirmDelete,
+.keep {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirmDelete {
+  border: 1px solid var(--c-error);
+  background: var(--c-danger-bg);
+  color: var(--c-on-accent);
+}
+
+.keep {
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+}

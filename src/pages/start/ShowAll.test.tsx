@@ -8,6 +8,7 @@ import { ToastHost } from '../../shell/Toast';
 import { listEntries, saveEntry } from '../../state/library';
 import { useApp } from '../../state/store';
 import Start, { touchStartModule } from '../Start';
+import { showAllModule } from './TouchStart';
 
 /** A finger on a `width` × `height` viewport: 390 × 844 is a phone, 1180 × 820 an iPad in landscape. */
 function touch(width: number, height: number) {
@@ -43,7 +44,8 @@ async function renderAll(at: string | { pathname: string; search: string; state:
       <Routes><Route path="*" element={<><Start /><Probe /><ToastHost /></>} /></Routes>
     </MemoryRouter>,
   );
-  await act(async () => { await touchStartModule.load(); });
+  // The touch layout and Show all are chunks of their own: wait until both have arrived.
+  await act(async () => { await touchStartModule.load(); await showAllModule.load(); });
 }
 
 const list = () => screen.getByRole('region', { name: 'Your sheets' });
