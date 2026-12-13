@@ -58,7 +58,7 @@ export default function Start() {
   function continueWith(song: ParsedSong, { play = false, onChoose }: OpenOptions = {}) {
     setError(null);
     const usable = usableTracks(song).length;
-    if (usable > 1 && onChoose) { onChoose(); return; }
+    if (usable !== 1 && onChoose) { onChoose(); return; }
     if (usable !== 1) { navigate('/tracks'); return; }
     try {
       setDoc(buildDoc(song, defaultBuildOptions(song, instId, prefs)));

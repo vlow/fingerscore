@@ -154,12 +154,23 @@ describe('phone (390 × 844)', () => {
     expect(useApp.getState().doc?.inst).toBe('asax');
   });
 
-  it('a song with several parts closes the New sheet and goes to the parts page', async () => {
+  it('a song with several parts shows Choose a part in the New sheet; Back returns to the list; Make the sheet opens it', async () => {
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
     await user.upload(screen.getByLabelText('Choose from Files'), new File([readFileSync('public/demo/Auld_Lang_Syne.mid')], 'Auld_Lang_Syne.mid'));
-    await waitFor(() => expect(where).toBe('/tracks'));
-    expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    await within(dialog).findByRole('heading', { name: 'Choose a part' });
+    expect(within(dialog).getAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
+    expect(within(dialog).queryByText('Choose from Files')).toBeNull();
+
+    await user.click(within(dialog).getByRole('button', { name: '‹ Back' }));
+    expect(within(dialog).getByText('Choose from Files')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('heading', { name: 'Choose a part' })).toBeNull();
+
+    await user.upload(screen.getByLabelText('Choose from Files'), new File([readFileSync('public/demo/Auld_Lang_Syne.mid')], 'Auld_Lang_Syne.mid'));
+    await user.click(await within(dialog).findByRole('button', { name: 'Make the sheet from Melody' }));
+    expect(where).toBe('/sheet');
+    expect(useApp.getState().doc?.source.track).toBe('Melody');
   });
 
   it('a saved sheet that cannot be stored opens unsaved, with today\'s message in the dialog', async () => {

@@ -2,7 +2,7 @@ import type { Tune } from '../../content/tunes';
 import type { Doc, InstId } from '../../domain/types';
 import type { ParsedSong } from '../../import/types';
 
-/** What `continueWith` and `openDemo` accept: Play mode, and what to do when the song has several parts to choose from. */
+/** What `continueWith` and `openDemo` accept: Play mode, and what to do when the song has no single usable part (several, or none). */
 export interface OpenOptions { play?: boolean; onChoose?(): void }
 
 /**
@@ -21,7 +21,7 @@ export interface StartParts {
   setError(e: string | null): void;
   /** A new song replaces the previous one and drops its sheet. */
   acceptSong(song: ParsedSong): void;
-  /** One usable part: build the sheet and open it. More: `onChoose` if given, else go to the parts page. */
+  /** One usable part: build the sheet and open it. More or none: `onChoose` if given, else go to the parts page. */
   continueWith(song: ParsedSong, opts?: OpenOptions): void;
   /** A song bundled under /demo. */
   openDemo(file: string, opts?: OpenOptions): Promise<void>;

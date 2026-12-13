@@ -1,0 +1,62 @@
+/* Choose a part (spec 6.2) inside the New sheet: Back and the title, the file line, the parts, Options, Make the sheet. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.back {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.file {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.make {
+  min-height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.make:hover:not(:disabled) {
+  background: var(--c-accent-hover);
+}
+
+.make:disabled {
+  background: var(--c-ghost-key);
+  color: var(--c-text);
+  cursor: not-allowed;
+}

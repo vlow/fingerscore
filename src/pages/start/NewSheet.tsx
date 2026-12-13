@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { TUNES } from '../../content/tunes';
+import type { ParsedSong } from '../../import/types';
 import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import TouchPopover from '../../ui/touch/TouchPopover';
+import ChoosePart from './ChoosePart';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
 import n from './NewSheet.module.css';
@@ -64,11 +66,14 @@ function StatusLine({ status }: { status: Status }) {
 
 /**
  * New sheet (spec 6.1): a song from Files, a saved sheet or library, the sample songs and the key preferences. A bottom
- * sheet on the phone, a popover under the New sheet button on the tablet.
+ * sheet on the phone, a popover under the New sheet button on the tablet. A song without a single usable part shows
+ * Choose a part (spec 6.2) in place of the list.
  */
 export default function NewSheet({ parts, phone, open, onClose, anchor, dropped }: Props) {
   const navigate = useNavigate();
   const [status, setStatus] = useState<Status>(IDLE);
+  // The song whose part is being chosen: Choose a part shows in place of the list.
+  const [choosing, setChoosing] = useState<ParsedSong | null>(null);
   const samplesId = useId();
   const keyId = useId();
   // One read at a time, from Files or a drop. Closing abandons the read under way: its result is dropped.
@@ -79,6 +84,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
     run.current++;
     reading.current = false;
     setStatus(IDLE);
+    setChoosing(null);
     onClose();
   };
 
@@ -96,8 +102,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
       case 'song':
         setStatus(IDLE);
         parts.acceptSong(outcome.song);
-        // Several parts: today's parts page, until Choose a part comes into the New sheet.
-        parts.continueWith(outcome.song, { onChoose: () => { close(); navigate('/tracks'); } });
+        parts.continueWith(outcome.song, { onChoose: () => setChoosing(outcome.song) });
         break;
       case 'sheet':
         close();
@@ -123,7 +128,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped 
     if (open && dropped) void read(dropped);
   }, [open, dropped]);
 
-  const body = (
+  const body = choosing ? <ChoosePart song={choosing} onBack={() => setChoosing(null)} /> : (
     <div className={n.body}>
       <div className={n.group}>
         <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={read} />
