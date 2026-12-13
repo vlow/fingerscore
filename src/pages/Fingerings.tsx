@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { optionsFor, type RecorderSystem } from '../domain/fingerings';
+import { optionsFor } from '../domain/fingerings';
 import { FAMILIES, familyMembers, inst, isTransposing } from '../domain/instruments';
 import type { InstId } from '../domain/types';
 import { FingeringChart } from '../render/FingeringChart';
-import type { SopranoShape } from '../render/keymap/models';
+import { modelFor } from '../render/keymap/models';
 import { useApp } from '../state/store';
 import { FingeringView, fingeringNote } from '../ui/fingering/FingeringView';
 import { Segmented } from '../ui/Segmented';
@@ -15,13 +15,12 @@ import { defaultNote, inRange, readAddress, writeAddress, type FingeringsState }
 import { Accidentals } from './fingerings/Accidentals';
 import { RangeStrip } from './fingerings/RangeStrip';
 import { StaffPicker } from './fingerings/StaffPicker';
+import DesktopFingerings from './fingerings/DesktopFingerings';
+import { BY, SHAPES, summaryOf, SYSTEMS, type FingeringsParts } from './fingerings/fingeringsParts';
 import { readSoprano, writeSoprano } from './fingerings/prefs';
 import { pitchOf } from './fingerings/staff';
 import s from './Fingerings.module.css';
 
-const SYSTEMS: { value: RecorderSystem; content: string }[] = [{ value: 'baroque', content: 'Baroque' }, { value: 'german', content: 'German fingering' }];
-const BY: { value: 'read' | 'sound'; content: string }[] = [{ value: 'read', content: 'You read' }, { value: 'sound', content: 'It sounds' }];
-const SHAPES: { value: SopranoShape; content: string }[] = [{ value: 'straight', content: 'Straight' }, { value: 'curved', content: 'Curved' }];
 
 /** "Standard" for the first option, "Alternate n" for the others. */
 const optionLabel = (index: number) => (index === 0 ? 'Standard' : `Alternate ${index}`);
@@ -93,67 +92,72 @@ export default function Fingerings() {
     return () => window.removeEventListener('keydown', onKey);
   }, [st, setParams, i.lo, i.ext, shift]);
 
-  return (
-    <div className={s.page}>
-      <div className={s.head}>
-        <h1 className={s.h1}>Fingerings</h1>
-        <div className={s.bar}>
-          <label htmlFor="fingerings-inst" className={s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
-          <select id="fingerings-inst" className={s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
-            {FAMILIES.map(f => (
-              <optgroup key={f} label={f}>
-                {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-          {i.kind === 'rec' && (
-            <Segmented label="Recorder system" size="small" value={st.system} options={SYSTEMS} onChange={system => show({ system, alt: 0 })} />
-          )}
-          {st.inst === 'ssax' && (
-            <Segmented label="Soprano saxophone shape" size="small" value={st.shape} options={SHAPES} onChange={shape => show({ shape })} />
-          )}
-        </div>
-        {isTransposing(i) && (
-          <div className={s.byBar}>
-            <Segmented label="Name notes as" size="small" value={st.by ?? 'read'} options={BY} onChange={by => show({ by })} />
-          </div>
+  const parts: FingeringsParts = {
+    inst: st.inst,
+    kind: i.kind,
+    shape: st.shape,
+    views: modelFor(st.inst, i.kind, st.shape).views.map(v => ({ id: v.id, label: v.label })),
+    title: spelled.name,
+    noteHeading: bySound ? 'Note as it sounds' : 'Note as you read it',
+    instrument: (
+      <>
+        <label htmlFor="fingerings-inst" className={s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
+        <select id="fingerings-inst" className={s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
+          {FAMILIES.map(f => (
+            <optgroup key={f} label={f}>
+              {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </>
+    ),
+    settings: (i.kind === 'rec' || st.inst === 'ssax') && (
+      <>
+        {i.kind === 'rec' && (
+          <Segmented label="Recorder system" size="small" value={st.system} options={SYSTEMS} onChange={system => show({ system, alt: 0 })} />
         )}
-      </div>
-
+        {st.inst === 'ssax' && (
+          <Segmented label="Soprano saxophone shape" size="small" value={st.shape} options={SHAPES} onChange={shape => show({ shape })} />
+        )}
+      </>
+    ),
+    nameBy: isTransposing(i) && (
+      <Segmented label="Name notes as" size="small" value={st.by ?? 'read'} options={BY} onChange={by => show({ by })} />
+    ),
+    summary: summaryOf({ by: st.by ?? 'read', system: st.system, shape: st.shape }, st.inst, i.kind, isTransposing(i)),
+    noteRow: (
       <RangeStrip notes={range} current={st.note} onPick={pickNote} shift={shift}
         hasAlternates={n => optionsFor(st.inst, n, st.system).length > 1} extended={n => n > i.hi} />
-
+    ),
+    staffPicker: (
+      <>
+        <StaffPicker pitch={shownNote} spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} onPick={pickShown} />
+        <Accidentals spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} mod={mod} onPick={pickSpelled} />
+      </>
+    ),
+    alternates: options.length > 0 ? (
+      <ul className={s.alts}>
+        {options.map((o, k) => (
+          <li key={`${k}-${o.n}`}>
+            <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => show({ alt: k })}>
+              <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
+                <FingeringChart kind={i.kind} option={o} style="full" x={0} y={0} />
+              </svg>
+              <span className={s.altText}>
+                <span className={s.altName}>{optionLabel(k)}</span>
+                {fingeringNote(o.n) && <span className={s.altTip}>{fingeringNote(o.n)}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    ) : null,
+    alternateCount: options.length,
+    view: opts => (
       <FingeringView inst={st.inst} written={st.note} name={spelled.name} bySound={bySound} option={option}
-        optionLabel={optionLabel(alt)} soprano={st.shape}
-        aboveChart={(
-          <div className={s.pickNote} role="group" aria-labelledby="fingerings-note-title">
-            <h2 id="fingerings-note-title" className={s.cardTitle}>{bySound ? 'Note as it sounds' : 'Note as you read it'}</h2>
-            <StaffPicker pitch={shownNote} spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} onPick={pickShown} />
-            <Accidentals spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} mod={mod} onPick={pickSpelled} />
-            <hr className={s.divider} />
-          </div>
-        )}
-        belowChart={options.length > 0 && (
-          <div className={s.pickAlts}>
-            <hr className={s.divider} />
-            <h2 className={s.cardTitle}>Fingerings <span className={s.count}>{options.length}</span></h2>
-            <ul className={s.alts}>
-              {options.map((o, k) => (
-                <li key={`${k}-${o.n}`}>
-                  <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => show({ alt: k })}>
-                    <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
-                      <FingeringChart kind={i.kind} option={o} style="full" x={0} y={0} />
-                    </svg>
-                    <span className={s.altText}>
-                      <span className={s.altName}>{optionLabel(k)}</span>
-                      {fingeringNote(o.n) && <span className={s.altTip}>{fingeringNote(o.n)}</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )} />
-    </div>
-  );
+        optionLabel={optionLabel(alt)} soprano={st.shape} {...opts} />
+    ),
+  };
+
+  return <DesktopFingerings parts={parts} />;
 }
