@@ -29,12 +29,13 @@ for (const file of sourceFiles(SRC)) {
   }
 }
 
-/** The storage areas the code uses for a key: through its constant (which may be imported elsewhere), or through the literal itself. */
+/** The storage areas the code uses for a key: through its constant (which other files may import when it is exported), or through the literal itself. */
 function areasOf(key: string, file: string): Set<string> {
   const text = readFileSync(file, 'utf8');
   const names = [...text.matchAll(new RegExp(`const (\\w+) = '${key.replace(/\./g, '\\.')}'`, 'g'))].map(m => m[1]);
   const areas = new Set<string>();
-  const sources = names.length > 0 ? sourceFiles(SRC).map(f => readFileSync(f, 'utf8')) : [text];
+  const exported = names.filter(n => new RegExp(`export const ${n} =`).test(text));
+  const sources = exported.length > 0 ? sourceFiles(SRC).map(f => readFileSync(f, 'utf8')) : [text];
   for (const source of sources) {
     for (const ref of [`'${key}'`, ...names]) {
       const call = new RegExp(`(?:readJSON|writeJSON|readText|writeText|remove|probe)\\w*(?:<[^()]*>)?\\('(local|session)', ${ref.replace(/[.]/g, '\\.')}\\b`, 'g');

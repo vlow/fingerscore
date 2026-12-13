@@ -18,7 +18,8 @@ function subscribe(onChange: () => void): () => void {
 export function landingWanted(): boolean {
   if (enteredInMemory || readText('local', ENTERED_KEY) !== null) return false;
   const library = readJSON<unknown>('local', LIBRARY_KEY);
-  return !(Array.isArray(library) && library.length > 0);
+  if (Array.isArray(library) && library.length > 0) enteredInMemory = true; // a sheet stays a reason, even if deleted later
+  return !enteredInMemory;
 }
 
 export function markEntered(): void {

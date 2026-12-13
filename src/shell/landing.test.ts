@@ -54,6 +54,17 @@ describe('landingWanted', () => {
     expect(landing.landingWanted()).toBe(true);
   });
 
+  it('a successful addSheets sets the flag, a failed one does not', async () => {
+    const { landing, library } = await load();
+    const { sampleDoc } = await import('../domain/fixture');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    expect(library.addSheets([{ doc: sampleDoc(), savedAt: null }]).ok).toBe(false);
+    vi.restoreAllMocks();
+    expect(landing.landingWanted()).toBe(true);
+    expect(library.addSheets([{ doc: sampleDoc(), savedAt: null }]).ok).toBe(true);
+    expect(landing.landingWanted()).toBe(false);
+  });
+
   it('markEntered holds for the session when storage is blocked', async () => {
     const { landing } = await load();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
