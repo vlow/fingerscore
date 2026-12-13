@@ -52,7 +52,7 @@
 - `Start.tsx` builds the parts and returns `<DesktopStart parts={parts} />` (Task 5 adds the touch branch).
 
 - [ ] **Step 1:** Move today's JSX into `DesktopStart` (it keeps its own `libraryOpen`, refs and ids); every class, id, label and data attribute unchanged.
-- [ ] **Step 2:** `npx vitest run src/pages/Start.test.tsx src/shell/App.test.tsx` → PASS unchanged; `npx playwright test e2e/start.spec.ts --project=desktop` (or the specs that cover "/") → PASS; `npx tsc -b` clean.
+- [ ] **Step 2:** `npx vitest run src/pages/Start.test.tsx src/shell/App.test.tsx` → PASS unchanged; `npx playwright test --project=desktop` → PASS (the start page is covered by acceptance, gallery and import specs); `npx tsc -b` clean.
 - [ ] **Step 3: Commit** — `refactor: the start page builds parts; the desktop layout moves to DesktopStart`.
 
 ### Task 2: The file import as a function
