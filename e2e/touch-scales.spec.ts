@@ -1,0 +1,86 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fitsWidth, projectOf } from './touch-helpers';
+
+// The Scales page on a phone and a tablet (design 4, 8). A scale's Play mode filling the width is in touch-play.spec.ts
+// ("Play mode on Scales: the paper fills the width and the notes per line follow the zoom").
+
+/** Scales from an empty profile, with `settings` stored as the last choice. */
+async function openScales(page: Page, settings: Record<string, unknown> = {}) {
+  await page.goto('/');
+  await page.evaluate(s => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('fingerscore.scales', JSON.stringify(s)); }, settings);
+  await page.goto('/scales');
+  await expect(page.getByRole('heading', { name: 'Scales with fingerings' })).toBeAttached();
+  await expect(page.locator('[data-preview] [data-note]').first()).toBeVisible();
+}
+
+const caption = (page: Page) => page.locator('[data-preview] h2');
+const chips = (page: Page, group: string) => page.getByRole('group', { name: group, exact: true }).getByRole('button');
+
+test('Scales: nothing scrolls sideways, and the chips and the Play mode button are at least 44 px', async ({ page }) => {
+  await openScales(page, { range: 'all', direction: 'updown' });
+  expect(await fitsWidth(page)).toBe(true);
+  const small: string[] = [];
+  const controls = [...await chips(page, 'Scale').all(), ...await chips(page, 'Key').all(), page.getByRole('button', { name: 'Play mode' }), page.getByRole('button', { name: 'More' })];
+  for (const control of controls) {
+    const box = (await control.boundingBox())!;
+    if (box.width < 44 || box.height < 44) small.push(`${await control.textContent()}: ${box.width} x ${box.height}`);
+  }
+  expect(small).toEqual([]);
+});
+
+test('Scales: a key chip changes the caption, a scale chip the scale', async ({ page }) => {
+  await openScales(page);
+  const before = await caption(page).textContent();
+  await chips(page, 'Key').nth(3).tap();
+  await expect(chips(page, 'Key').nth(3)).toHaveAttribute('aria-pressed', 'true');
+  await expect(caption(page)).not.toHaveText(before!);
+  const major = await caption(page).textContent();
+  await chips(page, 'Scale').nth(1).tap();
+  await expect(chips(page, 'Scale').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(caption(page)).not.toHaveText(major!);
+});
+
+test('Scales: the folded settings open and change the scale; a transposing instrument says "sounds in"', async ({ page }) => {
+  await openScales(page, { inst: 'asax' });
+  const fold = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Settings' }) });
+  await expect(fold.locator('summary')).toContainText('1 octave · up');
+  const notes = page.locator('[data-preview] [data-note]');
+  const one = await notes.count();
+  await fold.locator('summary').tap();
+  await page.getByRole('radiogroup', { name: 'Range', exact: true }).getByRole('radio', { name: '2 octaves', exact: true }).tap();
+  await expect(fold.locator('summary')).toContainText('2 octaves · up');
+  expect(await notes.count()).toBeGreaterThan(one);
+  // Naming the keys by their sound: the folded line says so and the chips keep their second line.
+  await page.getByRole('radiogroup', { name: 'Name keys by', exact: true }).getByRole('radio', { name: 'Sounds in', exact: true }).tap();
+  await expect(fold.locator('summary')).toContainText('sounds in');
+  await expect(caption(page)).toContainText('sounds');
+  await expect(chips(page, 'Key').first()).toContainText('you read');
+});
+
+test('Scales: Play mode opens from the button; a preview tap opens the fingering', async ({ page }, info) => {
+  await openScales(page);
+  await page.locator('[data-preview] [data-chart-hit]').first().tap();
+  if (projectOf(info) === 'phone') await expect(page.getByRole('dialog', { name: / · fingering$/ })).toBeVisible();
+  else await expect(page.getByRole('complementary', { name: 'Fingering' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Play mode' }).tap();
+  await expect(page.getByTestId('play-zoom')).toBeVisible();
+});
+
+test('Scales: print shows the desktop-width scale and not the preview', async ({ page }) => {
+  await openScales(page, { range: 'all', direction: 'updown' });
+  await page.emulateMedia({ media: 'print' });
+  const line = page.locator('[data-print-scale] [data-line-box]').first();
+  await expect(line).toBeVisible();
+  // Layout width: the print stylesheet may shrink the box to the page with a transform.
+  expect(await line.evaluate(el => (el as HTMLElement).offsetWidth)).toBe(860);
+  await expect(page.locator('[data-preview]')).toBeHidden();
+});
+
+test('Scales: More holds Save as PDF and Print', async ({ page }) => {
+  await openScales(page);
+  await page.getByRole('button', { name: 'More' }).tap();
+  const menu = page.getByRole('dialog', { name: 'More' });
+  await expect(menu.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Print' })).toBeVisible();
+});

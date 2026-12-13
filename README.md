@@ -235,7 +235,9 @@ Phase 1 covers:
 
 - The sheet page in View mode: read, play (Listen), transpose, pick alternate fingerings, save, share, download and print. A tap on a note opens its fingering (a sheet on the phone, the inspector on a tablet).
 - Play mode: a tap on the left or right edge turns the page (a third of the width on a phone, a quarter on a tablet); a tap in the middle shows or hides the controls. Play mode opens with a card that says so; a tap anywhere closes it, and the controls' ? button shows it again. Its "Don't show this when Play mode opens" box turns the opening card off on this device.
-- Start, Tracks, Scales, Fingerings and the text pages as before, inside the new frame.
+- Scales: the instrument, the scale types and the keys as rows of buttons, then one folded Settings line (range, direction, chart style, key naming, alternate fingerings) that opens in place. A large Play mode button opens the scale in Play mode, which fills the width: the notes per line follow the zoom, and a rotation re-lays the lines. Under the buttons a preview of the scale fits the width; a tap on a note opens its fingering (the Note sheet on a phone, a panel beside the preview on a tablet). The ⋯ button holds Save as PDF and Print. The PDF and print keep the desktop's scale of 860 units and 15 notes a line; the preview does not print.
+- Fingerings: the instrument, a folded Settings line (only where there is something to set; a flute has none), one row of notes that swipes sideways and opens on the current note, and the note's fingering drawn large. A tablet in landscape adds the staff picker, the note's fingerings and Keys by finger in a second column and shows both views of the instrument; a phone and a tablet in portrait show one view with a switch.
+- Start, Tracks and the text pages as before, inside the new frame.
 
 Edit is hidden on phones. Tablets keep today's Edit mode. No shortcut is new: a tablet with a keyboard keeps the sheet and Play mode keys. There is no offline mode and no two-page spread.
 
@@ -253,7 +255,7 @@ There is no sync between browsers or devices, and none is planned: the app has n
 
 Three end-to-end files test the finished app in Chromium. All run in CI with the other end-to-end tests.
 
-Playwright runs four projects. `desktop` runs every spec but `touch-*.spec.ts`. `phone` (390 × 844), `tablet-landscape` (1180 × 820) and `tablet-portrait` (820 × 1180) emulate a touch device (`hasTouch`, `isMobile`, so Chromium reports a coarse pointer) and run `touch-*.spec.ts` and `accessibility.spec.ts`. The touch specs cover the frame, the sheet page, Play mode on touch, a phone turned sideways, and the speed of long sheets on a phone with the CPU slowed four times. In the touch projects the accessibility file runs the states that have a phone or tablet design, and requires every button of those states to be at least 44 × 44 px. Run one project with `npx playwright test --project=phone`.
+Playwright runs four projects. `desktop` runs every spec but `touch-*.spec.ts`. `phone` (390 × 844), `tablet-landscape` (1180 × 820) and `tablet-portrait` (820 × 1180) emulate a touch device (`hasTouch`, `isMobile`, so Chromium reports a coarse pointer) and run `touch-*.spec.ts` and `accessibility.spec.ts`. The touch specs cover the frame, the sheet page, Play mode on touch (a scale's too), Scales and Fingerings on touch, a phone turned sideways, and the speed of long sheets on a phone with the CPU slowed four times. In the touch projects the accessibility file runs the states that have a phone or tablet design, and requires every button of those states to be at least 44 × 44 px. Run one project with `npx playwright test --project=phone`.
 
 ### Acceptance: `e2e/acceptance.spec.ts`
 
