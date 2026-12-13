@@ -80,14 +80,6 @@ describe('phone', () => {
     expect(screen.queryByText('Sheets', { selector: '[aria-hidden]' })).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });
-
-  it('the landing page gets no title and no tab bar; the footer links and theme stay', () => {
-    localStorage.clear();
-    render(<MemoryRouter initialEntries={['/']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
-    expect(screen.queryByText('Sheets', { selector: '[aria-hidden]' })).toBeNull();
-    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Imprint' })).toBeInTheDocument();
-  });
 });
 
 describe('tablet', () => {

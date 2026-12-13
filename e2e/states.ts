@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { enterApp, homeWithSheet, saveOnTouch } from './touch-helpers';
 
 /** One named state of the app, reached from an empty browser profile. */
 export interface AppState {
@@ -18,7 +19,7 @@ async function clean(page: Page, path = '/') {
   await page.goto(path);
 }
 
-const SAMPLE = 'or try a sample song';
+const SAMPLE = /^(or try a sample song|Try a sample)$/;
 const MAKE = /Make the sheet from/;
 const status = (page: Page, text: string) => page.getByRole('status').filter({ hasText: new RegExp(`^${text}$`) });
 const saveButton = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
@@ -33,8 +34,9 @@ async function mode(page: Page, name: 'View' | 'Edit notes' | 'Lyrics' | 'Chords
 const heading = (name: string | RegExp) => (page: Page) => page.getByRole('heading', { level: 1, name });
 const scalesPage = (page: Page) => page.getByRole('heading', { name: 'Scales with fingerings' });
 
+/** The sample, from the desktop's start page or the touch home's "Try a sample": its Tracks page. */
 async function sample(page: Page) {
-  await clean(page);
+  await enterApp(page);
   await page.getByRole('button', { name: SAMPLE }).click();
 }
 
@@ -49,10 +51,7 @@ async function sheet(page: Page) {
 async function startWithSavedSheet(page: Page) {
   await sheet(page);
   if (await page.getByRole('button', { name: /^(More|Share and more)$/ }).count() > 0) {
-    // The touch layouts keep Save in the More sheet (the phone) or the Share and more popover (the tablet).
-    await page.getByRole('button', { name: /^(More|Share and more)$/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /^Save(?! as)/ }).click();
-    await expect(page.getByRole('dialog').getByText('Saved', { exact: true })).toBeVisible();
+    await saveOnTouch(page);
   } else {
     await saveButton(page).click();
     await expect(status(page, 'Saved')).toBeVisible();
@@ -321,12 +320,12 @@ const PHONE_RAW: AppState[] = [
     id: 'phone-jump-notice',
     landmark: page => page.getByRole('status', { name: 'Jump marks' }).filter({ hasText: 'needs a Segno' }),
     open: async page => {
-      await clean(page);
-      await page.getByTestId('drop-zone').locator('input[type=file]').setInputFiles({
+      await enterApp(page);
+      await page.getByRole('button', { name: 'Import a song' }).click();
+      await page.getByRole('dialog', { name: 'New sheet' }).getByLabel('Choose from Files').setInputFiles({
         name: 'ds.abc', mimeType: 'text/plain',
         buffer: Buffer.from('X:1\nT:D.S. without a Segno\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D E F | G A B c | d c B !D.S.!A |]\n'),
       });
-      await page.getByRole('button', { name: /Continue/ }).click();
       await expect(system(page)).toBeVisible();
     },
   },
@@ -339,6 +338,9 @@ const PHONE_RAW: AppState[] = [
     },
   },
 ];
+
+/** A song with two parts, a melody and a bass. */
+const TWO_PARTS = 'e2e/fixtures/two-parts.abc';
 
 /** The Scales and Fingerings pages of the phone and the tablets with their folded settings open (an alto sax has settings on both). */
 const TOUCH_RAW: AppState[] = [
@@ -359,6 +361,36 @@ const TOUCH_RAW: AppState[] = [
     open: async page => {
       await clean(page, '/fingerings?inst=asax&note=Bb4');
       await page.locator('details > summary').filter({ hasText: 'Settings' }).click();
+    },
+  },
+  // The start page on touch (spec 4–7): the landing page, the Sheets home, New sheet, Choose a part, Show all.
+  { id: 'touch-landing', landmark: heading('Learn to play any song with finger scores.'), open: page => clean(page) },
+  { id: 'touch-home-empty', landmark: page => page.getByRole('button', { name: 'Import a song' }), open: enterApp },
+  { id: 'touch-home-sheets', landmark: page => page.getByRole('region', { name: 'Your sheets' }), open: homeWithSheet },
+  {
+    id: 'touch-new-sheet',
+    landmark: page => page.getByRole('dialog', { name: 'New sheet' }).getByText('Choose from Files'),
+    open: async page => {
+      await homeWithSheet(page);
+      await page.getByRole('button', { name: '+ New sheet' }).click();
+    },
+  },
+  {
+    id: 'touch-choose-part',
+    landmark: page => page.getByRole('dialog', { name: 'New sheet' }).getByRole('button', { name: MAKE }),
+    open: async page => {
+      await enterApp(page);
+      await page.getByRole('button', { name: 'Import a song' }).click();
+      await page.getByRole('dialog', { name: 'New sheet' }).getByLabel('Choose from Files').setInputFiles(TWO_PARTS);
+    },
+  },
+  {
+    id: 'touch-show-all',
+    landmark: page => page.getByRole('button', { name: 'Delete Auld Lang Syne' }),
+    open: async page => {
+      await homeWithSheet(page);
+      await page.getByRole('link', { name: 'Show all' }).click();
+      await page.getByRole('button', { name: 'Edit' }).click();
     },
   },
 ];

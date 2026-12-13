@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { projectOf } from './touch-helpers';
+import { enterApp, projectOf } from './touch-helpers';
 
 /**
  * Speed on a long sheet (design 8): a slow phone, simulated by slowing the CPU. Time from the tap that makes the sheet to
@@ -39,10 +39,14 @@ function benchmark(): number {
   return runs[3];
 }
 
-/** An ABC tune of `bars` bars of four quarter notes. */
+/**
+ * An ABC tune of `bars` bars of four quarter notes, over a second part of whole notes: with two parts the touch New sheet
+ * shows Choose a part, whose "Make the sheet from" the test taps.
+ */
 function abcOf(bars: number): string {
-  const row = 'C D E F | G A B c | d c B A | G F E D |\n';
-  return ['X:1', 'T:Long', 'M:4/4', 'L:1/4', 'Q:1/4=100', 'K:C', row.repeat(bars / 4)].join('\n');
+  // Four bars of each part a line, the parts in turn.
+  const lines = '[V:1] C D E F | G A B c | d c B A | G F E D |\n[V:2] C,4 | G,,4 | C,4 | G,,4 |\n';
+  return ['X:1', 'T:Long', 'M:4/4', 'L:1/4', 'Q:1/4=100', 'V:1', 'V:2', 'K:C', lines.repeat(bars / 4)].join('\n');
 }
 
 /** Slows the CPU so this machine runs like the slow phone (see THROTTLE); returns the rate it set. */
@@ -69,7 +73,7 @@ async function timeToFirstSystem(page: Page): Promise<number> {
       }, { capture: true, once: true });
     });
   });
-  await page.getByRole('button', { name: /Make the sheet from|Continue/ }).tap();
+  await page.getByRole('button', { name: /Make the sheet from/ }).tap();
   return page.evaluate(() => (window as unknown as { __first: Promise<number> }).__first);
 }
 
@@ -95,18 +99,13 @@ async function scrollFrames(page: Page): Promise<{ p95: number; max: number; fra
   }));
 }
 
-async function fresh(page: Page) {
-  await page.goto('/');
-  await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-  await page.goto('/');
-}
 
 test.describe('long sheets on a slow phone', () => {
   test.beforeEach(({}, info) => { test.skip(projectOf(info) !== 'phone', 'the phone doubles the systems'); });
 
   test('the longest sample', async ({ page }) => {
-    await fresh(page);
-    await page.getByRole('button', { name: 'or try a sample song' }).tap();
+    await enterApp(page);
+    await page.getByRole('button', { name: 'Try a sample' }).tap();
     const rate = await throttle(page);
     const first = await timeToFirstSystem(page);
     const frames = await scrollFrames(page);
@@ -115,8 +114,10 @@ test.describe('long sheets on a slow phone', () => {
   });
 
   test('a sheet of 200 bars', async ({ page }) => {
-    await fresh(page);
-    await page.getByTestId('drop-zone').locator('input[type=file]').setInputFiles({ name: 'long.abc', mimeType: 'text/plain', buffer: Buffer.from(abcOf(200)) });
+    await enterApp(page);
+    await page.getByRole('button', { name: 'Import a song' }).tap();
+    await page.getByRole('dialog', { name: 'New sheet' }).getByLabel('Choose from Files')
+      .setInputFiles({ name: 'long.abc', mimeType: 'text/plain', buffer: Buffer.from(abcOf(200)) });
     const rate = await throttle(page);
     const first = await timeToFirstSystem(page);
     const frames = await scrollFrames(page);

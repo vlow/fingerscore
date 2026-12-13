@@ -3,7 +3,9 @@
  * controls. Touch targets are at least 44 px.
  */
 
+/* Round, with a square click area: the corners of the circle take a tap too. */
 .bin {
+  composes: square from '../../styles/hit.module.css';
   display: inline-flex;
   flex: none;
   align-items: center;

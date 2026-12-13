@@ -59,12 +59,12 @@ const FirstSteps = ({ parts, newSheet, onImport }: { parts: StartParts; newSheet
   </div>
 );
 
-/** "Start with a tune": the bundled tunes as cards in a row that swipes; a tap opens one. */
+/** "Start with a tune": the bundled tunes as cards in a row that swipes; a tap opens one. A card's name is its text. */
 const Tunes = ({ parts, phone }: { parts: StartParts; phone: boolean }) => (
   <SwipeRow label="Start with a tune" heading bleed={phone} current={null}>
     {TUNES.map(tune => (
-      <button key={tune.file} type="button" className={t.tune} aria-label={`Open ${tune.title}`} onClick={() => parts.openTune(tune, false)}>
-        <span className={t.tuneTitle}>{tune.title}</span>
+      <button key={tune.file} type="button" className={t.tune} onClick={() => parts.openTune(tune, false)}>
+        <span className={t.tuneTitle}>{tune.title}</span>{' '}
         <span className={t.meta}>{tune.meta}</span>
         <MiniStaff steps={tune.incipit} />
       </button>

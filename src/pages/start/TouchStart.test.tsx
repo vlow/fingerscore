@@ -101,10 +101,10 @@ describe('phone (390 × 844)', () => {
     await user.click(imp);
     expect(imp).toHaveAttribute('aria-expanded', 'true');
     const tunes = screen.getByRole('group', { name: 'Start with a tune' });
-    expect(within(tunes).getAllByRole('button').map(b => b.getAttribute('aria-label'))).toEqual([
-      'Open Auld Lang Syne', 'Open Greensleeves', 'Open Amazing Grace', 'Open When the Saints', 'Open Ode to Joy',
+    // A card's name is what it shows, the title and the line under it.
+    expect(within(tunes).getAllByRole('button').map(b => b.textContent)).toEqual([
+      'Auld Lang Syne Scottish · 4/4', 'Greensleeves English · 6/8', 'Amazing Grace American · 3/4', 'When the Saints American · 4/4', 'Ode to Joy Beethoven · 4/4',
     ]);
-    expect(within(tunes).getByRole('button', { name: 'Open Greensleeves' })).toHaveTextContent('English · 6/8');
   });
 
   it('I play: the instrument menu changes the preferred instrument', async () => {
@@ -120,7 +120,7 @@ describe('phone (390 × 844)', () => {
   it('a tap on a tune opens it; a failed tune shows its error above the tunes', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Not Found' })));
     await renderStart();
-    await user.click(screen.getByRole('button', { name: 'Open Ode to Joy' }));
+    await user.click(screen.getByRole('button', { name: /^Ode to Joy/ }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Ode_to_Joy.abc');
     expect(alert.compareDocumentPosition(screen.getByRole('group', { name: 'Start with a tune' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
