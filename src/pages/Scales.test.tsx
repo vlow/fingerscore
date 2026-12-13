@@ -180,6 +180,19 @@ describe('Play mode', () => {
     expect(button).toHaveFocus();
   });
 
+  it('on the desktop a line is 860 units wide and holds 15 notes', async () => {
+    localStorage.setItem('fingerscore.scales', JSON.stringify({ range: 'all', direction: 'updown' }));
+    renderScales();
+    await user.click(screen.getByRole('button', { name: 'Play mode' }));
+    const region = await screen.findByRole('region', { name: 'Play mode' });
+    const boxes = [...region.querySelectorAll<HTMLElement>('[data-line-box]')];
+    expect(boxes.length).toBeGreaterThan(1);
+    for (const box of boxes) expect(box.style.width).toBe('860px');
+    expect(boxes[0].querySelectorAll('[data-note]')).toHaveLength(15);
+    // The desktop's paper: 940 px wide, as on the page.
+    expect(within(region).getByRole('region', { name: 'Scale' }).className).not.toMatch(/paperFill/);
+  });
+
   it('starts the tempo at 60 on every visit and stores none', async () => {
     renderScales();
     await user.click(screen.getByRole('button', { name: 'Play mode' }));

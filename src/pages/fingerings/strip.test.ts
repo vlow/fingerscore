@@ -10,6 +10,11 @@ describe('range strip window', () => {
     expect(capacity(0, 33)).toBe(33);
   });
 
+  it('fits fewer notes of a finger\'s 44 px', () => {
+    expect(capacity(358, 33, 44)).toBe(8);
+    expect(capacity(100, 33, 44)).toBe(3);
+  });
+
   it('keeps the window inside the notes', () => {
     expect(clampStart(-4, 10, 33)).toBe(0);
     expect(clampStart(30, 10, 33)).toBe(23);

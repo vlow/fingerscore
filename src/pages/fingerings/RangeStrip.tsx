@@ -6,6 +6,11 @@ import { capacity, CELL, clampStart, follow, pageStep } from './strip';
 /** A sideways wheel or trackpad move of this many pixels moves the strip by one note. */
 const WHEEL_STEP = 40;
 
+/** A note's width: CELL, or the wider `--strip-cell` the stylesheet sets for a finger. */
+function cellOf(el: Element): number {
+  return Number.parseFloat(getComputedStyle(el).getPropertyValue('--strip-cell')) || CELL;
+}
+
 /**
  * The instrument's whole range in one row (design 4.2). A dot marks notes with more than one fingering; extended notes
  * are shaded. When not all notes fit, buttons in the card's header name the hidden ones and page the row, and a sideways
@@ -21,6 +26,7 @@ export function RangeStrip(p: {
   const nameOf = (n: number) => noteNameFlat(n + (p.shift ?? 0));
   const row = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [cell, setCell] = useState(CELL);
   const [start, setStart] = useState(0);
   const wheel = useRef(0);
   const touchX = useRef<number | null>(null);
@@ -29,6 +35,7 @@ export function RangeStrip(p: {
     const el = row.current;
     if (!el) return undefined;
     setWidth(el.clientWidth);
+    setCell(cellOf(el));
     if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width));
     observer.observe(el);
@@ -36,7 +43,7 @@ export function RangeStrip(p: {
   }, []);
 
   const total = p.notes.length;
-  const shown = capacity(width, total);
+  const shown = capacity(width, total, cell);
   const index = p.notes.indexOf(p.current);
   // Choosing a note, here or elsewhere, moves the window just enough to show it.
   useEffect(() => {
@@ -63,9 +70,9 @@ export function RangeStrip(p: {
   const onTouchStart = (e: TouchEvent) => { touchX.current = e.touches[0].clientX; };
   const onTouchMove = (e: TouchEvent) => {
     if (touchX.current === null) return;
-    const steps = Math.trunc((touchX.current - e.touches[0].clientX) / CELL);
+    const steps = Math.trunc((touchX.current - e.touches[0].clientX) / cell);
     if (steps === 0) return;
-    touchX.current -= steps * CELL;
+    touchX.current -= steps * cell;
     move(steps);
   };
 

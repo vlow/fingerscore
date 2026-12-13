@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { chooseFingerings, type ChooserItem } from '../domain/chooser';
 import { optionsFor } from '../domain/fingerings';
 import { buildScale, type ScaleResult } from '../domain/scales';
 import type { InstId } from '../domain/types';
+import { SelectedMarker } from './NoteView';
 import { pathBox } from './pathBox';
-import { ScaleStaff, scaleLines } from './ScaleStaff';
+import { headerWidth } from './layout';
+import { DESKTOP_SCALE, ScaleStaff, scaleFit, scaleFormat, scaleLines } from './ScaleStaff';
 
 const draw = (o: Partial<Parameters<typeof ScaleStaff>[0]> & { scale: ScaleResult; inst: InstId }) =>
   render(<ScaleStaff chartStyle="compact" recorderSystem="baroque" showNames showAlternates={false} {...o} />);
@@ -160,6 +162,67 @@ it('line height grows with the tallest stack of alternates', () => {
   expect(h(true)).toBeGreaterThan(h(false) + 3 * 90);
 });
 
+describe('selection (touch layouts)', () => {
+  const scale = buildScale({ inst: 'fl', scale: 'maj', tonicPc: 0, range: 'one', direction: 'up' });
+  const hits = (c: HTMLElement) => [...c.querySelectorAll<SVGRectElement>('[data-note-hit]')];
+  const num = (el: Element, a: string) => Number(el.getAttribute(a));
+
+  it('draws no click columns and no mark without the props (desktop, Play mode, the PDF and print)', () => {
+    const { container } = draw({ inst: 'fl', scale });
+    expect(hits(container)).toHaveLength(0);
+    expect(container.querySelector('[data-mark]')).toBeNull();
+    expect(container.querySelector('[data-selected]')).toBeNull();
+  });
+
+  it('gives each note a column from the line\'s top to the end of its chart, a step wide', () => {
+    const { container } = draw({ inst: 'fl', scale, onSelect: () => {} });
+    const columns = hits(container);
+    expect(columns.map(c => c.getAttribute('data-note-hit'))).toEqual(['0', '1', '2', '3', '4', '5', '6', '7']);
+    const svg = container.querySelector('[data-testid="scale-line"]')!;
+    const top = Number(svg.getAttribute('viewBox')!.split(' ')[1]);
+    for (const c of columns) expect(num(c, 'y')).toBe(top);
+    // The columns tile the line side by side.
+    for (let k = 1; k < columns.length; k++) expect(num(columns[k], 'x')).toBeCloseTo(num(columns[k - 1], 'x') + num(columns[k - 1], 'width'));
+    expect(num(columns[0], 'height')).toBeGreaterThan(100);
+  });
+
+  it('a click in a column reports its note; on the selected note, null', () => {
+    const onSelect = vi.fn();
+    const { container } = draw({ inst: 'fl', scale, selectedIndex: 3, onSelect });
+    fireEvent.click(hits(container)[5]);
+    expect(onSelect).toHaveBeenLastCalledWith(5);
+    fireEvent.click(hits(container)[3]);
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it('marks the selected note as the sheet does, beneath the staff, over the note\'s column', () => {
+    const { container } = draw({ inst: 'fl', scale, selectedIndex: 3, onSelect: () => {} });
+    const marks = container.querySelectorAll('[data-mark="selected"]');
+    expect(marks).toHaveLength(1);
+    const mark = marks[0];
+    // The sheet's mark: the same fill, outline and corners.
+    const sheet = render(<svg><SelectedMarker x={0} columnWidth={40} top={0} /></svg>).container.querySelector('[data-mark]')!;
+    for (const a of ['fill', 'stroke', 'stroke-width', 'rx', 'width']) expect(mark.getAttribute(a)).toBe(sheet.getAttribute(a));
+    // Drawn first: the staff lines and the glyphs stay on top.
+    expect(mark.parentElement!.firstElementChild).toBe(mark);
+    const column = hits(container)[3];
+    expect(num(mark, 'x') + num(mark, 'width') / 2).toBeCloseTo(num(column, 'x') + num(column, 'width') / 2);
+    expect(container.querySelectorAll('[data-selected="true"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-note]')[3]).toHaveAttribute('data-selected', 'true');
+  });
+
+  it('the chart click stays over the chart, above the column', () => {
+    const onSelect = vi.fn();
+    const onChartClick = vi.fn();
+    const { container } = draw({ inst: 'fl', scale, onSelect, onChartClick });
+    const chart = container.querySelector('[data-chart-hit="2"]')!;
+    expect(hits(container)[2].compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(chart);
+    expect(onChartClick).toHaveBeenCalledWith(2);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
 describe('chosen fingerings (overrides)', () => {
   const scale = buildScale({ inst: 'asax', scale: 'maj', tonicPc: 5, range: 'two', direction: 'updown' });   // F major: B♭ has bis / 1+1 / side
   const items: ChooserItem[] = scale.notes.map((n, i) => ({ id: String(i), written: n.written, options: optionsFor('asax', n.written, 'baroque') }));
@@ -311,5 +374,42 @@ describe('scaleLines', () => {
       unmount();
     });
     expect(tallest, 'precondition (fingerings): a line with many wrapped label lines').toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('a scale line format', () => {
+  const share = (860 - headerWidth(0, false)) / 15;
+  const eightWidth = headerWidth(0, false) + 8 * share;
+
+  it('keeps the desktop line: 860 units, 15 notes', () => {
+    expect(scaleFormat(860, 0)).toEqual(DESKTOP_SCALE);
+    expect(scaleFormat(860, -6)).toEqual(DESKTOP_SCALE);
+  });
+
+  it('fits as many notes as keep their desktop share, never fewer than 4', () => {
+    expect(scaleFormat(eightWidth, 0).notesPerLine).toBe(8);
+    expect(scaleFormat(1100, 0)).toEqual({ width: 1100, notesPerLine: Math.floor((1100 - headerWidth(0, false)) / share) });
+    expect(scaleFormat(100, 0).notesPerLine).toBe(4);
+  });
+
+  it('fits a preview: 1:1 from 8 notes up, else 8 notes scaled down', () => {
+    expect(scaleFit(860, 0)).toEqual({ format: DESKTOP_SCALE, zoom: 1 });
+    const small = scaleFit(eightWidth / 2, 0);
+    expect(small.format.notesPerLine).toBe(8);
+    expect(small.zoom).toBeCloseTo(0.5, 2);
+  });
+
+  it('lays a scale out in the format: lines of notesPerLine notes, as wide as the format', () => {
+    const scale = buildScale({ inst: 'fl', scale: 'maj', tonicPc: 0, range: 'one', direction: 'updown' });   // 15 notes
+    expect(scale.notes).toHaveLength(15);
+    const props = { inst: 'fl' as const, scale, chartStyle: 'compact' as const, recorderSystem: 'baroque' as const, showNames: true, showAlternates: false };
+    expect(scaleLines(props).map(l => l.notes)).toEqual([15]);
+    const format = { width: Math.floor(eightWidth), notesPerLine: 8 };
+    expect(scaleLines({ ...props, format }).map(l => l.notes)).toEqual([8, 7]);
+    const { container } = draw({ ...props, format });
+    const boxes = [...container.querySelectorAll<HTMLElement>('[data-line-box]')];
+    expect(boxes).toHaveLength(2);
+    boxes.forEach(b => expect(b.style.width).toBe(`${format.width}px`));
+    expect(container.querySelector('[data-testid="scale-line"]')).toHaveAttribute('width', String(format.width));
   });
 });

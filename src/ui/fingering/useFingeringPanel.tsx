@@ -3,7 +3,7 @@ import { lazyModule, useLazy } from '../../shell/lazy';
 // Its own stylesheet: the page bar loads with the page, the panel's styles only with the panel.
 import s from './FingeringButton.module.css';
 
-export const FINGERING_LOAD_FAILED = 'The fingering panel could not be loaded. Press Fingering or I to try again.';
+export const FINGERING_LOAD_FAILED = 'The fingering panel could not be loaded. Check the connection and try again.';
 
 /** Keys typed here are text: I does not toggle the panel. */
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';

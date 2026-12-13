@@ -165,3 +165,25 @@ test.describe('tablet portrait', () => {
     expect(await fitsWidth(page)).toBe(true);
   });
 });
+
+test('tablet toolbar look: Done in the accent, Sheets tight to its icon, the tool buttons transparent', async ({ page }, info) => {
+  test.skip(projectOf(info) !== 'tablet-landscape', 'the tablet toolbar');
+  await openSampleSheet(page);
+  const bar = page.getByRole('group', { name: 'Sheet tools' });
+  const accent = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--c-accent)';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  const style = (name: string, role: 'button' | 'link', prop: string) =>
+    bar.getByRole(role, { name, exact: true }).evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  expect(await style('Sheets', 'link', 'padding-left')).toBe('4px');
+  await expect.poll(() => style('Listen', 'button', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await style('Play mode', 'button', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  expect(await style('Edit', 'button', 'background-color')).toBe('rgba(0, 0, 0, 0)');
+  await bar.getByRole('button', { name: 'Edit', exact: true }).tap();
+  await expect.poll(() => style('Done', 'button', 'background-color')).toBe(accent);
+});

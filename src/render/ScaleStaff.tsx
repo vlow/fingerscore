@@ -9,15 +9,39 @@ import { FingeringChart, MissingChart } from './FingeringChart';
 import { Glyph, glyphInk } from './Glyph';
 import { HEADER, headerWidth, SHEET } from './layout';
 import { TEXT_EM_PER_CHAR } from './lyrics';
-import { ACCIDENTAL_GAP, FONT, LedgerLines, missingType, NoteHead, yOfPos } from './NoteView';
+import { ACCIDENTAL_GAP, FONT, LedgerLines, missingType, NoteHead, SelectedMarker, yOfPos } from './NoteView';
 import styles from './ScaleStaff.module.css';
 import { FLAT_POS, SHARP_POS } from './SystemView';
 import { usePalette } from './palette';
 
-export const NOTES_PER_LINE = 15;
+/** The width of a scale line in units and how many notes it holds. */
+export interface ScaleFormat { width: number; notesPerLine: number }
+
+/** The desktop page, the PDF and print: 860 units, 15 notes. */
+export const DESKTOP_SCALE: ScaleFormat = { width: SHEET.systemWidth, notesPerLine: 15 };
+
+const MIN_NOTES = 4;                                // fewest notes a line holds
+const PREVIEW_NOTES = 8;                            // an octave: the fewest a preview shows 1:1
+
+/** The width of a note's share on the desktop line, after the header of a key with `sig` accidentals. */
+const noteShare = (sig: number) => (DESKTOP_SCALE.width - headerWidth(sig, false)) / DESKTOP_SCALE.notesPerLine;
+
+/** A line `width` units wide, holding as many notes as keep their desktop share (at least 4). */
+export function scaleFormat(width: number, sig: number): ScaleFormat {
+  const notes = Math.floor((width - headerWidth(sig, false)) / noteShare(sig) + 1e-9);   // 1e-9: float noise at an exact fit
+  return { width: Math.floor(width), notesPerLine: Math.max(MIN_NOTES, notes) };
+}
+
+/** A format for `available` units: 1:1 when it holds 8 notes or more, else 8 notes, scaled down to fit. */
+export function scaleFit(available: number, sig: number): { format: ScaleFormat; zoom: number } {
+  const format = scaleFormat(available, sig);
+  if (format.notesPerLine >= PREVIEW_NOTES) return { format, zoom: 1 };
+  const width = Math.ceil(headerWidth(sig, false) + PREVIEW_NOTES * noteShare(sig));
+  return { format: { width, notesPerLine: PREVIEW_NOTES }, zoom: available / width };
+}
 
 const WHOLE = 4 * TPQ;                              // ticks of a whole note
-const { systemWidth: WIDTH, staffTop, staffBottom } = SHEET;
+const { staffTop, staffBottom } = SHEET;
 const STAFF_H = staffBottom - staffTop + 1;
 const CLEF_REACH = 20;                              // Bravura clef ink: about 14px above the top line, 18px below the bottom line
 const HEAD_REACH = 6;                               // notehead half height plus stroke
@@ -64,14 +88,15 @@ function OptionName(p: { text: string; x: number; y: number; maxChars: number })
 
 interface LineProps {
   notes: Placed[]; sig: number; last: boolean; kind: Instrument['kind']; chartStyle: 'compact' | 'full';
-  showNames: boolean; showAlternates: boolean; line: number; renderUnderChart?: ScaleChartSlot; onChartClick?(index: number): void;
+  showNames: boolean; showAlternates: boolean; line: number; format: ScaleFormat; renderUnderChart?: ScaleChartSlot; onChartClick?(index: number): void;
+  selectedIndex?: number | null; onSelect?(index: number | null): void;
 }
 
 /** Where everything of one scale line sits, in the line's own coordinates; `height` is the line's drawn height in units. */
 function layoutLine(p: LineProps) {
   const header = headerWidth(p.sig, false);
-  const step = (WIDTH - header) / NOTES_PER_LINE;
-  const end = p.last ? header + step * p.notes.length : WIDTH;
+  const step = (p.format.width - header) / p.format.notesPerLine;
+  const end = p.last ? header + step * p.notes.length : p.format.width;
   const xOf = (k: number) => header + step * (k + 0.5);
   const ys = p.notes.map(n => yOfPos(staffPos(n.note.spelled)));
   const top = Math.floor(Math.min(staffTop - CLEF_REACH, ...ys.map(y => y - HEAD_REACH - 4)));
@@ -99,19 +124,22 @@ function layoutLine(p: LineProps) {
   return { header, step, end, xOf, ys, top, nameY, chartY, maxChars, stacks, height: bottom - top };
 }
 
-/** One scale line: clef, key signature, up to 15 whole notes, and under each its name and fingering stack. */
+/** One scale line: clef, key signature, up to a line's whole notes, and under each its name and fingering stack. */
 function ScaleLine(p: LineProps) {
   const pal = usePalette();
   const { end, step, xOf, ys, top, nameY, chartY, maxChars, stacks, height } = layoutLine(p);
+  const width = p.format.width;
   const nAcc = Math.abs(p.sig);
   const sigPos = p.sig > 0 ? SHARP_POS : FLAT_POS;
 
   const slot = p.renderUnderChart;
+  const selected = p.notes.findIndex(n => n.index === p.selectedIndex);
   return (
-    <div className={styles.lineBox} data-line-box="" data-play-line="" style={{ width: WIDTH, height }}>
+    <div className={styles.lineBox} data-line-box="" data-play-line="" style={{ width, height }}>
       <p className={styles.srOnly}>{p.notes.map(n => n.note.spelled.name + (n.note.state === 'ext' ? ' (extended)' : '')).join(', ')}</p>
       <svg data-testid="scale-line" aria-hidden="true" className={styles.line}
-        width={WIDTH} height={height} viewBox={`0 ${top} ${WIDTH} ${height}`}>
+        width={width} height={height} viewBox={`0 ${top} ${width} ${height}`}>
+        {selected >= 0 && <SelectedMarker x={xOf(selected)} columnWidth={step} top={top} bottom={chartY + CHART_H} />}
         {[0, 1, 2, 3, 4].map(i => <rect key={i} x={0} y={staffTop + 10 * i} width={end} height={1} fill={pal.staff} />)}
         <rect x={0} y={staffTop} width={1} height={STAFF_H} fill={pal.ink} />
         <g data-clef=""><Glyph name="trebleClef" x={HEADER.clefInset} y={staffBottom} /></g>
@@ -129,7 +157,7 @@ function ScaleLine(p: LineProps) {
           const color = ext ? pal.warning : pal.ink;
           const acc = n.note.accidental;
           return (
-            <g key={n.index} data-note="" data-state={n.note.state}>
+            <g key={n.index} data-note="" data-state={n.note.state} data-selected={k === selected ? 'true' : undefined}>
               <LedgerLines pos={staffPos(n.note.spelled)} x={x} />
               <NoteHead d={WHOLE} x={x} y={y} color={color} />
               {acc && <g data-acc={acc}><Glyph name={acc} x={x - ACCIDENTAL_GAP - glyphInk(acc).right} y={y} fill={color} /></g>}
@@ -149,6 +177,11 @@ function ScaleLine(p: LineProps) {
             </g>
           );
         })}
+        {/* Each note's column, from the line's top to the end of its stack: a click selects the note, on the selected one unselects it (touch). */}
+        {p.onSelect && p.notes.map((n, k) => (
+          <rect key={`hit-${n.index}`} data-note-hit={n.index} x={xOf(k) - step / 2} y={top} width={step} height={stacks[k].bottom - top}
+            fill="transparent" style={{ cursor: 'pointer' }} onClick={() => p.onSelect?.(k === selected ? null : n.index)} />
+        ))}
         {/* Over each note's chart: a click opens the note's fingering on the instrument (the Scales page). */}
         {p.onChartClick && p.notes.map((n, k) => (
           <rect key={`chart-${n.index}`} data-chart-hit={n.index} x={xOf(k) - step / 2} y={chartY} width={step} height={CHART_H}
@@ -181,6 +214,15 @@ export interface ScaleStaffProps {
   renderUnderChart?: ScaleChartSlot;
   /** A click on a note's chart, by note index (the Scales page's Fingering panel). */
   onChartClick?(index: number): void;
+  /** The selected note's index, marked as the sheet marks its selected note (touch layouts). */
+  selectedIndex?: number | null;
+  /**
+   * A click in a note's column, by note index; on the selected note, null. Without it the line has no click columns
+   * (the desktop page, Play mode, the PDF and print).
+   */
+  onSelect?(index: number | null): void;
+  /** The line's width and notes per line; the desktop page, the PDF and print pass none and get DESKTOP_SCALE. */
+  format?: ScaleFormat;
 }
 
 /** The lines of a scale in order, each with its drawn height in units, its number of notes and a function that renders it; the page, Play mode and the PDF use these. */
@@ -190,11 +232,13 @@ export function scaleLines(p: ScaleStaffProps): { height: number; notes: number;
   const fingerings = scaleFingerings(p.inst, p.scale.notes, p.recorderSystem, p.overrides ?? {});
   const placed: Placed[] = p.scale.notes.map((note, index) => ({ note, index, ...fingerings[index] }));
   const lines: { height: number; notes: number; render(): JSX.Element }[] = [];
-  for (let i = 0; i < placed.length; i += NOTES_PER_LINE) {
+  const format = p.format ?? DESKTOP_SCALE;
+  for (let i = 0; i < placed.length; i += format.notesPerLine) {
     const line = lines.length;
     const props: LineProps = {
-      notes: placed.slice(i, i + NOTES_PER_LINE), sig: p.scale.sig, last: i + NOTES_PER_LINE >= placed.length, kind, chartStyle: p.chartStyle,
-      showNames: p.showNames, showAlternates: p.showAlternates, line, renderUnderChart: p.renderUnderChart, onChartClick: p.onChartClick,
+      notes: placed.slice(i, i + format.notesPerLine), sig: p.scale.sig, last: i + format.notesPerLine >= placed.length, kind, chartStyle: p.chartStyle,
+      showNames: p.showNames, showAlternates: p.showAlternates, line, format, renderUnderChart: p.renderUnderChart, onChartClick: p.onChartClick,
+      selectedIndex: p.selectedIndex, onSelect: p.onSelect,
     };
     lines.push({ height: layoutLine(props).height, notes: props.notes.length, render: () => <ScaleLine {...props} /> });
   }

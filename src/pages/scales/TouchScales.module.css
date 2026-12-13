@@ -1,0 +1,197 @@
+/*
+ * The Scales page on a phone or a tablet (design 4). Touch targets are at least 44 px; the phone's Play mode button 52 px.
+ * The tablet's toolbar, column and inspector come from ../../ui/touch/TabletPage.module.css.
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* On the phone: the instrument menu under the frame's title, and More at the end of its line. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -8px;
+}
+
+.more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--c-accent);
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Each at its own height: the instrument field, first on the tablet, keeps the desktop bar's flex basis otherwise. */
+.controls > * {
+  flex: none;
+}
+
+/* On the tablet a hairline parts the scale types from the keys. */
+.split {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-border);
+}
+
+/* The tablet's toolbar: Play mode is the one filled button. "button." outranks .tool whichever chunk's CSS loads last. */
+.playTool {
+  composes: tool from '../../ui/touch/TabletPage.module.css';
+}
+
+button.playTool {
+  margin-right: 4px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+}
+
+button.playTool:hover {
+  background: var(--c-accent-hover);
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+[aria-pressed='true'] > .face > span {
+  color: var(--c-accent-hover);
+}
+
+/* The folded settings: each control on its own line, each at least 44 px tall. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings > :is(div, label) {
+  flex: none;
+}
+
+.settings label {
+  min-height: 44px;
+}
+
+.settings button:is([role='radio'], [type='button']) {
+  min-height: 44px;
+}
+
+.play {
+  display: inline-flex;
+  flex: none;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 12px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.play:hover {
+  background: var(--c-accent-hover);
+}
+
+/*
+ * The preview's content box is the width the scale's lines fill (useScaleFit measures it): the paper reaches out over
+ * the box's padding by the same amount, so its own padding lines up with the box's content.
+ */
+.preview {
+  min-width: 0;
+  padding: 0 16px;
+}
+
+.preview > section {
+  width: auto;
+  margin: 0 -16px;
+  padding: 20px 16px 16px;
+}
+
+/* Fewer than 8 notes a line would not fit 1:1: the lines keep 8 notes and scale down (design 5). */
+.preview [data-line-box] {
+  zoom: var(--scale-zoom, 1);
+}
+
+/* More's items, as the sheet's More menu has them (sheetMenus.module.css). */
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--c-border);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:disabled {
+  color: var(--c-subtle);
+  cursor: progress;
+}
+
+.grow {
+  flex: 1 1 0;
+}
+
+.meta {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+.printOnly {
+  display: none;
+}
+
+@media print {
+  .printOnly {
+    display: block;
+  }
+}

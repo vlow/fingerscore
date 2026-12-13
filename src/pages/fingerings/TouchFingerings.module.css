@@ -1,0 +1,64 @@
+/* The Fingerings page on a phone or a tablet (design 6). Touch targets are at least 44 px. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* On the tablet: the column under the toolbar. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 24px 30px;
+}
+
+/* The tablet's note chips: a dot marks a note with more than one fingering, a shade one above the normal range. */
+.extended {
+  background: var(--c-warning-bg);
+}
+
+.dot,
+.noDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+
+.dot {
+  background: currentColor;
+}
+
+/* On the phone: the instrument menu under the frame's large title. */
+.top {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: -8px;
+}
+
+/* The folded settings: each control on its own line, each at least 44 px tall. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings button[role='radio'] {
+  min-height: 44px;
+}
+
+/* The note's fingering in one white card. */
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+}

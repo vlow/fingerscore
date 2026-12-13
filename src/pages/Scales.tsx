@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { hasSatellites, legend, type RecorderSystem } from '../domain/fingerings';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { hasSatellites, type RecorderSystem } from '../domain/fingerings';
 import { SCALE_TEMPO } from '../domain/playMode';
 import { displayName, FAMILIES, familyMembers, inst, ORDER } from '../domain/instruments';
 import {
@@ -7,44 +7,51 @@ import {
   type ScaleRange,
 } from '../domain/scales';
 import type { InstId } from '../domain/types';
-import { ScaleStaff, scaleLines, type ScaleStaffProps } from '../render/ScaleStaff';
-import { requestScalePdf, scalePdfModule } from '../pdf/request';
-import { intentProps } from '../shell/lazy';
+import { scaleFormat, scaleLines, type ScaleStaffProps } from '../render/ScaleStaff';
+import { DESKTOP_FORMAT, type LineFormat } from '../render/layout';
+import type { PlayContent } from '../ui/PlayMode';
+import { requestScalePdf } from '../pdf/request';
+import { isTouchLayout, useFormFactor } from '../shell/formFactor';
+import { intentProps, lazyModule, lazyView } from '../shell/lazy';
 import { readJSON, writeJSON } from '../shell/storage';
 import { useApp } from '../state/store';
 import { Segmented } from '../ui/Segmented';
 import { usePdfJob } from '../ui/usePdfJob';
 import { PLAY_MODE_LOAD_FAILED, playModeModule, usePlayModeLoad } from '../ui/usePlayModeLoad';
-import { FINGERING_LOAD_FAILED, FingeringButton, useFingeringKey, useFingeringPanel } from '../ui/fingering/useFingeringPanel';
+import { FINGERING_LOAD_FAILED, useFingeringKey, useFingeringPanel } from '../ui/fingering/useFingeringPanel';
 import { useScaleAlternatives } from './scales/useScaleAlternatives';
-import { usePaper } from '../shell/theme';
+import DesktopScales from './scales/DesktopScales';
+import { ScalePaper } from './scales/ScalePaper';
+import { BY, DIRECTIONS, RANGES, summaryOf, type KeysBy, type ScalesParts } from './scales/scalesParts';
 import '../styles/print.css';
 import s from './Scales.module.css';
+import sr from '../styles/srOnly.module.css';
 
 const KEY = 'fingerscore.scales';
 
-type KeysBy = 'read' | 'sound';
+/** The phone and tablet layout is a chunk of its own (design 4): the desktop never loads it. */
+export const touchScalesModule = lazyModule(() => import('./scales/TouchScales').then(m => m.default));
+const TouchScales = lazyView(touchScalesModule);
+
 interface Settings {
   inst: InstId; scale: ScaleId; tonicPc: number; sharp: boolean; range: ScaleRange; direction: ScaleDirection; by: KeysBy;
   chartStyle: 'compact' | 'full'; recorderSystem: RecorderSystem; showAlternates: boolean; showNames: boolean;
   /** The player's fingering picks: note index in the scale's sequence → option index. */
   overrides: Record<number, number>;
+  /** Whether the touch layout's folded settings are open (design 4.2). */
+  touchSettingsOpen: boolean;
 }
 
 /** Settings that change the note sequence or its fingering tables: a change clears the picks. */
 const SEQUENCE: (keyof Settings)[] = ['inst', 'scale', 'tonicPc', 'sharp', 'range', 'direction', 'recorderSystem'];
 
-const RANGES: { value: ScaleRange; content: string }[] = [
-  { value: 'one', content: '1 octave' }, { value: 'two', content: '2 octaves' }, { value: 'all', content: 'Whole range' },
-];
-const DIRECTIONS: { value: ScaleDirection; content: string }[] = [{ value: 'up', content: 'Up' }, { value: 'updown', content: 'Up & down' }];
-const BY: { value: KeysBy; content: string }[] = [{ value: 'read', content: 'You read' }, { value: 'sound', content: 'Sounds in' }];
 const CHART_STYLES: { value: Settings['chartStyle']; content: string }[] = [
   { value: 'compact', content: 'Compact' }, { value: 'full', content: 'Full key map' },
 ];
 const SYSTEMS: { value: RecorderSystem; content: string }[] = [{ value: 'baroque', content: 'Baroque' }, { value: 'german', content: 'German fingering' }];
 
 const capitalised = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const SCALE_TYPES = SCALE_IDS.map(value => ({ value, content: capitalised(scaleName(value)) }));
 
 /** A stored field when it is one of the allowed values, else the fallback. */
 function pick<T>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -69,6 +76,7 @@ function load(preferred: InstId): Settings {
     showAlternates: bool(r.showAlternates, false),
     showNames: bool(r.showNames, true),
     overrides: {},
+    touchSettingsOpen: bool(r.touchSettingsOpen, false),
   };
   // A pick is kept only when its key is a note index of the rebuilt scale, its option index is valid for that note and
   // it differs from the automatic choice (which would count as changed without changing anything).
@@ -83,29 +91,14 @@ function load(preferred: InstId): Settings {
   return st;
 }
 
-/**
- * The scale on paper: caption, staves and legend. On the page the staves carry the alternatives pills and the paper
- * is what prints; Play mode shows the same paper with the player's picks and no pills.
- */
-function ScalePaper({ caption, staff, page = false }: { caption: string; staff: ScaleStaffProps; page?: boolean }) {
-  const { paper } = usePaper();
-  return (
-    <section aria-label="Scale" className={s.paper} data-print-scale={page ? '' : undefined} data-paper={paper}>
-      <h2 className={s.caption}>{caption}</h2>
-      <ScaleStaff {...staff} />
-      <footer className={s.legend}>
-        <span>{legend(staff.inst)}</span>
-        <span>fingerscore.eu</span>
-      </footer>
-    </section>
-  );
-}
-
 /** The Scales page (design 4.4): one control card, the notice, and the scale on paper. */
 export default function Scales() {
   const [st, setSt] = useState<Settings>(() => load(useApp.getState().instId));
+  // The note selected in a touch layout's preview (design 4.4): UI state, not stored; a new note sequence clears it.
+  const [selected, setSelected] = useState<number | null>(null);
   const set = (patch: Partial<Settings>) => {
     if (SEQUENCE.some(k => k in patch)) closeAlt(false);
+    if (SEQUENCE.some(k => k in patch && patch[k] !== st[k])) setSelected(null);
     setSt(prev => {
       const reset = SEQUENCE.some(k => k in patch && patch[k] !== prev[k]);
       return { ...prev, ...patch, ...(reset ? { overrides: {} } : {}) };
@@ -119,6 +112,8 @@ export default function Scales() {
   });
   useEffect(() => { writeJSON('local', KEY, st); }, [st]);
 
+  const formFactor = useFormFactor();
+  const touch = isTouchLayout(formFactor);
   const pdf = usePdfJob();
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState('');
@@ -129,6 +124,11 @@ export default function Scales() {
   const [panelIndex, setPanelIndex] = useState(0);
   const fingeringButton = useRef<HTMLButtonElement>(null);
   const openPanel = (index: number) => { setPanelIndex(index); fingering.show(); };
+  // ‹ › in the panel: in a touch layout the selection moves with it, as on the sheet.
+  const step = (index: number) => {
+    setPanelIndex(index);
+    if (touch) setSelected(index);
+  };
   const { closeAlt, renderUnderChart } = useScaleAlternatives(i.kind, st.chartStyle, pickFingering, openPanel);
   const transposing = isKeyTransposing(st.inst);
   const name = scaleName(st.scale);
@@ -145,7 +145,6 @@ export default function Scales() {
     () => ({ inst: st.inst, scale, chartStyle: st.chartStyle, recorderSystem: st.recorderSystem, showNames: st.showNames, showAlternates: st.showAlternates, overrides: st.overrides }),
     [st.inst, scale, st.chartStyle, st.recorderSystem, st.showNames, st.showAlternates, st.overrides],
   );
-  const playLines = useMemo(() => scaleLines(staff).map(l => ({ beats: l.notes, height: l.height })), [staff]);
   const [performing, setPerforming] = useState(false);
   const playModeButton = useRef<HTMLButtonElement>(null);
   const { value: PlayMode, failed: playModeFailed, request: enterPlayMode } = usePlayModeLoad(() => {
@@ -153,13 +152,22 @@ export default function Scales() {
     fingering.close();
     setPerforming(true);
   });
+  // On touch the mark and the Fingering card agree: I opens the card on the marked note. On the tablet closing the card
+  // clears the mark; the phone's Note sheet keeps it, as on the sheet page.
+  const clearsMark = touch && formFactor !== 'phone';
   const toggleFingering = () => {
-    if (fingering.wanted) fingering.close();
-    else openPanel(panelIndex);
+    if (fingering.wanted) {
+      fingering.close();
+      if (clearsMark) setSelected(null);
+    } else {
+      openPanel(panelIndex);
+      if (touch) setSelected(panelIndex);
+    }
   };
   useFingeringKey(!performing, toggleFingering);
   const closeFingering = () => {
     fingering.close();
+    if (clearsMark) setSelected(null);
     fingeringButton.current?.focus();
   };
   const panelNotes = useMemo(() => scale.notes.map((n, k) => ({
@@ -182,6 +190,15 @@ export default function Scales() {
   const current = chips.find(c => c.writtenPc === st.tonicPc && c.sharp === st.sharp) ?? chips.find(c => c.writtenPc === st.tonicPc)!;
   const caption = `${displayName(i)} · ${scale.tonic} ${name}` + (transposing ? ` · sounds ${current.concert} ${name}` : '');
 
+  // Play mode asks for the scale at its line format: the desktop's gives today's 15 notes on today's paper, a touch
+  // layout's fills the width, and so does its paper.
+  const playContent = useCallback((format: LineFormat): PlayContent => {
+    const fitted = { ...staff, format: scaleFormat(format.systemWidth, scale.sig) };
+    return {
+      node: <ScalePaper caption={caption} staff={fitted} fill={format !== DESKTOP_FORMAT} />,
+      lines: scaleLines(fitted).map(l => ({ beats: l.notes, height: l.height })),
+    };
+  }, [staff, scale.sig, caption]);
   async function downloadPdf() {
     closeAlt(false);
     setPdfProgress('');
@@ -194,6 +211,10 @@ export default function Scales() {
     if (done?.error) setPdfError(done.error);
   }
 
+  const setKey = (id: string) => {
+    const c = chips.find(k => chipId(k) === id)!;
+    set({ tonicPc: c.writtenPc, sharp: c.sharp });
+  };
   const chipOptions = chips.map(c => {
     if (!transposing) return { value: chipId(c), content: <span className={s.chipMain}>{c.written}</span>, name: c.written };
     const [lead, sub] = by === 'read' ? [c.written, `sounds ${c.concert}`] : [c.concert, `you read ${c.written}`];
@@ -204,136 +225,149 @@ export default function Scales() {
     };
   });
 
-  return (
-    <div className={s.page}>
-      {performing && PlayMode && (
-        <PlayMode lines={playLines} tempo={SCALE_TEMPO} timeSig={[4, 4]} onExit={() => setPerforming(false)}>
-          <ScalePaper caption={caption} staff={staff} />
-        </PlayMode>
-      )}
-      <div className={s.head} data-print-hide="">
-        <h1 className={s.h1}>Scales with fingerings</h1>
-        <div className={s.buttons}>
-          <FingeringButton ref={fingeringButton} open={fingering.wanted} onToggle={toggleFingering} />
-          <button ref={playModeButton} type="button" className={s.plain} {...intentProps(playModeModule)}
-            title="Show only the scale, full screen, with page turning and auto-scroll." onClick={enterPlayMode}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 4h16v11H4z" /><path d="M12 15v5" /><path d="M8 20h8" />
-            </svg>
-            Play mode
-          </button>
-          <button type="button" className={s.primary} data-primary="" aria-disabled={pdf.busy} {...intentProps(scalePdfModule)} onClick={() => { if (!pdf.busy) void downloadPdf(); }}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M7 10l5 5 5-5" /><path d="M12 15V3" />
-            </svg>
-            {pdf.busy ? 'Preparing PDF…' : 'Download PDF'}
-          </button>
-          <button type="button" className={s.plain} onClick={() => window.print()}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 9V3h12v6" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v7H6z" />
-            </svg>
-            Print
-          </button>
-        </div>
-      </div>
-
-      <div className={s.card} data-print-hide="">
-        <div className={s.row}>
-          <div className={s.field}>
-            <label htmlFor="scales-inst" className={s.label}>Instrument</label>
-            <select id="scales-inst" className={s.select} value={st.inst} onChange={e => set({ inst: e.target.value as InstId })}>
-              {FAMILIES.map(f => (
-                <optgroup key={f} label={f}>
-                  {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-          <div className={s.field}>
-            <label htmlFor="scales-scale" className={s.label}>Scale</label>
-            <select id="scales-scale" className={s.select} value={st.scale} onChange={e => set({ scale: e.target.value as ScaleId })}>
-              {SCALE_IDS.map(id => <option key={id} value={id}>{capitalised(scaleName(id))}</option>)}
-            </select>
-          </div>
-          <div className={`${s.field} ${s.range}`}>
-            <span className={s.label} aria-hidden="true">Range</span>
-            <Segmented label="Range" value={st.range} options={RANGES} onChange={range => set({ range })} />
-          </div>
-          <div className={`${s.field} ${s.direction}`}>
-            <span className={s.label} aria-hidden="true">Direction</span>
-            <Segmented label="Direction" value={st.direction} options={DIRECTIONS} onChange={direction => set({ direction })} />
-          </div>
-        </div>
-
-        <div className={s.keys}>
-          <div className={s.keysHead}>
-            <span className={s.label} aria-hidden="true">Key</span>
-            {transposing && (
-              <div className={s.inline}>
-                <span className={s.inlineLabel} aria-hidden="true">Name keys by</span>
-                <Segmented label="Name keys by" size="small" value={st.by} options={BY} onChange={v => set({ by: v })} />
-              </div>
-            )}
-          </div>
-          <Segmented label="Key" size="chip" value={chipId(current)} options={chipOptions} onChange={id => { const c = chips.find(k => chipId(k) === id)!; set({ tonicPc: c.writtenPc, sharp: c.sharp }); }} />
-        </div>
-
-        <div className={s.row}>
-          {hasSatellites(i.kind) && (
-            <div className={s.inline}>
-              <span className={s.inlineLabel} aria-hidden="true">Charts:</span>
-              <Segmented label="Chart style" size="small" value={st.chartStyle} options={CHART_STYLES} onChange={chartStyle => set({ chartStyle })} />
-            </div>
-          )}
-          {i.kind === 'rec' && (
-            <div className={s.inline}>
-              <span className={s.inlineLabel} aria-hidden="true">Fingering:</span>
-              <Segmented label="Recorder system" size="small" value={st.recorderSystem} options={SYSTEMS}
-                onChange={recorderSystem => set({ recorderSystem })} />
-            </div>
-          )}
-          <label className={s.check}>
-            <input type="checkbox" checked={st.showAlternates} onChange={e => set({ showAlternates: e.target.checked })} />
-            Show alternate fingerings
-          </label>
-          <label className={s.check}>
-            <input type="checkbox" checked={st.showNames} onChange={e => set({ showNames: e.target.checked })} />
-            Note names
-          </label>
-        </div>
-
-        {withAlternates > 0 && (
-          <div className={s.alts}>
-            <span>
-              {withAlternates} {withAlternates === 1 ? 'note has' : 'notes have'} alternate fingerings · {changed} changed by you
-            </span>
-            {changed > 0 && (
-              <button type="button" className={s.reset} onClick={() => { closeAlt(false); set({ overrides: {} }); }}>Reset all to auto</button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {pdfError && <p role="alert" className={s.pdfError} data-print-hide="">{pdfError}</p>}
-      {playModeFailed && <p role="alert" className={s.pdfError} data-print-hide="">{PLAY_MODE_LOAD_FAILED}</p>}
-      {fingering.failed && <p role="alert" className={s.pdfError} data-print-hide="">{FINGERING_LOAD_FAILED}</p>}
-
-      {/* The live region stays mounted so screen readers announce a notice when it appears. */}
-      <div role="status" className={s.status} data-print-hide="">
-        {scale.notice && <div className={s.notice}>{scale.notice}</div>}
-        {pdfProgress && <div>{pdfProgress}</div>}
-      </div>
-
-      <div className={s.withPanel}>
-        <div className={s.scroll}>
-          <ScalePaper caption={caption} staff={{ ...staff, renderUnderChart, onChartClick: openPanel }} page />
-        </div>
-        {fingering.open && fingering.Panel && !performing && panelNotes.length > 0 && (
-          <fingering.Panel inst={st.inst} recorderSystem={st.recorderSystem} notes={panelNotes} arrowKeys
-            currentId={String(Math.min(panelIndex, panelNotes.length - 1))} onStep={id => setPanelIndex(Number(id))}
-            onPick={(id, option) => pickFingering(Number(id), option)} onClose={closeFingering} />
-        )}
-      </div>
+  const keysBy = transposing && (
+    <div className={s.inline}>
+      <span className={s.inlineLabel} aria-hidden="true">Name keys by</span>
+      <Segmented label="Name keys by" size="small" value={st.by} options={BY} onChange={v => set({ by: v })} />
     </div>
   );
+  const parts: ScalesParts = {
+    caption,
+    staff,
+    sig: scale.sig,
+    instrument: selectClass => {
+      const select = (
+        <select id="scales-inst" className={selectClass ?? s.select} value={st.inst} onChange={e => set({ inst: e.target.value as InstId })}>
+          {FAMILIES.map(f => (
+            <optgroup key={f} label={f}>
+              {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      );
+      // A layout's own look: the label for screen readers only, the select without the field around it.
+      if (selectClass) return <><label htmlFor="scales-inst" className={sr.srOnly}>Instrument</label>{select}</>;
+      return <div className={s.field}><label htmlFor="scales-inst" className={s.label}>Instrument</label>{select}</div>;
+    },
+    instrumentName: inst(st.inst).name,
+    scaleType: (
+      <div className={s.field}>
+        <label htmlFor="scales-scale" className={s.label}>Scale</label>
+        <select id="scales-scale" className={s.select} value={st.scale} onChange={e => set({ scale: e.target.value as ScaleId })}>
+          {SCALE_TYPES.map(o => <option key={o.value} value={o.value}>{o.content}</option>)}
+        </select>
+      </div>
+    ),
+    scaleTypes: SCALE_TYPES,
+    scaleId: st.scale,
+    setScale: id => set({ scale: id }),
+    keys: (
+      <div className={s.keys}>
+        <div className={s.keysHead}>
+          <span className={s.label} aria-hidden="true">Key</span>
+          {keysBy}
+        </div>
+        <Segmented label="Key" size="chip" value={chipId(current)} options={chipOptions} onChange={setKey} />
+      </div>
+    ),
+    keysBy,
+    keyChips: chipOptions.map(o => ({ id: o.value, name: o.name, content: o.content })),
+    keyId: chipId(current),
+    setKey,
+    range: (
+      <div className={`${s.field} ${s.range}`}>
+        <span className={s.label} aria-hidden="true">Range</span>
+        <Segmented label="Range" value={st.range} options={RANGES} onChange={range => set({ range })} />
+      </div>
+    ),
+    direction: (
+      <div className={`${s.field} ${s.direction}`}>
+        <span className={s.label} aria-hidden="true">Direction</span>
+        <Segmented label="Direction" value={st.direction} options={DIRECTIONS} onChange={direction => set({ direction })} />
+      </div>
+    ),
+    options: (
+      <>
+        {hasSatellites(i.kind) && (
+          <div className={s.inline}>
+            <span className={s.inlineLabel} aria-hidden="true">Charts:</span>
+            <Segmented label="Chart style" size="small" value={st.chartStyle} options={CHART_STYLES} onChange={chartStyle => set({ chartStyle })} />
+          </div>
+        )}
+        {i.kind === 'rec' && (
+          <div className={s.inline}>
+            <span className={s.inlineLabel} aria-hidden="true">Fingering:</span>
+            <Segmented label="Recorder system" size="small" value={st.recorderSystem} options={SYSTEMS}
+              onChange={recorderSystem => set({ recorderSystem })} />
+          </div>
+        )}
+        <label className={s.check}>
+          <input type="checkbox" checked={st.showAlternates} onChange={e => set({ showAlternates: e.target.checked })} />
+          Show alternate fingerings
+        </label>
+        <label className={s.check}>
+          <input type="checkbox" checked={st.showNames} onChange={e => set({ showNames: e.target.checked })} />
+          Note names
+        </label>
+      </>
+    ),
+    alternates: withAlternates > 0 && (
+      <div className={s.alts}>
+        <span>
+          {withAlternates} {withAlternates === 1 ? 'note has' : 'notes have'} alternate fingerings · {changed} changed by you
+        </span>
+        {changed > 0 && (
+          <button type="button" className={s.reset} onClick={() => { closeAlt(false); set({ overrides: {} }); }}>Reset all to auto</button>
+        )}
+      </div>
+    ),
+    settingsOpen: st.touchSettingsOpen,
+    setSettingsOpen: touchSettingsOpen => set({ touchSettingsOpen }),
+    summary: summaryOf({ range: st.range, direction: st.direction, by }, transposing),
+    notices: (
+      <>
+        {pdfError && <p role="alert" className={s.pdfError} data-print-hide="">{pdfError}</p>}
+        {playModeFailed && <p role="alert" className={s.pdfError} data-print-hide="">{PLAY_MODE_LOAD_FAILED}</p>}
+        {fingering.failed && <p role="alert" className={s.pdfError} data-print-hide="">{FINGERING_LOAD_FAILED}</p>}
+
+        {/* The live region stays mounted so screen readers announce a notice when it appears. */}
+        <div role="status" className={s.status} data-print-hide="">
+          {scale.notice && <div className={s.notice}>{scale.notice}</div>}
+          {pdfProgress && <div>{pdfProgress}</div>}
+        </div>
+      </>
+    ),
+    playMode: {
+      node: performing && PlayMode && (
+        <PlayMode tempo={SCALE_TEMPO} timeSig={[4, 4]} sig={scale.sig} onExit={() => setPerforming(false)}>
+          {playContent}
+        </PlayMode>
+      ),
+      enter: enterPlayMode,
+      buttonRef: playModeButton,
+      intent: intentProps(playModeModule),
+    },
+    pdf: { busy: pdf.busy, download: () => { void downloadPdf(); } },
+    print: () => window.print(),
+    fingering: {
+      wanted: fingering.wanted,
+      toggle: toggleFingering,
+      buttonRef: fingeringButton,
+      close: closeFingering,
+      noteName: panelNotes.length > 0 ? panelNotes[Math.min(panelIndex, panelNotes.length - 1)].name : '',
+      panel: variant => fingering.open && fingering.Panel && !performing && panelNotes.length > 0 && (
+        <fingering.Panel inst={st.inst} recorderSystem={st.recorderSystem} notes={panelNotes} arrowKeys
+          variant={variant === 'panel' ? undefined : variant}
+          currentId={String(Math.min(panelIndex, panelNotes.length - 1))} onStep={id => step(Number(id))}
+          onPick={(id, option) => pickFingering(Number(id), option)} onClose={closeFingering} />
+      ),
+    },
+    renderUnderChart,
+    openPanel,
+    selected,
+    select: setSelected,
+  };
+  // The page's only branch on the form factor.
+  if (touch) return <TouchScales parts={parts} phone={formFactor === 'phone'} />;
+  return <DesktopScales parts={parts} />;
 }

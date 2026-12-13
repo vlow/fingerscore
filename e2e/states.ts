@@ -259,11 +259,17 @@ const RAW: AppState[] = [
   },
   {
     id: 'scales-fingering-panel',
-    landmark: page => page.getByRole('complementary', { name: 'Fingering' }),
+    // Docked beside the scale on the desktop, in the inspector on the tablets, in the Note sheet on the phone.
+    landmark: page => page.getByRole('complementary', { name: 'Fingering' })
+      .or(page.getByRole('complementary', { name: 'Inspector' }).locator('[data-fingering-panel]'))
+      .or(page.getByRole('dialog', { name: / · fingering$/ })),
     open: async page => {
       await clean(page, '/scales');
       await expect(scalesPage(page)).toBeVisible();
-      await page.getByRole('button', { name: 'Fingering', exact: true }).click();
+      const button = page.getByRole('button', { name: 'Fingering', exact: true });
+      // The phone and the tablets have no Fingering button: a tap in a note's column opens its fingering (design 4.4).
+      if (await button.count() > 0) await button.click();
+      else await page.locator('[data-note-hit]').first().click();
     },
   },
   {
@@ -334,6 +340,29 @@ const PHONE_RAW: AppState[] = [
   },
 ];
 
+/** The Scales and Fingerings pages of the phone and the tablets with their folded settings open (an alto sax has settings on both). */
+const TOUCH_RAW: AppState[] = [
+  {
+    id: 'touch-scales-settings',
+    landmark: page => page.getByText('Name keys by'),
+    open: async page => {
+      await clean(page);
+      await page.evaluate(() => localStorage.setItem('fingerscore.scales', JSON.stringify({ inst: 'asax' })));
+      await page.goto('/scales');
+      await expect(scalesPage(page)).toBeAttached();
+      await page.locator('details > summary').filter({ hasText: 'Settings' }).click();
+    },
+  },
+  {
+    id: 'touch-fingerings-settings',
+    landmark: page => page.getByRole('radiogroup', { name: 'Name notes as' }),
+    open: async page => {
+      await clean(page, '/fingerings?inst=asax&note=Bb4');
+      await page.locator('details > summary').filter({ hasText: 'Settings' }).click();
+    },
+  },
+];
+
 const ready = (state: AppState): AppState => ({
   ...state,
   open: async page => {
@@ -345,6 +374,8 @@ const ready = (state: AppState): AppState => ({
 
 export const STATES: AppState[] = RAW.map(ready);
 export const PHONE_STATES: AppState[] = PHONE_RAW.map(ready);
+/** States of the touch layouts on every touch project; the desktop has no such state. */
+export const TOUCH_STATES: AppState[] = TOUCH_RAW.map(ready);
 
 /** Brings the app into the state `id`. */
 export async function openState(page: Page, id: string): Promise<void> {

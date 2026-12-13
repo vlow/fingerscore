@@ -272,7 +272,7 @@ function Sheet({ doc }: { doc: Doc }) {
           <HoldView paper={paperRef} systemHeight={layout.systemHeight} selectedId={selectedId} />
           <p role="status" className={s.srOnly} aria-live="polite">{announcement}</p>
           <Paper doc={doc} derived={derived} layout={layout} playingId={playingId}
-            selectedId={selectedId} onSelect={touch ? tapNote : id => select(id)} onChartClick={mode === 'view' ? openFingering : undefined}
+            selectedId={selectedId} onSelect={touch ? tapNote : id => select(id)} onChartClick={mode === 'view' && !touch ? openFingering : undefined}
             onTitle={title => patchDoc({ title }, 'title')} onSubtitle={subtitle => patchDoc({ subtitle }, 'subtitle')}
             renderUnderChart={touch ? undefined : renderUnderChart} touch={fitted} zoom={fitted ? fit.zoom : undefined}
             progressive={fitted} forceShow={force} renderUnderSystem={renderUnderSystem} />

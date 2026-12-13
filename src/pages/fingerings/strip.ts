@@ -3,15 +3,15 @@
  * notes fit, it shows a window of them; the window follows the chosen note and pages by a screenful minus two notes.
  */
 
-/** Width of one note, in px: the app's smallest target size. */
+/** Width of one note, in px: the app's smallest target size. A coarse pointer's strip sets a wider one (44 px) in CSS. */
 export const CELL = 36;
 /** The fewest notes the strip shows, however narrow. */
 const MIN_SHOWN = 3;
 
-/** How many notes fit in `width` px; all of them while the width is unknown (0). */
-export function capacity(width: number, total: number): number {
+/** How many notes of `cell` px fit in `width` px; all of them while the width is unknown (0). */
+export function capacity(width: number, total: number, cell = CELL): number {
   if (width <= 0) return total;
-  return Math.min(total, Math.max(MIN_SHOWN, Math.floor(width / CELL)));
+  return Math.min(total, Math.max(MIN_SHOWN, Math.floor(width / cell)));
 }
 
 /** A window start that keeps the window inside the notes. */

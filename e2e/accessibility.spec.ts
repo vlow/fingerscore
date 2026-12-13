@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { openState, PHONE_STATES, STATES, type AppState } from './states';
+import { openState, PHONE_STATES, STATES, TOUCH_STATES, type AppState } from './states';
 
 /**
  * Accessibility scan and two measured checks (target size, visible focus) over the named states; each requires zero
@@ -137,7 +137,7 @@ window.__a11y = (() => {
 const CONTROLS = 'button, a[href], input, select, textarea, summary, [role=button], [role=menuitem], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])';
 
 async function prepare(page: Page, id: string) {
-  const state = [...STATES, ...PHONE_STATES].find(s => s.id === id)!;
+  const state = [...STATES, ...PHONE_STATES, ...TOUCH_STATES].find(s => s.id === id)!;
   await state.open(page);
   await page.addScriptTag({ content: HELPERS });
 }
@@ -205,7 +205,16 @@ async function smallTargets(page: Page, frameOnly = false): Promise<TargetResult
         const y = down?.getBoundingClientRect();
         return (!!x && (r.left < x.left || r.right > x.right)) || (!!y && (r.top < y.top || r.bottom > y.bottom));
       };
-      const outside = () => boxes().some(r => r.bottom < 0 || r.top < 0 || r.bottom > innerHeight || r.right < 0 || r.left < 0 || r.right > innerWidth || clipped(r));
+      // Covered at its centre, or at the middle of its top or bottom edge, counts as out of reach too: a fixed bar (the
+      // phone's tab bar) lies over the end of the page, over half a control or all of it, until a person scrolls.
+      const covered = (r: DOMRect) => {
+        const x = Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1);
+        return [(r.top + r.bottom) / 2, r.top + 1, r.bottom - 1].some(y => {
+          const hit = document.elementFromPoint(x, Math.min(Math.max(y, 0), innerHeight - 1));
+          return !!hit && !el.contains(hit) && !labels.some(l => l.contains(hit));
+        });
+      };
+      const outside = () => boxes().some(r => r.bottom < 0 || r.top < 0 || r.bottom > innerHeight || r.right < 0 || r.left < 0 || r.right > innerWidth || clipped(r) || covered(r));
       if (outside()) {
         // Centre it vertically; scroll sideways only as far as needed, so that a scrolled container does not clip its neighbours.
         el.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -344,33 +353,35 @@ declare global {
 
 /** The touch projects (playwright.config.ts) run the state checks below and the touch target check; everything after them is the desktop's. */
 const touchProject = (info: TestInfo) => info.project.name !== 'desktop';
-const OVER_THE_FRAME = new Set(['scales-alt-popover', 'scales-fingering-panel']);
 const PHONE_IDS = new Set(PHONE_STATES.map(s => s.id));
+const TOUCH_IDS = new Set(TOUCH_STATES.map(s => s.id));
 /**
- * Not in the touch layouts: Play mode has no keys card there, the paper has no alternate-fingering pills (a tap on a note opens
- * its fingering in the inspector), the toolbar has no File menu (Share and more holds its items), the Fingering panel is the
- * inspector, and the shortcuts panel waits for a keyboard.
+ * Not in the touch layouts: Play mode has no keys card there, the paper and the scale have no alternate-fingering pills (a tap
+ * on a note opens its fingering in the inspector, the panel or the Note sheet), the toolbar has no File menu (Share and more
+ * holds its items), the Fingering panel is the inspector, and the shortcuts panel waits for a keyboard.
  */
-const NO_TOUCH = new Set(['play-mode-keys', 'sheet-alt-popover', 'sheet-file-menu', 'sheet-pdf-message', 'sheet-fingering-panel', 'sheet-keys-panel']);
+const NO_TOUCH = new Set([
+  'play-mode-keys', 'sheet-alt-popover', 'scales-alt-popover', 'sheet-file-menu', 'sheet-pdf-message', 'sheet-fingering-panel', 'sheet-keys-panel',
+]);
 /** Pages without a phase 1 design (design 4.4): they render as today inside the new frame, so the 44 px rule does not reach them. */
-const NO_PHASE_1_DESIGN = new Set(['start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks', 'scales', 'scales-alt-popover', 'scales-fingering-panel', 'fingerings', 'about', 'imprint', 'privacy', 'terms']);
+const NO_PHASE_1_DESIGN = new Set(['start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks', 'about', 'imprint', 'privacy', 'terms']);
 const TOUCH_TARGETS = 'touch targets of 44 px';
 
 test.beforeEach(({}, info) => {
   const section = info.titlePath[1];
-  const states = new Set([...STATES, ...PHONE_STATES].map(s => s.id));
+  const states = new Set([...STATES, ...PHONE_STATES, ...TOUCH_STATES].map(s => s.id));
   test.skip(touchProject(info) && !states.has(section) && section !== TOUCH_TARGETS, 'desktop layout');
 });
 
 /** The states a project checks: the phone has no Edit, page bar or docked panels and has sheets of its own; the tablets show every state but the desktop-only ones on a coarse pointer. */
 function appliesHere(state: AppState, info: TestInfo): boolean {
-  if (!touchProject(info)) return !PHONE_IDS.has(state.id);
+  if (!touchProject(info)) return !PHONE_IDS.has(state.id) && !TOUCH_IDS.has(state.id);
   if (NO_TOUCH.has(state.id)) return false;
   if (info.project.name === 'phone') return PHONE_IDS.has(state.id) || !state.desktop;
   return !PHONE_IDS.has(state.id) && !NO_TOUCH.has(state.id);
 }
 
-for (const state of [...STATES, ...PHONE_STATES]) {
+for (const state of [...STATES, ...PHONE_STATES, ...TOUCH_STATES]) {
   test.describe(state.id, () => {
     test.beforeEach(({}, info) => { test.skip(!appliesHere(state, info), 'not a state of this layout'); });
 
@@ -399,8 +410,6 @@ for (const state of [...STATES, ...PHONE_STATES]) {
     test('targets', async ({ page }, info) => {
       // A page without a phase 1 design (design 4.4) is as today inside the new frame: its own controls keep their desktop size, the frame's (sidebar, tab bar, footer links) are measured.
       const frameOnly = touchProject(info) && NO_PHASE_1_DESIGN.has(state.id);
-      // A popover or panel on such a page lies over the frame, so the frame's controls beneath it are not reachable to measure.
-      test.skip(frameOnly && OVER_THE_FRAME.has(state.id), 'an overlay of a page without a phase 1 design covers the frame');
       await prepare(page, state.id);
       const { failures, near, measured, inside, overlayOpen } = await smallTargets(page, frameOnly);
       expect(measured, 'controls measured').toBeGreaterThan(0);
@@ -772,7 +781,7 @@ test.describe(TOUCH_TARGETS, () => {
 
   for (const id of LAYOUT_STATES) {
     test(id, async ({ page }, info) => {
-      const state = [...STATES, ...PHONE_STATES].find(s => s.id === id)!;
+      const state = [...STATES, ...PHONE_STATES, ...TOUCH_STATES].find(s => s.id === id)!;
       test.skip(!touchProject(info), 'the desktop keeps 36 px');
       test.skip(!appliesHere(state, info), 'not a state of this layout');
       await state.open(page);

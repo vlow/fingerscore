@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { optionsFor, type RecorderSystem } from '../domain/fingerings';
-import { FAMILIES, familyMembers, inst, isTransposing } from '../domain/instruments';
+import { optionsFor, type FingeringOption } from '../domain/fingerings';
+import { FAMILIES, familyMembers, inst, isTransposing, noteNameFlat, type Instrument } from '../domain/instruments';
 import type { InstId } from '../domain/types';
 import { FingeringChart } from '../render/FingeringChart';
-import type { SopranoShape } from '../render/keymap/models';
+import { modelFor } from '../render/keymap/models';
 import { useApp } from '../state/store';
 import { FingeringView, fingeringNote } from '../ui/fingering/FingeringView';
 import { Segmented } from '../ui/Segmented';
 import { isApple } from '../ui/shortcuts';
+import { isTouchLayout, useFormFactor } from '../shell/formFactor';
+import { lazyModule, lazyView } from '../shell/lazy';
 import { spell, type Spelled } from '../domain/keys';
 import { readNote } from '../domain/noteText';
 import { defaultNote, inRange, readAddress, writeAddress, type FingeringsState } from './fingerings/address';
 import { Accidentals } from './fingerings/Accidentals';
 import { RangeStrip } from './fingerings/RangeStrip';
 import { StaffPicker } from './fingerings/StaffPicker';
+import DesktopFingerings from './fingerings/DesktopFingerings';
+import { BY, SHAPES, summaryOf, SYSTEMS, type FingeringsParts } from './fingerings/fingeringsParts';
 import { readSoprano, writeSoprano } from './fingerings/prefs';
 import { pitchOf } from './fingerings/staff';
+import sr from '../styles/srOnly.module.css';
 import s from './Fingerings.module.css';
-
-const SYSTEMS: { value: RecorderSystem; content: string }[] = [{ value: 'baroque', content: 'Baroque' }, { value: 'german', content: 'German fingering' }];
-const BY: { value: 'read' | 'sound'; content: string }[] = [{ value: 'read', content: 'You read' }, { value: 'sound', content: 'It sounds' }];
-const SHAPES: { value: SopranoShape; content: string }[] = [{ value: 'straight', content: 'Straight' }, { value: 'curved', content: 'Curved' }];
 
 /** "Standard" for the first option, "Alternate n" for the others. */
 const optionLabel = (index: number) => (index === 0 ? 'Standard' : `Alternate ${index}`);
@@ -32,6 +33,33 @@ function nearestOf(letter: string, near: number, lo: number, hi: number): number
   return 'pitch' in read ? read.pitch : null;
 }
 
+/** The phone and tablet layout is a chunk of its own (design 6): the desktop never loads it. */
+export const touchFingeringsModule = lazyModule(() => import('./fingerings/TouchFingerings').then(m => m.default));
+const TouchFingerings = lazyView(touchFingeringsModule);
+
+/** The note's fingerings, each a mini chart with its name and tip; the chosen one pressed. */
+function AlternateList({ kind, options, alt, onPick }: {
+  kind: Instrument['kind']; options: FingeringOption[]; alt: number; onPick(index: number): void;
+}) {
+  return (
+    <ul className={s.alts}>
+      {options.map((o, k) => (
+        <li key={`${k}-${o.n}`}>
+          <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => onPick(k)}>
+            <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
+              <FingeringChart kind={kind} option={o} style="full" x={0} y={0} />
+            </svg>
+            <span className={s.altText}>
+              <span className={s.altName}>{optionLabel(k)}</span>
+              {fingeringNote(o.n) && <span className={s.altTip}>{fingeringNote(o.n)}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Where the page's keys do nothing: typing, and controls that use the arrow keys themselves. */
 const OWN_KEYS = 'input, textarea, select, [contenteditable="true"], [role="radiogroup"]';
 
@@ -39,6 +67,7 @@ const OWN_KEYS = 'input, textarea, select, [contenteditable="true"], [role="radi
 export default function Fingerings() {
   const [params, setParams] = useSearchParams();
   const preferred = useApp(a => a.instId);
+  const formFactor = useFormFactor();
   const st = useMemo(() => readAddress(params, preferred, readSoprano()), [params, preferred]);
   const i = inst(st.inst);
   const options = optionsFor(st.inst, st.note, st.system);
@@ -93,67 +122,63 @@ export default function Fingerings() {
     return () => window.removeEventListener('keydown', onKey);
   }, [st, setParams, i.lo, i.ext, shift]);
 
-  return (
-    <div className={s.page}>
-      <div className={s.head}>
-        <h1 className={s.h1}>Fingerings</h1>
-        <div className={s.bar}>
-          <label htmlFor="fingerings-inst" className={s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
-          <select id="fingerings-inst" className={s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
-            {FAMILIES.map(f => (
-              <optgroup key={f} label={f}>
-                {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-          {i.kind === 'rec' && (
-            <Segmented label="Recorder system" size="small" value={st.system} options={SYSTEMS} onChange={system => show({ system, alt: 0 })} />
-          )}
-          {st.inst === 'ssax' && (
-            <Segmented label="Soprano saxophone shape" size="small" value={st.shape} options={SHAPES} onChange={shape => show({ shape })} />
-          )}
-        </div>
-        {isTransposing(i) && (
-          <div className={s.byBar}>
-            <Segmented label="Name notes as" size="small" value={st.by ?? 'read'} options={BY} onChange={by => show({ by })} />
-          </div>
+  const parts: FingeringsParts = {
+    views: modelFor(st.inst, i.kind, st.shape).views.map(v => ({ id: v.id, label: v.label })),
+    noteHeading: bySound ? 'Note as it sounds' : 'Note as you read it',
+    instrument: (labelHidden, selectClass) => (
+      <>
+        <label htmlFor="fingerings-inst" className={labelHidden ? sr.srOnly : s.forLabel}>for <span className={s.srOnly}>instrument</span></label>
+        <select id="fingerings-inst" className={selectClass ?? s.select} value={st.inst} onChange={e => pickInst(e.target.value as InstId)}>
+          {FAMILIES.map(f => (
+            <optgroup key={f} label={f}>
+              {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </>
+    ),
+    instrumentName: i.name,
+    settings: (i.kind === 'rec' || st.inst === 'ssax') && (
+      <>
+        {i.kind === 'rec' && (
+          <Segmented label="Recorder system" size="small" value={st.system} options={SYSTEMS} onChange={system => show({ system, alt: 0 })} />
         )}
-      </div>
-
+        {st.inst === 'ssax' && (
+          <Segmented label="Soprano saxophone shape" size="small" value={st.shape} options={SHAPES} onChange={shape => show({ shape })} />
+        )}
+      </>
+    ),
+    nameBy: isTransposing(i) && (
+      <Segmented label="Name notes as" size="small" value={st.by ?? 'read'} options={BY} onChange={by => show({ by })} />
+    ),
+    summary: summaryOf({ by: st.by ?? 'read', system: st.system, shape: st.shape }, st.inst, i.kind, isTransposing(i)),
+    range: {
+      notes: range,
+      current: st.note,
+      pick: pickNote,
+      name: n => noteNameFlat(n + shift),
+      multi: n => optionsFor(st.inst, n, st.system).length > 1,
+      extended: n => n > i.hi,
+    },
+    noteRow: (
       <RangeStrip notes={range} current={st.note} onPick={pickNote} shift={shift}
         hasAlternates={n => optionsFor(st.inst, n, st.system).length > 1} extended={n => n > i.hi} />
-
+    ),
+    staffPicker: (
+      <>
+        <StaffPicker pitch={shownNote} spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} onPick={pickShown} />
+        <Accidentals spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} mod={mod} onPick={pickSpelled} />
+      </>
+    ),
+    alternates: options.length > 0 ? <AlternateList kind={i.kind} options={options} alt={alt} onPick={k => show({ alt: k })} /> : null,
+    alternateCount: options.length,
+    view: opts => (
       <FingeringView inst={st.inst} written={st.note} name={spelled.name} bySound={bySound} option={option}
-        optionLabel={optionLabel(alt)} soprano={st.shape}
-        aboveChart={(
-          <div className={s.pickNote} role="group" aria-labelledby="fingerings-note-title">
-            <h2 id="fingerings-note-title" className={s.cardTitle}>{bySound ? 'Note as it sounds' : 'Note as you read it'}</h2>
-            <StaffPicker pitch={shownNote} spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} onPick={pickShown} />
-            <Accidentals spelled={spelled} lo={i.lo + shift} hi={i.ext + shift} mod={mod} onPick={pickSpelled} />
-            <hr className={s.divider} />
-          </div>
-        )}
-        belowChart={options.length > 0 && (
-          <div className={s.pickAlts}>
-            <hr className={s.divider} />
-            <h2 className={s.cardTitle}>Fingerings <span className={s.count}>{options.length}</span></h2>
-            <ul className={s.alts}>
-              {options.map((o, k) => (
-                <li key={`${k}-${o.n}`}>
-                  <button type="button" className={s.alt} aria-pressed={k === alt} onClick={() => show({ alt: k })}>
-                    <svg className={s.mini} viewBox="-22 -4 44 98" aria-hidden="true">
-                      <FingeringChart kind={i.kind} option={o} style="full" x={0} y={0} />
-                    </svg>
-                    <span className={s.altText}>
-                      <span className={s.altName}>{optionLabel(k)}</span>
-                      {fingeringNote(o.n) && <span className={s.altTip}>{fingeringNote(o.n)}</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )} />
-    </div>
-  );
+        optionLabel={optionLabel(alt)} soprano={st.shape} {...opts} />
+    ),
+  };
+
+  // The page's only branch on the form factor.
+  if (isTouchLayout(formFactor)) return <TouchFingerings parts={parts} phone={formFactor === 'phone'} />;
+  return <DesktopFingerings parts={parts} />;
 }

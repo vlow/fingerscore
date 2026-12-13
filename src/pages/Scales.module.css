@@ -214,6 +214,8 @@
 
 /* The paper card, as Paper.module.css. */
 .paper {
+  /* A tap on a note shows the selection mark; Safari's dark tap flash on the click columns would only flicker. */
+  -webkit-tap-highlight-color: transparent;
   width: 940px;
   margin: 0 auto;
   padding: 40px 40px 28px;
@@ -221,6 +223,12 @@
   background: var(--c-paper);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--c-shadow) 35%, transparent), 0 8px 28px color-mix(in srgb, var(--c-shadow) 45%, transparent);
   color: var(--c-ink);
+}
+
+/* Play mode on a phone or a tablet: the paper fills its box. The side padding is TOUCH_PAD in layout.ts. */
+.paperFill {
+  width: auto;
+  padding: 20px 16px 16px;
 }
 
 .caption {

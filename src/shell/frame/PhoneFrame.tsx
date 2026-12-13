@@ -16,16 +16,16 @@ export default function PhoneFrame({ children }: { children: ReactNode }) {
   const sheet = route === '/sheet';
   return (
     <div className={`${s.phone} ${sheet ? '' : s.withTabBar}`}>
-      {section && !sheet && <div className={s.title} aria-hidden="true">{section.label}</div>}
+      {section && !sheet && <div className={s.title} aria-hidden="true" data-print-hide="">{section.label}</div>}
       <main className={`app-main ${s.main}`}>{children}</main>
       {!sheet && (
-        <footer className={s.end}>
+        <footer className={s.end} data-print-hide="">
           <SiteLinks />
           <ThemeMenu placement="above" />
         </footer>
       )}
       {!sheet && (
-        <nav aria-label="Main" className={s.tabBar}>
+        <nav aria-label="Main" className={s.tabBar} data-print-hide="">
           {SECTIONS.map(sec => (
             <Link key={sec.to} to={sec.to} {...routeIntent(sec.to)} className={s.tab} aria-current={section === sec ? 'page' : undefined}>
               <SectionIcon d={sec.icon} size={26} />

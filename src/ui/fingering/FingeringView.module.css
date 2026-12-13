@@ -326,7 +326,7 @@ details[open] > .keysSummary::after {
   list-style: none;
 }
 
-/* 36 px high: the app's smallest target. Pressed keys are filled with ink; the key pointed at turns accent. */
+/* 36 px high, the app's smallest target; 44 px under a coarse pointer (below). Pressed keys are filled with ink; the key pointed at turns accent. */
 .pill {
   display: inline-flex;
   align-items: center;
@@ -412,6 +412,32 @@ details[open] > .keysSummary::after {
   text-align: center;
 }
 
+/* The touch Fingerings page: the note's fingerings and Keys by finger in one block, under the chart and drawing (phone). */
+.below {
+  grid-template-areas:
+    'head head'
+    'choose drawing'
+    'more more';
+}
+
+/* On the tablet the block is a 300 px column beside the note, the chart and the drawing. */
+.beside {
+  grid-template-columns: auto minmax(0, 1fr) 300px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'head head more'
+    'choose drawing more';
+  gap: 12px 20px;
+}
+
+.beforeKeys {
+  grid-area: more;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
 @media (max-width: 767px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
@@ -438,6 +464,13 @@ details[open] > .keysSummary::after {
 
   .page .keys {
     margin: 8px 16px 0;
+  }
+}
+
+/* A finger: the keys by finger at least 44 px tall. */
+@media (pointer: coarse) {
+  .pill {
+    min-height: 44px;
   }
 }
 

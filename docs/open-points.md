@@ -66,7 +66,7 @@ Each of these was made during a build so that work could continue. Reversing one
 | 36 | The width of jump-mark text is measured with the font loaded in the page; the PDF draws with the embedded font file. A 4 % margin covers the difference. | Matters only in a crowded bar. | `src/render/JumpMarks.tsx` |
 | 37 | The whole sheet re-renders on every highlighted note during playback. | No drawing component is memoised. It has not been a problem so far. | `src/render/` |
 | 38 | Symbols drawn as shapes in the PDF (♭ ♯ and others) are not searchable text. A search for "B♭" finds nothing. | By design; listed so it is not forgotten. | `src/pdf/symbols.ts` |
-| 41 | On touch, Start, Tracks, Scales, Fingerings and the text pages keep their desktop controls: many are 36 to 40 px, under the 44 px of the sheet page and Play mode. The touch accessibility run skips the target-size check on these pages. | Phase 1 left them as they are (design 4.4). A later phase designs them for touch. | `e2e/accessibility.spec.ts` (`NO_PHASE_1_DESIGN`) |
+| 41 | On touch, Start, Tracks and the text pages keep their desktop controls: many are 36 to 40 px, under the 44 px of the sheet page and Play mode. The touch accessibility run skips the target-size check on these pages. Scales and Fingerings have a touch design and are measured. | Phase 1 left them as they are (design 4.4). A later phase designs them for touch. | `e2e/accessibility.spec.ts` (`NO_PHASE_1_DESIGN`) |
 
 ## 6. Housekeeping
 
