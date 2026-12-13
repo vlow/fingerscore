@@ -9,6 +9,8 @@ export interface DeleteOptions {
   onDeleted?(entry: LibraryEntry): void;
   /** Undo put the entry back. */
   onRestored?(entry: LibraryEntry): void;
+  /** The toast offers Undo: this runs the same action, for a view that shows its own Undo control. */
+  onUndoable?(undo: () => void): void;
   /** A library write failed, on delete or on Undo. */
   onFailed?(message: string): void;
 }
@@ -38,6 +40,7 @@ export function deleteWithUndo(id: string, opts: DeleteOptions = {}): boolean {
     opts.onChanged?.();
     opts.onRestored?.(entry);
   };
+  opts.onUndoable?.(undo);
   showToast({ message: `Deleted "${entry.title}"`, action: { label: 'Undo', run: undo } });
   return true;
 }
