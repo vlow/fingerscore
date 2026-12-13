@@ -8,6 +8,7 @@ import { defaultBuildOptions, parseFile } from '../import';
 import { usableTracks } from '../import/melody';
 import type { ParsedSong } from '../import/types';
 import { isTouchLayout, useFormFactor } from '../shell/formFactor';
+import { useLanding } from '../shell/landing';
 import { lazyModule, lazyView } from '../shell/lazy';
 import { listEntries } from '../state/library';
 import { useApp } from '../state/store';
@@ -20,6 +21,9 @@ const SAMPLE = 'Auld_Lang_Syne.mid';
 /** The phone and tablet layout is a chunk of its own: the desktop never loads it. */
 export const touchStartModule = lazyModule(() => import('./start/TouchStart').then(m => m.default));
 const TouchStart = lazyView(touchStartModule);
+/** The landing page (spec 4), on touch only, before the visitor enters the app. */
+export const landingModule = lazyModule(() => import('./start/Landing').then(m => m.default));
+const Landing = lazyView(landingModule);
 
 /** "Alto sax (E♭)" → "alto sax", "Clarinet (B♭)" → "clarinet". */
 const plainName = (id: InstId) => inst(id).name.replace(/ \([^)]*\)$/, '').toLowerCase();
@@ -34,6 +38,7 @@ export default function Start() {
   const openUnsaved = useApp(st => st.openUnsaved);
   const navigate = useNavigate();
   const formFactor = useFormFactor();
+  const { landing } = useLanding();
   // The missing-sheet alert shows once: its history state is cleared, so a reload or Back does not show it
   // again, but it stays on screen until the page is left.
   const location = useLocation();
@@ -97,7 +102,7 @@ export default function Start() {
     acceptSong, continueWith, openDemo, openSample: opts => openDemo(SAMPLE, opts), openTune, playSomething,
     libraryVersion, bumpLibrary: () => setLibraryVersion(n => n + 1), openUnsaved,
   };
-  // The landing page (spec 4) comes before the home on touch once the shell asks for it; until then, the home.
-  if (isTouchLayout(formFactor)) return <TouchStart parts={parts} phone={formFactor === 'phone'} />;
-  return <DesktopStart parts={parts} />;
+  if (!isTouchLayout(formFactor)) return <DesktopStart parts={parts} />;
+  if (landing) return <Landing phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} />;
+  return <TouchStart parts={parts} phone={formFactor === 'phone'} />;
 }

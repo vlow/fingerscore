@@ -68,6 +68,8 @@ const playLinks = () => within(yourSheets()).getAllByRole('link', { name: /^Play
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  // The visitor has entered the app: "/" is the Sheets home, not the landing page.
+  localStorage.setItem('fingerscore.entered', '1');
   useApp.setState({ instId: 'asax', prefs: DEFAULT_PREFS, song: null, doc: null });
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });

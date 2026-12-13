@@ -35,7 +35,9 @@ it('desktop keeps Header and Footer', async () => {
 });
 
 describe('phone', () => {
-  beforeEach(() => stub(390, 844, true));
+  // The visitor has entered the app: "/" is the Sheets home, not the landing page.
+  beforeEach(() => { stub(390, 844, true); localStorage.setItem('fingerscore.entered', '1'); });
+  afterEach(() => localStorage.clear());
 
   it('shows the tab bar with three tabs, Sheets current on /', async () => {
     await renderAt('/');
@@ -71,6 +73,20 @@ describe('phone', () => {
   it('adds no title to a static page', async () => {
     await renderAt('/terms');
     expect(document.querySelector('[aria-hidden="true"][class*="title"]')).toBeNull();
+  });
+
+  it('Show all draws its own title: the frame adds none, and keeps the tab bar', () => {
+    render(<MemoryRouter initialEntries={['/?view=all']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
+    expect(screen.queryByText('Sheets', { selector: '[aria-hidden]' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
+
+  it('the landing page gets no title and no tab bar; the footer links and theme stay', () => {
+    localStorage.clear();
+    render(<MemoryRouter initialEntries={['/']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
+    expect(screen.queryByText('Sheets', { selector: '[aria-hidden]' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Imprint' })).toBeInTheDocument();
   });
 });
 

@@ -4,15 +4,11 @@ import { useApp } from '../../state/store';
 import DropZone from '../../ui/DropZone';
 import Gallery from '../../ui/Gallery';
 import InstrumentPicker from '../../ui/InstrumentPicker';
-import MiniStaff from './MiniStaff';
+import MiniStaff, { HERO_CHARTS, HERO_STEPS } from './MiniStaff';
 import MoreCards from './MoreCards';
 import TuneRow from './TuneRow';
 import type { StartParts } from './startParts';
 import s from '../Start.module.css';
-
-// The hero's picture: a phrase with its charts, top hole first; the fourth note in the accent colour.
-const HERO_STEPS = [2, 4, 4, 5, 6, 5, 4, 7];
-const HERO_CHARTS = [[1, 1, 1], [1, 1, 0], [1, 1, 0], [1, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0]].map(c => c.map(Boolean));
 
 /** The desktop start page: hero, the two-step maker, the gallery, the tune row and the cards. */
 export default function DesktopStart({ parts }: { parts: StartParts }) {
