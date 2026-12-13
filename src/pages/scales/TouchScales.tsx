@@ -5,7 +5,7 @@ import { fingeringTitle } from '../../ui/fingering/panelVariant';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import FoldCard from '../../ui/touch/FoldCard';
 import SwipeRow from '../../ui/touch/SwipeRow';
-import { NoNoteSelected, TitleMenu, useTopHeight } from '../../ui/touch/TabletPage';
+import { InstrumentMenu, NoNoteSelected, TitleMenu, useTopHeight } from '../../ui/touch/TabletPage';
 import TouchPopover from '../../ui/touch/TouchPopover';
 import { useSidebar } from '../../shell/frame/sidebar';
 import { Icon, INSPECTOR, PLAY_MODE, SIDEBAR } from '../sheet/sheetIcons';
@@ -38,7 +38,7 @@ function ChoiceRow({ label, choices, current, onPick, phone, className }: {
   label: string; choices: Choice[]; current: string; onPick(id: string): void; phone: boolean; className?: string;
 }) {
   return (
-    <SwipeRow label={label} heading={!phone} bleed={phone} className={className} current={current}>
+    <SwipeRow label={label} heading bleed={phone} className={className} current={current}>
       {choices.map(c => (
         <button key={c.id} type="button" className={w.chip} aria-pressed={c.id === current} onClick={() => onPick(c.id)}>
           {c.name === c.content ? c.content : <ChoiceFace choice={c} />}
@@ -129,8 +129,9 @@ function PhoneScales({ parts }: { parts: ScalesParts }) {
       {playMode.node}
       {/* The frame shows "Scales" large: the heading stays for screen readers only. */}
       <h1 className={sr.srOnly} data-print-hide="">Scales with fingerings</h1>
+      {/* Under the frame's large title, as the tablet's toolbar has it (design 4.1). */}
       <div className={t.top} data-print-hide="">
-        {parts.instrument()}
+        <InstrumentMenu name={parts.instrumentName} menu={parts.instrument} large />
         <button type="button" className={t.more} aria-label="More" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}>
           <Icon d={MORE} size={26} />
         </button>

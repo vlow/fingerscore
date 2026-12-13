@@ -10,15 +10,13 @@
   min-width: 0;
 }
 
-/* On the phone: the instrument and More. */
+/* On the phone: the instrument menu under the frame's title, and More at the end of its line. */
 .top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-}
-
-.top > :first-child {
-  flex: 1 1 0;
+  margin-top: -8px;
 }
 
 .more {

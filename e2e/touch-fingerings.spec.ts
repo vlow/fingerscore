@@ -10,8 +10,8 @@ async function openFingerings(page: Page, query: string) {
   await expect(page.getByRole('region', { name: /^Fingering for / })).toBeVisible();
 }
 
-/** The phone's range strip, or the tablet's row of note chips that swipes. */
-const noteRow = (page: Page) => page.getByRole('group', { name: /^(Notes of the range|Note)$/ });
+/** The row of note chips that swipes. */
+const noteRow = (page: Page) => page.getByRole('group', { name: 'Note', exact: true });
 const fold = (page: Page) => page.locator('details').filter({ has: page.locator('summary', { hasText: 'Settings' }) });
 
 test('Fingerings: nothing scrolls sideways, and the note cells are at least 44 px', async ({ page }) => {
@@ -49,7 +49,7 @@ test('Fingerings: a note cell picks the note', async ({ page }) => {
 });
 
 test('Fingerings on a tablet: a toolbar with the instrument menu; the note row swipes with a fade and a pill, no page buttons', async ({ page }, info) => {
-  test.skip(projectOf(info) === 'phone', 'the phone keeps its range strip and the frame\'s title');
+  test.skip(projectOf(info) === 'phone', 'the phone has the frame\'s title and no toolbar');
   await openFingerings(page, 'inst=asax&note=Bb3');
   const toolbar = page.getByRole('group', { name: 'Fingerings tools' });
   const menu = toolbar.getByRole('combobox', { name: /instrument/ });
@@ -69,6 +69,16 @@ test('Fingerings on a tablet: a toolbar with the instrument menu; the note row s
   await expect.poll(async () => (await pill.boundingBox())!.x).toBeGreaterThan(start + 100);
   await menu.selectOption('fl');
   await expect(toolbar).toContainText('Flute (C)');
+});
+
+test('Fingerings on a phone: the instrument menu under the title is 44 px tall and changes the instrument', async ({ page }, info) => {
+  test.skip(projectOf(info) !== 'phone', 'the tablet has it in its toolbar');
+  await openFingerings(page, 'inst=asax&note=C5');
+  const menu = page.getByRole('combobox', { name: /instrument/ });
+  expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await menu.selectOption('fl');
+  await expect(page.locator('main')).toContainText('Flute (C)');
+  await expect(page.getByRole('button', { name: /^Show (lower|higher) notes/ })).toHaveCount(0);
 });
 
 test('Fingerings: the folded settings open; a flute has none', async ({ page }) => {

@@ -111,6 +111,11 @@
   white-space: nowrap;
 }
 
+/* On the phone, under the frame's large title. */
+.instLarge .instName {
+  font-size: 17px;
+}
+
 .instSelect {
   position: absolute;
   inset: -13px 0;

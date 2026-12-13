@@ -182,6 +182,16 @@ test('Scales on a tablet: the instrument menu under the title is 44 px tall and 
   await expect(chips(page, 'Key').first()).toHaveAccessibleName('C');
 });
 
+test('Scales on a phone: the instrument menu under the title is 44 px tall and changes the instrument', async ({ page }, info) => {
+  test.skip(projectOf(info) !== 'phone', 'the tablet has it in its toolbar');
+  await openScales(page);
+  const menu = page.getByRole('combobox', { name: 'Instrument' });
+  expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await menu.selectOption('fl');
+  await expect(page.locator('main')).toContainText('Flute (C)');
+  await expect(chips(page, 'Key').first()).toHaveAccessibleName('C');
+});
+
 test('Scales: More holds Save as PDF and Print', async ({ page }) => {
   await openScales(page);
   await page.getByRole('button', { name: 'More' }).tap();

@@ -36,7 +36,7 @@ const address = () => screen.getByTestId('address').textContent;
 const view = () => screen.getByRole('region', { name: /^Fingering for / });
 const noteName = () => within(view()).getAllByRole('paragraph')[0].textContent;
 const foldHead = () => [...document.querySelectorAll('summary')].find(h => h.firstElementChild?.textContent === 'Settings')!;
-const noteRow = () => screen.getByRole('group', { name: 'Notes of the range' });
+const noteRow = () => screen.getByRole('group', { name: 'Note' });
 const chart = () => within(view()).getByRole('group', { name: 'Fingering chart' });
 const drawing = () => view().querySelector('figure:not(:has([aria-label="Fingering chart"]))')!;
 const alternates = () => within(view()).getAllByRole('button', { name: /^(Standard|Alternate \d)/ });
@@ -53,10 +53,15 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe('phone (390 × 844)', () => {
   beforeEach(() => touch(390, 844));
 
-  it('instrument, the folded settings, the note row, the note, chart and drawing, its fingerings, Keys by finger folded', async () => {
+  it('the instrument menu, the note row, the folded settings, the note, chart and drawing, its fingerings, Keys by finger folded', async () => {
     await renderAt('?inst=asax&note=Bb4');
+    const menu = screen.getByRole('combobox', { name: 'for instrument' });
+    expect(menu.parentElement).toHaveTextContent(/^Alto sax \(E♭\)/);
+    // The note row swipes out to the screen's edges, as on Scales; no range strip with page buttons.
+    expect(noteRow().className).toMatch(/bleed/);
+    expect(screen.queryByRole('group', { name: 'Notes of the range' })).toBeNull();
     const order = [
-      screen.getByRole('combobox', { name: 'for instrument' }), foldHead(), noteRow(),
+      menu, noteRow(), foldHead(),
       within(view()).getAllByRole('paragraph')[0], chart(), drawing(), alternates()[0], keysSummary()!,
     ];
     order.slice(1).forEach((el, k) => expect(follows(order[k], el)).toBe(true));

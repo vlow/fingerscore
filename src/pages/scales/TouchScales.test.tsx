@@ -58,8 +58,12 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 describe('phone (390 × 844)', () => {
   beforeEach(() => touch(390, 844));
 
-  it('instrument, scale types, keys, the folded settings, Play mode, then the preview; no Fingering button', async () => {
+  it('the instrument menu, scale types, keys, the folded settings, Play mode, then the preview; no Fingering button', async () => {
     await renderScales();
+    // Under the frame's title, the instrument's name with the menu over it, and More.
+    const top = screen.getByRole('combobox', { name: 'Instrument' }).closest('[data-print-hide]')!;
+    expect(top).toHaveTextContent(/^Alto sax \(E♭\)/);
+    expect(within(top as HTMLElement).getByRole('button', { name: 'More' })).toBeInTheDocument();
     const order = [
       screen.getByRole('combobox', { name: 'Instrument' }), types(), keys(), foldHead(),
       screen.getByRole('button', { name: 'Play mode' }), preview(),
@@ -69,10 +73,11 @@ describe('phone (390 × 844)', () => {
     expect(screen.queryByRole('button', { name: 'Fingering' })).toBeNull();
     // The frame shows "Scales"; the page's heading stays for screen readers.
     expect(screen.getByRole('heading', { level: 1, name: 'Scales with fingerings' }).className).toMatch(/srOnly/);
-    // The rows swipe inside themselves, out to the screen's edges, with no headings over them.
+    // The rows swipe inside themselves, out to the screen's edges, under their headings; no hairline between them.
     expect(types().className).toMatch(/bleed/);
     expect(keys().className).toMatch(/bleed/);
-    expect(types()).toHaveAttribute('aria-label', 'Scale');
+    expect(screen.getByText('Scale', { selector: 'span' }).id).toBe(types().getAttribute('aria-labelledby'));
+    expect(keys().parentElement!.className).not.toMatch(/split/);
   });
 
   it('a row that scrolls fades at the side with more, and its pill follows the scroll', async () => {
@@ -115,7 +120,8 @@ describe('phone (390 × 844)', () => {
     const rect = (left: number, width: number) => ({ left, right: left + width, top: 0, bottom: 44, width, height: 44, x: left, y: 0 }) as DOMRect;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       if (this.getAttribute('role') === 'group') return rect(0, 390);
-      const keyChip = this.closest('[aria-label="Key"]') !== null && this.getAttribute('aria-pressed') === 'true';
+      // The key row is the group under the heading "Key".
+      const keyChip = this.closest('[role="group"]')?.previousElementSibling?.textContent === 'Key' && this.getAttribute('aria-pressed') === 'true';
       return keyChip ? rect(500, 44) : rect(10, 44);
     });
     await renderScales();

@@ -32,18 +32,12 @@
   background: currentColor;
 }
 
-/* The instrument fills the line; its "for" label is read, not shown (the page hides it). */
+/* On the phone: the instrument menu under the frame's large title. */
 .top {
   display: flex;
   align-items: center;
-  min-width: 0;
-}
-
-.top > select {
-  flex: 1 1 0;
-  min-width: 0;
   min-height: 44px;
-  font-size: 16px;
+  margin-top: -8px;
 }
 
 /* The folded settings: each control on its own line, each at least 44 px tall. */

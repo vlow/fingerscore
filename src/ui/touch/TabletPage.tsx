@@ -26,21 +26,30 @@ export const NoNoteSelected = () => (
 );
 
 /**
- * The toolbar's title with a menu under it: "Scales" over "Alto sax (E♭) ⌄". `menu` renders the system's select with the
- * class it is given, its label for screen readers; it lies over `name`, invisible, and a tap opens the system's menu.
- * The title is hidden from screen readers: the page's own heading names it.
+ * The instrument's name with a chevron, and the system's select over it, invisible and 44 px tall: a tap opens the
+ * system's menu. `menu` renders the select with the class it is given, its label for screen readers. With `large`, the
+ * phone's size, under the frame's large title.
+ */
+export const InstrumentMenu = ({ name, menu, large = false }: { name: string; menu(selectClass: string): ReactNode; large?: boolean }) => (
+  <span className={large ? `${s.instPick} ${s.instLarge}` : s.instPick}>
+    <span className={s.instName} aria-hidden="true">
+      {name}
+      <svg width={large ? 16 : 14} height={large ? 16 : 14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+        strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </span>
+    {menu(s.instSelect)}
+  </span>
+);
+
+/**
+ * The toolbar's title with the instrument menu under it: "Scales" over "Alto sax (E♭) ⌄". The title is hidden from
+ * screen readers: the page's own heading names it.
  */
 export const TitleMenu = ({ title, name, menu }: { title: string; name: string; menu(selectClass: string): ReactNode }) => (
   <div className={s.titleBlock}>
     <span className={s.pageTitle} aria-hidden="true">{title}</span>
-    <span className={s.instPick}>
-      <span className={s.instName} aria-hidden="true">
-        {name}
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </span>
-      {menu(s.instSelect)}
-    </span>
+    <InstrumentMenu name={name} menu={menu} />
   </div>
 );

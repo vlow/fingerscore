@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useSidebar } from '../../shell/frame/sidebar';
 import FoldCard from '../../ui/touch/FoldCard';
 import SwipeRow from '../../ui/touch/SwipeRow';
-import { TitleMenu } from '../../ui/touch/TabletPage';
+import { InstrumentMenu, TitleMenu } from '../../ui/touch/TabletPage';
 import { Segmented } from '../../ui/Segmented';
 import type { FingeringsParts } from './fingeringsParts';
 import s from '../Fingerings.module.css';
@@ -55,12 +55,12 @@ function useChosenView(views: FingeringsParts['views']): [string, (id: string) =
 }
 
 /**
- * The tablet's note row (design 6.3): the whole range as chips in a row that swipes, as Scales' rows do, under the heading
- * Note. A dot marks a note with more than one fingering; a note above the normal range is shaded.
+ * The note row (design 6.1, 6.3): the whole range as chips in a row that swipes, as Scales' rows do, under the heading
+ * Note; on the phone out to the screen's edges. A dot marks a note with more than one fingering; a note above the normal range is shaded.
  */
-function NoteRow({ range }: { range: FingeringsParts['range'] }) {
+function NoteRow({ range, phone }: { range: FingeringsParts['range']; phone: boolean }) {
   return (
-    <SwipeRow label="Note" heading hint="a dot marks notes with more than one fingering" current={range.current}>
+    <SwipeRow label="Note" heading hint="a dot marks notes with more than one fingering" bleed={phone} current={range.current}>
       {range.notes.map(n => {
         const multi = range.multi(n);
         const ext = range.extended(n);
@@ -100,9 +100,9 @@ function Toolbar({ parts }: { parts: FingeringsParts }) {
 }
 
 /**
- * The Fingerings page on a phone or a tablet (design 6): the instrument, the settings folded into one line, the note
- * row, and the note's fingering. On the tablet the page has its own toolbar with the instrument menu, as Scales has,
- * and the note row comes first. The phone shows the note's fingerings under the chart and Keys by finger folded; it has
+ * The Fingerings page on a phone or a tablet (design 6): the instrument menu, the note row that swipes, the settings
+ * folded into one line, and the note's fingering. The tablet has its own toolbar with the instrument menu under the
+ * title, as Scales has; the phone has the menu under the frame's large title. The phone shows the note's fingerings under the chart and Keys by finger folded; it has
  * no staff picker, the note row replaces it. The tablet puts the staff picker, the fingerings and Keys by finger in a
  * column beside the chart and the drawing. The drawing shows one view of the instrument at a time, with a switch above
  * it, on the phone and wherever both views do not fit beside the column.
@@ -146,16 +146,19 @@ export default function TouchFingerings({ parts, phone }: { parts: FingeringsPar
     </div>
   );
 
+  const column = (
+    <>
+      <NoteRow range={parts.range} phone={phone} />
+      {settings}
+      {fingering}
+    </>
+  );
   if (!phone) {
     return (
       <div className={p.page}>
         <h1 className={sr.srOnly}>Fingerings</h1>
         <Toolbar parts={parts} />
-        <div className={t.column}>
-          <NoteRow range={parts.range} />
-          {settings}
-          {fingering}
-        </div>
+        <div className={t.column}>{column}</div>
       </div>
     );
   }
@@ -163,10 +166,10 @@ export default function TouchFingerings({ parts, phone }: { parts: FingeringsPar
     <div className={t.page}>
       {/* The frame shows "Fingerings" large: the heading stays for screen readers only. */}
       <h1 className={sr.srOnly}>Fingerings</h1>
-      <div className={t.top}>{parts.instrument(true)}</div>
-      {settings}
-      {parts.noteRow}
-      {fingering}
+      <div className={t.top}>
+        <InstrumentMenu name={parts.instrumentName} menu={c => parts.instrument(true, c)} large />
+      </div>
+      {column}
     </div>
   );
 }

@@ -51,8 +51,10 @@ So each page splits like the sheet page (`SheetPage.tsx` → `sheetParts.ts`, `D
 
 ```
 Scales                                   ← the frame's large title
-[ Alto sax (E♭)                     ▾ ]  ← instrument
+Alto sax (E♭) ⌄                     ⋯    ← the instrument menu, and More
+SCALE
 [ Major ][ Natural minor ][ Harmonic … ]  ← scale type: one row, swipes sideways
+KEY
 [ C ][ D♭ ][ D ][ E♭ ][ E ][ F ] …       ← key chips: one row, swipes sideways, the current one scrolled into view
   sounds E♭                               ← on a transposing instrument, under each chip as today
 1 octave · up                        ▸   ← folded settings (§4.2)
@@ -63,7 +65,8 @@ Scales                                   ← the frame's large title
                                     ⋯    ← Save as PDF, Print (in the toolbar row or under the preview)
 ```
 
-- **Instrument:** today's select, full width. It stays Scales' own setting, as today.
+- **Instrument:** a menu under the frame's large title, as the tablet's toolbar has it under its title (§4.3): the instrument's name with a chevron, the system's select over it, 44 px tall. ⋯ ends the line. It stays Scales' own setting, as today (owner, 2026-12-13, direction A of the canvas board "iPhone Scales and Fingerings, one top").
+- **The rows** have the tablet's small headings, Scale and Key, and its fade and teal pill (§4.3); no hairline between them on the phone.
 - **Scale type:** the eight types as a segmented row that scrolls sideways when it does not fit, with the current one scrolled into view. Labels as today ("Major", "Natural minor", …).
 - **Key:** today's chips (`keyChips`), one row that scrolls sideways, at least 44 × 44 px each. On a transposing instrument each chip keeps its second line, by the "Name keys by" setting.
 - **Play mode button:** full width, at least 52 px tall, the primary colour, the screen icon and the words "Play mode". It does what today's Play mode button does.
@@ -128,16 +131,18 @@ Today a scale's line is 860 units wide and holds 15 notes (`NOTES_PER_LINE` in `
 
 ```
 Fingerings                               ← the frame's large title
-[ Alto sax (E♭)                     ▾ ]  ← instrument
-You read                             ▸   ← folded settings (§6.2)
+Alto sax (E♭) ⌄                          ← the instrument menu, as on Scales
+NOTE  a dot marks notes with more than one fingering
 [ B♭3 ][ B3 ][ C4 ][ C♯4 ][ D4 ] …       ← the whole range: one row, swipes sideways, the current note centred
+You read                             ▸   ← folded settings (§6.2)
 C5  written · sounds E♭4 · Standard
 [ chart ]  [ drawing, with finger tags ] ← side by side, as in the tablet inspector
 Fingerings 2: ● Standard  ○ Alternate 1  ← today's list
 ▸ Keys by finger                          ← folded, as in the inspector
 ```
 
-- **The note row** is today's whole-range strip (`RangeStrip`), its notes at least 44 × 44 px, in one row that scrolls sideways; the current note is scrolled to the middle when the page opens and when the note changes by another way (a key, the URL). The dot that marks notes with more than one fingering stays.
+- **The instrument** is the same menu as on Scales (§4.1).
+- **The note row** is the tablet's (§6.3), out to the screen's edges: every note as a chip at least 44 × 44 px, in one row that swipes, with the fade and the teal pill and no page buttons; the current note is scrolled into view when the page opens and when the note changes by another way (a key, the URL). The dot that marks notes with more than one fingering stays. It comes before the folded settings, as on the tablet.
 - **The staff picker and ♭ ♮ ♯ / octave buttons** (`StaffPicker`, `Accidentals`) are not shown on the phone: the note row replaces them. The page's keys (↑ ↓, Ctrl/⌘ ↑ ↓, A–G) keep working with a keyboard.
 - **The fingering** is today's `FingeringView` as the phone's Note sheet shows it: the chart and the drawing side by side, the drawing one view of the instrument at a time with the view switch above it; Keys by finger folded (`foldKeys`).
 - **The page's heading** as on Scales: the frame's large title shows, the page's `h1` is for screen readers. This closes phase 1's open check on /fingerings.
