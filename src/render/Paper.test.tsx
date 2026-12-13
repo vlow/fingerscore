@@ -1,6 +1,6 @@
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { initTheme } from '../shell/theme';
-import { Paper } from './Paper';
+import { FIRST_SYSTEMS, Paper } from './Paper';
 import { SystemView, tieSegments } from './SystemView';
 import { derive } from '../domain/derive';
 import { sampleDoc } from '../domain/fixture';
@@ -734,3 +734,33 @@ function expectClear(m: Element, volta: boolean) {
   if (volta) bands.push([LANE.voltaY, LANE.voltaY + 14]);
   for (const [a, b] of bands) expect(y2 < a || y1 > b).toBe(true);
 }
+
+describe('Paper drawn progressively (the touch layouts)', () => {
+  const long = () => {
+    const doc = mkDoc(Array.from({ length: 40 }, () => ({ ev: [[60, 12], [62, 12], [64, 12], [65, 12]] as EvSpec[] })));
+    const derived = derive(doc, DEFAULT_PREFS);
+    return { doc, derived, layout: layoutSheet(doc, derived, {}, NARROW_FORMAT) };
+  };
+  const drawn = () => document.querySelectorAll('[data-testid="system"]').length;
+  const pending = () => [...document.querySelectorAll('[data-pending]')] as HTMLElement[];
+
+  it('draws the first systems at once, holds the others\' places at their height, and draws them after the next frames', async () => {
+    const { doc, derived, layout } = long();
+    expect(layout.systems.length).toBeGreaterThan(FIRST_SYSTEMS + 12);
+    render(<Paper doc={doc} derived={derived} layout={layout} playingId={null} touch progressive />);
+    expect(drawn()).toBe(FIRST_SYSTEMS);
+    expect(pending()).toHaveLength(layout.systems.length - FIRST_SYSTEMS);
+    expect(pending()[0].style.height).toBe(`${layout.systems[FIRST_SYSTEMS].height}px`);
+    expect(screen.getByTestId('paper')).not.toHaveAttribute('data-complete');
+    await waitFor(() => expect(screen.getByTestId('paper')).toHaveAttribute('data-complete'));
+    expect(drawn()).toBe(layout.systems.length);
+    expect(pending()).toHaveLength(0);
+  });
+
+  it('draws every system at once without it (the desktop, Play mode, print)', () => {
+    const { doc, derived, layout } = long();
+    render(<Paper doc={doc} derived={derived} layout={layout} playingId={null} />);
+    expect(drawn()).toBe(layout.systems.length);
+    expect(screen.getByTestId('paper')).toHaveAttribute('data-complete');
+  });
+});

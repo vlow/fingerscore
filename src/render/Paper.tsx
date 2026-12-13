@@ -1,4 +1,4 @@
-import { Fragment, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Derived } from '../domain/derive';
 import type { Doc } from '../domain/types';
 import { usePaper } from '../shell/theme';
@@ -30,6 +30,30 @@ export interface PaperProps {
   touch?: boolean;
   /** Scales the systems (not the heading) to fit the column; see `zoom` in CSS. */
   zoom?: number;
+  /**
+   * Draws the first systems at once and the rest a few at a time after the next frames, so a long sheet shows its
+   * first lines as soon as a short one does (the touch layouts' sheet page, design 8). The systems not drawn yet hold
+   * their place at their height, so the page is as tall as the whole sheet and a scroll to any line stays right.
+   */
+  progressive?: boolean;
+}
+
+/** Systems drawn at once with `progressive`: more than a phone or a tablet shows on its first screen. */
+export const FIRST_SYSTEMS = 4;
+/** Systems drawn after each frame that follows, until the sheet is whole. */
+const MORE_SYSTEMS = 12;
+
+/** How many systems to draw: all, or with `progressive` a number that grows after each frame until it reaches `total`. */
+function useDrawnSystems(total: number, progressive: boolean): number {
+  const [drawn, setDrawn] = useState(progressive ? FIRST_SYSTEMS : Infinity);
+  useEffect(() => {
+    if (drawn >= total) return;
+    // After the next frame has been painted: the frame callback runs before the paint, the timer after it.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => { timer = setTimeout(() => setDrawn(n => n + MORE_SYSTEMS), 0); });
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [drawn, total]);
+  return drawn;
 }
 
 /** The printed sheet: editable heading, tempo and key line, systems, legend. */
@@ -51,7 +75,10 @@ export function Paper(p: PaperProps): JSX.Element {
   const widths = systemWidth === DESKTOP_FORMAT.systemWidth
     ? undefined
     : { '--system-w': `${systemWidth}px`, '--paper-w': `${systemWidth + 2 * SHEET.pad}px` } as CSSProperties;
+  const drawn = useDrawnSystems(layout.systems.length, !!p.progressive);
   const systems = layout.systems.map(s => {
+    // Not drawn yet: an empty box of the system's size holds its place.
+    if (s.index >= drawn) return <div key={s.index} className={styles.system} style={{ height: s.height }} data-pending="" />;
     const under = p.readOnly ? null : p.renderUnderSystem?.(s.index);
     return (
       <Fragment key={s.index}>
@@ -68,6 +95,7 @@ export function Paper(p: PaperProps): JSX.Element {
   });
   return (
     <article className={`paper ${styles.paper}${p.touch ? ` ${styles.paperTouch}` : ''}`} style={widths} data-testid="paper" data-paper={paper}
+      data-complete={drawn >= layout.systems.length ? '' : undefined}
       data-forced-lyrics={forcedLyrics ? '' : undefined} data-forced-chords={forcedChords ? '' : undefined}>
       {p.readOnly ? (
         <header className={styles.heading}>

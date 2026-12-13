@@ -275,7 +275,7 @@ function Sheet({ doc }: { doc: Doc }) {
             selectedId={selectedId} onSelect={touch ? tapNote : id => select(id)} onChartClick={mode === 'view' ? openFingering : undefined}
             onTitle={title => patchDoc({ title }, 'title')} onSubtitle={subtitle => patchDoc({ subtitle }, 'subtitle')}
             renderUnderChart={touch ? undefined : renderUnderChart} touch={fitted} zoom={fitted ? fit.zoom : undefined}
-            forceShow={force} renderUnderSystem={renderUnderSystem} />
+            progressive={fitted} forceShow={force} renderUnderSystem={renderUnderSystem} />
         </div>
       </>
     ),

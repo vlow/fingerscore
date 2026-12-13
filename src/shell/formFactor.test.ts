@@ -67,6 +67,25 @@ describe('useFormFactor', () => {
     expect(renderHook(() => useFormFactor()).result.current).toBe('tabletLandscape');
   });
 
+  it('reads the window once for many renders, and again after a change', () => {
+    stubMedia({ '(pointer: coarse)': true });
+    let reads = 0;
+    let width = 390;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => { reads++; return width; } });
+    vi.stubGlobal('innerHeight', 844);
+    try {
+      const { result, rerender } = renderHook(() => [useFormFactor(), useFormFactor(), useFormFactor()]);
+      for (let i = 0; i < 5; i++) rerender();
+      expect(result.current).toEqual(['phone', 'phone', 'phone']);
+      expect(reads).toBe(1);
+      act(() => { width = 1100; window.dispatchEvent(new Event('resize')); });
+      expect(result.current).toEqual(['tabletLandscape', 'tabletLandscape', 'tabletLandscape']);
+      expect(reads).toBe(2);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1024 });
+    }
+  });
+
   it('is desktop without matchMedia', () => {
     vi.stubGlobal('matchMedia', undefined);
     setViewport(1180, 820);

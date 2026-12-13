@@ -169,6 +169,7 @@ Play mode (`src/ui/PlayMode.tsx`) already keeps the screen awake (Wake Lock), tu
 - **No new dependencies.** Touch handling, media queries, Wake Lock and the Web Share API are browser APIs.
 - **Re-layout cost.** Lines break in two width steps (§5), so resizing a window or hiding the inspector re-lays the sheet only when it crosses a step. Rotating a tablet re-lays once.
 - **More systems on a phone.** Two bars per line doubles the systems; the sheet renders all systems at once today. The builder measures a long sheet (the longest sample, and a 200-bar sheet) on a throttled phone profile: time to first paint of the sheet page and scroll smoothness. If it falls short, `content-visibility: auto` on systems is the first remedy.
+  - **As built (owner, 2026-12-13):** in the touch layouts the sheet page draws its first 4 systems at once and the rest 12 at a time after each painted frame; the systems not drawn yet hold their place at their height, so the page is as tall as the whole sheet. The form factor is read from the window once per change, not on every render of every component, since each read could lay the page out. `e2e/touch-speed.spec.ts` simulates one slow phone on every machine: the reference Mac slowed 4 times, the slowdown scaled by a fixed benchmark (25 ms on the reference). On the reference the 200-bar sheet shows its first system in about 800 ms (limit 1000 ms).
 
 ## 9. Tests
 

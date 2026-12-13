@@ -13,6 +13,8 @@ export async function openSampleSheet(page: Page) {
   await page.getByRole('button', { name: 'or try a sample song' }).click();
   await page.getByRole('button', { name: /Make the sheet from/ }).click();
   await expect(page.getByTestId('system').first()).toBeVisible();
+  // The touch layouts draw a long sheet a few systems at a time: wait for the whole sheet.
+  await expect(page.locator('[data-testid="paper"][data-complete]')).toHaveCount(1);
 }
 
 /** True when nothing on the page scrolls sideways. */
