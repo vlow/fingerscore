@@ -151,6 +151,37 @@ test('Scales on a tablet: a toolbar, and the inspector beside the preview that t
   await expect(inspector.locator('[data-fingering-panel]')).toBeVisible();
 });
 
+test('Scales on a tablet: the keys swipe in one line, faded at the side with more, a pill under them following the scroll', async ({ page }, info) => {
+  test.skip(projectOf(info) === 'phone', 'the phone has its own swipe test');
+  await openScales(page);
+  const row = page.getByRole('group', { name: 'Key', exact: true });
+  const first = (await chips(page, 'Key').first().boundingBox())!;
+  const last = (await chips(page, 'Key').last().boundingBox())!;
+  expect(last.y).toBe(first.y);
+  const box = row.locator('..');
+  await expect(box).toHaveAttribute('data-end', '');
+  await expect(box).not.toHaveAttribute('data-start');
+  const pill = box.locator(':scope > [aria-hidden="true"] > span');
+  await expect(pill).toBeVisible();
+  const start = (await pill.boundingBox())!.x;
+  await row.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect(box).toHaveAttribute('data-start', '');
+  await expect(box).not.toHaveAttribute('data-end');
+  await expect.poll(async () => (await pill.boundingBox())!.x).toBeGreaterThan(start + 100);
+});
+
+test('Scales on a tablet: the instrument menu under the title is 44 px tall and changes the instrument', async ({ page }, info) => {
+  test.skip(projectOf(info) === 'phone', 'the phone shows the instrument field');
+  await openScales(page);
+  const toolbar = page.getByRole('group', { name: 'Scales tools' });
+  const menu = toolbar.getByRole('combobox', { name: 'Instrument' });
+  expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(toolbar).toContainText('Alto sax (E♭)');
+  await menu.selectOption('fl');
+  await expect(toolbar).toContainText('Flute (C)');
+  await expect(chips(page, 'Key').first()).toHaveAccessibleName('C');
+});
+
 test('Scales: More holds Save as PDF and Print', async ({ page }) => {
   await openScales(page);
   await page.getByRole('button', { name: 'More' }).tap();

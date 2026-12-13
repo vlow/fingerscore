@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { intentProps } from '../../shell/lazy';
 import { scalePdfModule } from '../../pdf/request';
 import { fingeringTitle } from '../../ui/fingering/panelVariant';
@@ -15,8 +15,9 @@ import sr from '../../styles/srOnly.module.css';
 import p from '../../ui/touch/TabletPage.module.css';
 import t from './TouchScales.module.css';
 
-// The phone board's More icon.
+// The phone board's More icon, and the instrument menu's chevron.
 const MORE = 'M5 12h0M12 12h0M19 12h0';
+const CHEVRON = 'M6 9l6 6 6-6';
 
 interface Choice { id: string; name: string; content: ReactNode }
 
@@ -39,25 +40,66 @@ const ChoiceFace = ({ choice }: { choice: Choice }) => (
 );
 
 /**
- * A row of choices as buttons, the current one pressed (design 4.1, 4.3): on the phone one row that swipes sideways,
- * the current choice scrolled into view when it is out of sight; on the tablet the choices wrap.
+ * Marks on `box` how far `row` is scrolled, for the fade at its ends and the pill under it: data-overflow when it scrolls
+ * at all, data-start and data-end when there is more on that side, and --swipe-progress from 0 to 1. Set on the element,
+ * not in state: a swipe re-renders nothing.
  */
-function ChoiceRow({ label, choices, current, onPick, swipe }: {
-  label: string; choices: Choice[]; current: string; onPick(id: string): void; swipe: boolean;
+function useSwipeMarks(box: RefObject<HTMLDivElement>, row: RefObject<HTMLDivElement>, content: unknown) {
+  const update = useRef(() => {});
+  useLayoutEffect(() => {
+    const el = row.current;
+    const marks = box.current;
+    if (!el || !marks) return;
+    const mark = (name: string, on: boolean) => { if (on) marks.setAttribute(name, ''); else marks.removeAttribute(name); };
+    update.current = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const x = el.scrollLeft;
+      mark('data-overflow', max > 1);
+      mark('data-start', max > 1 && x > 1);
+      mark('data-end', max > 1 && x < max - 1);
+      marks.style.setProperty('--swipe-progress', String(max > 1 ? Math.min(1, Math.max(0, x / max)) : 0));
+    };
+    const run = () => update.current();
+    run();
+    el.addEventListener('scroll', run, { passive: true });
+    const resize = new ResizeObserver(run);
+    resize.observe(el);
+    return () => { el.removeEventListener('scroll', run); resize.disconnect(); };
+  }, [box, row]);
+  // Other choices (another instrument's keys) change the width without a resize of the row.
+  useLayoutEffect(() => update.current(), [content]);
+}
+
+/**
+ * A row of choices as buttons, the current one pressed (design 4.1, 4.3, 4.4): one row that swipes sideways, the current
+ * choice scrolled into view when it is out of sight. The row fades at a side with more choices, and a short pill under
+ * it shows where it is scrolled to. On the tablet a small heading names the row (`heading`).
+ */
+function ChoiceRow({ label, choices, current, onPick, bleed, heading, className }: {
+  label: string; choices: Choice[]; current: string; onPick(id: string): void; bleed: boolean; heading: boolean;
+  className?: string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
+  const headId = useId();
+  useSwipeMarks(box, row, choices);
   useLayoutEffect(() => {
     const el = row.current;
     const pressed = el?.querySelector('[aria-pressed="true"]');
-    if (swipe && el && pressed && hiddenSideways(pressed, el)) pressed.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [current, swipe]);
+    if (el && pressed && hiddenSideways(pressed, el)) pressed.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [current]);
   return (
-    <div ref={row} role="group" aria-label={label} className={swipe ? `${t.row} ${t.swipe}` : t.row}>
-      {choices.map(c => (
-        <button key={c.id} type="button" className={t.choice} aria-pressed={c.id === current} onClick={() => onPick(c.id)}>
-          {c.name === c.content ? c.content : <ChoiceFace choice={c} />}
-        </button>
-      ))}
+    <div ref={box} className={className ? `${t.swipeBox} ${className}` : t.swipeBox}>
+      {heading && <span id={headId} className={t.rowHead}>{label}</span>}
+      <div ref={row} role="group" aria-label={heading ? undefined : label} aria-labelledby={heading ? headId : undefined}
+        className={bleed ? `${t.row} ${t.bleed}` : t.row}>
+        {choices.map(c => (
+          <button key={c.id} type="button" className={t.choice} aria-pressed={c.id === current} onClick={() => onPick(c.id)}>
+            {c.name === c.content ? c.content : <ChoiceFace choice={c} />}
+          </button>
+        ))}
+      </div>
+      <div className={t.track} aria-hidden="true"><span className={t.pill} /></div>
     </div>
   );
 }
@@ -78,13 +120,18 @@ function MoreItems({ parts, onClose }: { parts: ScalesParts; onClose(): void }) 
   );
 }
 
-/** The scale types and keys as rows of buttons, and the other settings folded into one line (design 4.1, 4.3). */
+/**
+ * The scale types and keys as rows of buttons, and the other settings folded into one line (design 4.1, 4.3). On the
+ * tablet each row has a heading, and a hairline parts the scale types from the keys.
+ */
 function Choices({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
   const types = parts.scaleTypes.map(o => ({ id: o.value, name: o.content, content: o.content }));
   return (
     <>
-      <ChoiceRow label="Scale" choices={types} current={parts.scaleId} onPick={id => parts.setScale(id as ScalesParts['scaleId'])} swipe={phone} />
-      <ChoiceRow label="Key" choices={parts.keyChips} current={parts.keyId} onPick={parts.setKey} swipe={phone} />
+      <ChoiceRow label="Scale" choices={types} current={parts.scaleId} onPick={id => parts.setScale(id as ScalesParts['scaleId'])}
+        bleed={phone} heading={!phone} />
+      <ChoiceRow label="Key" choices={parts.keyChips} current={parts.keyId} onPick={parts.setKey} bleed={phone} heading={!phone}
+        className={phone ? undefined : t.split} />
       <FoldCard title="Settings" value={parts.summary} open={parts.settingsOpen} onToggle={parts.setSettingsOpen}>
         <div className={t.settings}>
           {parts.keysBy}
@@ -139,7 +186,7 @@ function PhoneScales({ parts }: { parts: ScalesParts }) {
       {/* The frame shows "Scales" large: the heading stays for screen readers only. */}
       <h1 className={sr.srOnly} data-print-hide="">Scales with fingerings</h1>
       <div className={t.top} data-print-hide="">
-        {parts.instrument}
+        {parts.instrument()}
         <button type="button" className={t.more} aria-label="More" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)}>
           <Icon d={MORE} size={26} />
         </button>
@@ -163,11 +210,11 @@ function PhoneScales({ parts }: { parts: ScalesParts }) {
 
 /**
  * The Scales page on a tablet (design 4.3, 4.4), after the sheet page's (TabletSheet): a toolbar with the sidebar button,
- * the title, Play mode, More and the inspector button; the choices and the preview in the column; the inspector on the
+ * the title with the instrument menu under it, Play mode as the one filled button, More and the inspector button; the choices and the preview in the column; the inspector on the
  * right with the Fingering card. A tap on a note, I or "Show on instrument" fills the card, opens it and brings a hidden
  * inspector back.
  */
-function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boolean }) {
+function TabletScales({ parts }: { parts: ScalesParts }) {
   const { fingering, playMode } = parts;
   const sidebar = useSidebar();
   const top = useTopHeight();
@@ -196,11 +243,16 @@ function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boole
           <button type="button" className={p.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
             <Icon d={SIDEBAR} size={22} />
           </button>
-          {/* The heading above names the page for screen readers. */}
-          <span className={p.title} aria-hidden="true">Scales</span>
-          <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={portrait ? p.icon : p.tool}
-            aria-label={portrait ? 'Play mode' : undefined} onClick={playMode.enter}>
-            <Icon d={PLAY_MODE} size={20} />{!portrait && 'Play mode'}
+          {/* The heading above names the page for screen readers; the instrument under the title is a menu. */}
+          <div className={t.titleBlock}>
+            <span className={t.pageTitle} aria-hidden="true">Scales</span>
+            <span className={t.instPick}>
+              <span className={t.instName} aria-hidden="true">{parts.instrumentName}<Icon d={CHEVRON} size={14} /></span>
+              {parts.instrument(t.instSelect)}
+            </span>
+          </div>
+          <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={t.playTool} onClick={playMode.enter}>
+            <Icon d={PLAY_MODE} size={18} />Play mode
           </button>
           <button ref={moreButton} type="button" className={p.icon} aria-label="More" aria-haspopup="dialog" aria-expanded={more}
             onClick={() => setMore(true)}>
@@ -217,7 +269,6 @@ function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boole
       <div className={p.body}>
         <div className={p.column}>
           <div className={t.controls} data-print-hide="">
-            {parts.instrument}
             <Choices parts={parts} phone={false} />
           </div>
           {parts.notices}
@@ -244,6 +295,6 @@ function TabletScales({ parts, portrait }: { parts: ScalesParts; portrait: boole
  * other settings folded into one line, Play mode, and the scale fitted to the width. Print and the PDF keep the
  * desktop's scale: a desktop-format copy prints, the preview does not.
  */
-export default function TouchScales({ parts, phone, portrait }: { parts: ScalesParts; phone: boolean; portrait: boolean }) {
-  return phone ? <PhoneScales parts={parts} /> : <TabletScales parts={parts} portrait={portrait} />;
+export default function TouchScales({ parts, phone }: { parts: ScalesParts; phone: boolean }) {
+  return phone ? <PhoneScales parts={parts} /> : <TabletScales parts={parts} />;
 }

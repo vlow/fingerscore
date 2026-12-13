@@ -25,6 +25,7 @@ import { ScalePaper } from './scales/ScalePaper';
 import { BY, DIRECTIONS, RANGES, summaryOf, type KeysBy, type ScalesParts } from './scales/scalesParts';
 import '../styles/print.css';
 import s from './Scales.module.css';
+import sr from '../styles/srOnly.module.css';
 
 const KEY = 'fingerscore.scales';
 
@@ -234,18 +235,21 @@ export default function Scales() {
     caption,
     staff,
     sig: scale.sig,
-    instrument: (
-      <div className={s.field}>
-        <label htmlFor="scales-inst" className={s.label}>Instrument</label>
-        <select id="scales-inst" className={s.select} value={st.inst} onChange={e => set({ inst: e.target.value as InstId })}>
+    instrument: selectClass => {
+      const select = (
+        <select id="scales-inst" className={selectClass ?? s.select} value={st.inst} onChange={e => set({ inst: e.target.value as InstId })}>
           {FAMILIES.map(f => (
             <optgroup key={f} label={f}>
               {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
             </optgroup>
           ))}
         </select>
-      </div>
-    ),
+      );
+      // A layout's own look: the label for screen readers only, the select without the field around it.
+      if (selectClass) return <><label htmlFor="scales-inst" className={sr.srOnly}>Instrument</label>{select}</>;
+      return <div className={s.field}><label htmlFor="scales-inst" className={s.label}>Instrument</label>{select}</div>;
+    },
+    instrumentName: inst(st.inst).name,
     scaleType: (
       <div className={s.field}>
         <label htmlFor="scales-scale" className={s.label}>Scale</label>
@@ -364,6 +368,6 @@ export default function Scales() {
     select: setSelected,
   };
   // The page's only branch on the form factor.
-  if (touch) return <TouchScales parts={parts} phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} />;
+  if (touch) return <TouchScales parts={parts} phone={formFactor === 'phone'} />;
   return <DesktopScales parts={parts} />;
 }

@@ -83,20 +83,26 @@ One line in the same white card style as the tablet inspector's cards (phase 1, 
 The sheet page's tablet pattern (`TabletSheet`, phase 1 §6.2–6.3): a toolbar, the page in a column, the inspector on the right (owner, 2026-12-13).
 
 ```
-[▯]            Scales            [▭ Play mode]  [⋯]  [◫]
+[▯]  Scales                        (▭ Play mode)  [⋯]  [◫]
+     Alto sax (E♭) ⌄
 ──────────────────────────────────────────────────────────┬──────────────────
-Instrument  [Alto sax (E♭)              ▾]               │ FINGERING  C4  ▾
-[Major][Natural minor][Harmonic minor] …                  │  ‹   C4   ›
-[C][D♭][D][E♭] …                                          │  chart · drawing
+SCALE                                                     │ FINGERING  C4  ▾
+[Major][Natural minor][Harmonic minor][Melodic mi░░       │  ‹   C4   ›
+━                                                         │  chart · drawing
+─────────────────────────────────────────────────         │
+KEY                                                       │
+[C][D♭][D][E♭][E][F░░                                     │
+━                                                         │
 SETTINGS  1 octave · up                              ▸    │  alternates …
 [ scale preview, fitted to the column ]                   │
 ```
 
-- **The toolbar** is the sheet's, sticky at the top: the sidebar button on the left, "Scales" in the middle, then Play mode (the screen icon and its name; in portrait the icon alone, named "Play mode"), ⋯ (Save as PDF, Print) and the inspector button. The frame shows no top bar of its own on /scales, as on /sheet: the toolbar's button opens the sidebar.
-- **The column** holds the instrument, the scale types and keys, which wrap onto as many rows as they need, the folded settings (folded by default, as on the phone, with the alternates line inside) and the preview.
+- **The toolbar** is the sheet's, sticky at the top: the sidebar button on the left, then "Scales" with the instrument under it as a menu (the system's select, its tap area 44 px tall), then Play mode, the one filled button (the screen icon and its name, in both orientations), ⋯ (Save as PDF, Print) and the inspector button. The frame shows no top bar of its own on /scales, as on /sheet: the toolbar's button opens the sidebar.
+- **The column** holds the scale types and the keys, each under a small heading ("Scale", "Key") with a hairline between them, the folded settings (folded by default, as on the phone, with the alternates line inside) and the preview.
 - **The inspector**, 300 px on the right, shows by default. It holds one card, Fingering, open, with the note's name on its line: the Fingering panel as the sheet's inspector has it, or "No note selected" until a note is tapped. The inspector button hides and shows it.
 - **The page's heading** "Scales with fingerings" is for screen readers; the toolbar shows "Scales".
-- Tablet portrait and landscape differ in how many chips fit in a row and in the Play mode button.
+- **Scale types and keys swipe**, one row each, on the tablet as on the phone. A row that scrolls fades out at a side with more choices, and a short teal pill under it (28 × 4 px, no rail) slides along as it scrolls; a row that fits shows neither.
+- Tablet portrait and landscape differ only in how many chips are in view.
 
 ### 4.4 The preview
 
@@ -172,6 +178,7 @@ The board's layout (`AppIPad`, `AppIPadPortrait`, "fingerings"):
 - **The button is "Play mode", with its screen icon, not "Play"** (owner, 2026-12-13).
 - **No Listen on Scales** (owner, 2026-12-13).
 - **The tablet's Scales page follows the sheet's tablet layout:** a toolbar, the inspector with the Fingering card, no Fingering button (owner, 2026-12-13).
+- **A calmer tablet toolbar, "A2" on the design canvas:** the instrument as a menu under the title, Play mode the one filled button; scale types and keys swipe in one row each, under headings, with a hairline between; the scroll shows by a fade and a teal pill, no button and no scrollbar (owner, 2026-12-13).
 
 ## 10. Left to the builder
 

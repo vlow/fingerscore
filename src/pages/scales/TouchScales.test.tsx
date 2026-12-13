@@ -69,9 +69,36 @@ describe('phone (390 × 844)', () => {
     expect(screen.queryByRole('button', { name: 'Fingering' })).toBeNull();
     // The frame shows "Scales"; the page's heading stays for screen readers.
     expect(screen.getByRole('heading', { level: 1, name: 'Scales with fingerings' }).className).toMatch(/srOnly/);
-    // The rows swipe inside themselves.
-    expect(types().className).toMatch(/swipe/);
-    expect(keys().className).toMatch(/swipe/);
+    // The rows swipe inside themselves, out to the screen's edges, with no headings over them.
+    expect(types().className).toMatch(/bleed/);
+    expect(keys().className).toMatch(/bleed/);
+    expect(types()).toHaveAttribute('aria-label', 'Scale');
+  });
+
+  it('a row that scrolls fades at the side with more, and its pill follows the scroll', async () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
+    await renderScales();
+    const box = types().parentElement!;
+    expect(box).toHaveAttribute('data-overflow');
+    expect(box).toHaveAttribute('data-end');
+    expect(box).not.toHaveAttribute('data-start');
+    expect(box.style.getPropertyValue('--swipe-progress')).toBe('0');
+    types().scrollLeft = 250;
+    fireEvent.scroll(types());
+    expect(box).toHaveAttribute('data-start');
+    expect(box).toHaveAttribute('data-end');
+    expect(box.style.getPropertyValue('--swipe-progress')).toBe('0.5');
+    types().scrollLeft = 500;
+    fireEvent.scroll(types());
+    expect(box).not.toHaveAttribute('data-end');
+    expect(box.style.getPropertyValue('--swipe-progress')).toBe('1');
+  });
+
+  it('a row that fits shows no fade and no pill', async () => {
+    await renderScales();
+    const box = types().parentElement!;
+    for (const name of ['data-overflow', 'data-start', 'data-end']) expect(box).not.toHaveAttribute(name);
   });
 
   it('scale types and keys are buttons that say which is on', async () => {
@@ -255,26 +282,44 @@ describe('tablet (820 × 1180)', () => {
   const inspectorButton = () => within(toolbar()).getByRole('button', { name: 'Inspector' });
   const fingeringHead = () => [...inspector()!.querySelectorAll('summary')].find(h => h.firstElementChild?.textContent === 'Fingering')!;
 
-  it('a toolbar: Sidebar, the title, Play mode, More, Inspector; the heading for screen readers; no Fingering button', async () => {
+  it('a toolbar: Sidebar, the title over the instrument menu, Play mode, More, Inspector; no Fingering button', async () => {
     await renderScales();
     const bar = toolbar();
-    const names = [...bar.children].map(el => el.getAttribute('aria-label') ?? el.textContent);
-    expect(names).toEqual(['Sidebar', 'Scales', 'Play mode', 'More', 'Inspector']);
+    expect(within(bar).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent))
+      .toEqual(['Sidebar', 'Play mode', 'More', 'Inspector']);
     expect(within(bar).getByRole('button', { name: 'Sidebar' })).toHaveAttribute('aria-expanded', 'false');
+    expect(bar).toHaveTextContent(/^ScalesAlto sax \(E♭\)/);
+    const menu = within(bar).getByRole('combobox', { name: 'Instrument' });
+    expect(menu).toHaveValue('asax');
     expect(screen.getByRole('heading', { level: 1, name: 'Scales with fingerings' }).className).toMatch(/srOnly/);
     expect(screen.queryByRole('button', { name: 'Fingering' })).toBeNull();
-    expect(types().className).not.toMatch(/swipe/);
-    expect(keys().className).not.toMatch(/swipe/);
     // The choices and the preview in the column, the inspector after them.
-    const order = [screen.getByRole('combobox', { name: 'Instrument' }), types(), keys(), foldHead(), preview(), inspector()!];
+    const order = [types(), keys(), foldHead(), preview(), inspector()!];
     order.slice(1).forEach((el, k) => expect(follows(order[k], el)).toBe(true));
   });
 
-  it('in portrait Play mode is the screen icon alone, named by its label; it opens Play mode', async () => {
+  it('the instrument menu in the toolbar changes the instrument, and the name under the title', async () => {
+    await renderScales();
+    await user.selectOptions(within(toolbar()).getByRole('combobox', { name: 'Instrument' }), 'fl');
+    expect(toolbar()).toHaveTextContent(/^ScalesFlute \(C\)/);
+    expect(within(keys()).getByRole('button', { name: 'C' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('the scale types and the keys swipe in one row each, under a heading; a hairline parts them', async () => {
+    await renderScales();
+    expect(types().className).not.toMatch(/bleed/);
+    expect(types()).not.toHaveAttribute('aria-label');
+    expect(screen.getByText('Scale', { selector: 'span' }).id).toBe(types().getAttribute('aria-labelledby'));
+    expect(screen.getByText('Key', { selector: 'span' }).id).toBe(keys().getAttribute('aria-labelledby'));
+    expect(keys().parentElement!.className).toMatch(/split/);
+    expect(types().parentElement!.className).not.toMatch(/split/);
+  });
+
+  it('in portrait Play mode shows its icon and its name; it opens Play mode', async () => {
     await renderScales();
     const button = within(toolbar()).getByRole('button', { name: 'Play mode' });
-    expect(button).toHaveAttribute('aria-label', 'Play mode');
-    expect(button).toHaveTextContent(/^$/);
+    expect(button).not.toHaveAttribute('aria-label');
+    expect(button).toHaveTextContent(/^Play mode$/);
     expect([...button.querySelectorAll('path')].map(p => p.getAttribute('d'))).toEqual(['M4 5h16v11H4zM9 20h6M12 16v4']);
     await user.click(button);
     expect(await screen.findByRole('region', { name: 'Play mode' })).toBeInTheDocument();

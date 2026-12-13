@@ -35,8 +35,10 @@ export interface ScalesParts {
   /** The staff's props without the desktop-only chart slot and click handler. */
   staff: ScaleStaffProps;
   sig: number;
-  /** The labelled instrument select. */
-  instrument: ReactNode;
+  /** The labelled instrument select; with `selectClass`, the select in that look, its label for screen readers only. */
+  instrument(selectClass?: string): ReactNode;
+  /** The instrument's name as the select shows it: "Alto sax (E♭)". */
+  instrumentName: string;
   /** The labelled scale-type select (desktop) and the same choices as data for a row of buttons. */
   scaleType: ReactNode;
   scaleTypes: { value: ScaleId; content: string }[];

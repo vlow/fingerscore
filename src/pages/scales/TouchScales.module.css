@@ -48,25 +48,154 @@
   flex: none;
 }
 
-/* Scale types and keys: they wrap on the tablet; on the phone one row swipes sideways inside itself. */
+/*
+ * Scale types and keys: one row each that swipes sideways inside itself. The row fades at a side with more choices
+ * (data-start, data-end on .swipeBox), and a short teal pill under it slides along as it scrolls (--swipe-progress).
+ */
+.swipeBox {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.swipeBox[data-start] {
+  --fade-start: 32px;
+}
+
+.swipeBox[data-end] {
+  --fade-end: 56px;
+}
+
+/*
+ * The padding keeps the pressed choice's focus ring inside the row, which clips it. The mask reads only alpha: black is
+ * "shown", transparent "faded out", whatever the theme.
+ */
 .row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.swipe {
   flex-wrap: nowrap;
-  margin: 0 calc(-1 * var(--page-padding, 16px));
-  padding: 2px var(--page-padding, 16px);
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-padding-inline: var(--page-padding, 16px);
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
 }
 
-.swipe::-webkit-scrollbar {
+.row::-webkit-scrollbar {
   display: none;
+}
+
+/* On the phone the row reaches the screen's edges. */
+.bleed {
+  margin: 0 calc(-1 * var(--page-padding, 16px));
+  padding: 2px var(--page-padding, 16px);
+  scroll-padding-inline: var(--page-padding, 16px);
+}
+
+.track {
+  position: relative;
+  display: none;
+  height: 4px;
+}
+
+.swipeBox[data-overflow] .track {
+  display: block;
+}
+
+.pill {
+  position: absolute;
+  top: 0;
+  left: calc((100% - 28px) * var(--swipe-progress, 0));
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  opacity: 0.45;
+}
+
+/* On the tablet: a small heading over each row, and a hairline between the scale types and the keys. */
+.rowHead {
+  color: var(--c-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.split {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-border);
+}
+
+/* The tablet's toolbar: the title with the instrument menu under it, and Play mode as the one filled button. */
+.titleBlock {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 6px 4px;
+}
+
+.pageTitle {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The select lies over the instrument's name, invisible, and reaches 44 px tall: a tap opens the system's menu. */
+.instPick {
+  position: relative;
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.instPick:has(select:focus-visible) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.instName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.instSelect {
+  position: absolute;
+  inset: -13px 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* "button." outranks .tool whichever chunk's CSS loads last. */
+.playTool {
+  composes: tool from '../../ui/touch/TabletPage.module.css';
+}
+
+button.playTool {
+  margin-right: 4px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+}
+
+button.playTool:hover {
+  background: var(--c-accent-hover);
 }
 
 .choice {

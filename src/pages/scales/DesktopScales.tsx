@@ -39,7 +39,7 @@ export default function DesktopScales({ parts }: { parts: ScalesParts }) {
 
       <div className={s.card} data-print-hide="">
         <div className={s.row}>
-          {parts.instrument}
+          {parts.instrument()}
           {parts.scaleType}
           {parts.range}
           {parts.direction}
