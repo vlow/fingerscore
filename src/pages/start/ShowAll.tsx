@@ -153,7 +153,7 @@ export default function ShowAll({ parts, phone }: { parts: StartParts; phone: bo
     </section>
   );
 
-  const backLink = (className: string): ReactNode => <Link ref={back} to="/" className={className}>‹ Sheets</Link>;
+  const backLink = (className: string): ReactNode => <Link ref={back} to="/" replace className={className}>‹ Sheets</Link>;
 
   if (phone) {
     return (

@@ -125,6 +125,16 @@ test('Open fingerscore leads to the home, and a reload stays there', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: HEADLINE })).toHaveCount(0);
 });
 
+test('Open fingerscore at the bottom of the landing page shows the home from its top, focus on its heading', async ({ page }) => {
+  await firstVisit(page);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  // The phone's button is fixed at the bottom of the screen, the tablet's in the sticky top bar: both stay in view.
+  await page.getByRole('button', { name: 'Open fingerscore' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sheets' })).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('New sheet: Sample songs, Auld Lang Syne opens the sheet', async ({ page }) => {
   await emptyHome(page);
   await page.getByRole('button', { name: 'Import a song' }).click();

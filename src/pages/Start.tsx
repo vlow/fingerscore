@@ -76,14 +76,16 @@ export default function Start() {
   /** A song bundled under /demo: the sample MIDI or a tune. */
   async function openDemo(file: string, opts: OpenOptions = {}) {
     setError(null);
+    const wanted = () => opts.wanted?.() ?? true;
     try {
       const res = await fetch(`/demo/${file}`);
       if (!res.ok) throw new Error(res.statusText);
       const song = await parseFile(new File([await res.arrayBuffer()], file));
+      if (!wanted()) return;
       acceptSong(song);
       continueWith(song, opts);
     } catch (e) {
-      setError(errorMessage(e, file));
+      if (wanted()) setError(errorMessage(e, file));
     }
   }
 
@@ -103,6 +105,8 @@ export default function Start() {
     libraryVersion, bumpLibrary: () => setLibraryVersion(n => n + 1), openUnsaved,
   };
   if (!isTouchLayout(formFactor)) return <DesktopStart parts={parts} />;
-  if (landing) return <Landing phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} />;
+  if (landing) {
+    return <Landing phone={formFactor === 'phone'} portrait={formFactor === 'tabletPortrait'} prefetchHome={touchStartModule.prefetch} />;
+  }
   return <TouchStart parts={parts} phone={formFactor === 'phone'} />;
 }

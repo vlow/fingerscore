@@ -2,8 +2,11 @@ import type { Tune } from '../../content/tunes';
 import type { Doc, InstId } from '../../domain/types';
 import type { ParsedSong } from '../../import/types';
 
-/** What `continueWith` and `openDemo` accept: Play mode, and what to do with a song that has no single usable part (several, or none). */
-export interface OpenOptions { play?: boolean; onChoose?(song: ParsedSong): void }
+/**
+ * What `continueWith` and `openDemo` accept: Play mode, what to do with a song that has no single usable part (several,
+ * or none), and for `openDemo` whether its result is still wanted once the song has arrived (false drops it, error included).
+ */
+export interface OpenOptions { play?: boolean; onChoose?(song: ParsedSong): void; wanted?(): boolean }
 
 /**
  * What the start page computes, for a layout to place: the desktop page or a touch page. State and handlers live in

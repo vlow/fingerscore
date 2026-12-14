@@ -80,3 +80,18 @@ describe('landingWanted', () => {
     expect(result.current.landing).toBe(false);
   });
 });
+
+describe('takeArrival', () => {
+  beforeEach(() => { localStorage.clear(); });
+
+  it('is true once after enterFromLanding, false otherwise', async () => {
+    const { landing } = await load();
+    expect(landing.takeArrival()).toBe(false);
+    landing.markEntered();
+    expect(landing.takeArrival()).toBe(false);
+    landing.enterFromLanding();
+    expect(landing.landingWanted()).toBe(false);
+    expect(landing.takeArrival()).toBe(true);
+    expect(landing.takeArrival()).toBe(false);
+  });
+});

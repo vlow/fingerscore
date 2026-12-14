@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { TUNES } from '../../content/tunes';
+import { TUNES, type Tune } from '../../content/tunes';
 import type { ParsedSong } from '../../import/types';
 import { lazyModule, lazyView } from '../../shell/lazy';
 import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
 import BottomSheet from '../../ui/touch/BottomSheet';
 import TouchPopover from '../../ui/touch/TouchPopover';
 import type { ShowAllState } from './ShowAll';
-import type { StartParts } from './startParts';
+import type { OpenOptions, StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
 import n from './NewSheet.module.css';
 
@@ -41,7 +41,12 @@ export const choosePartModule = lazyModule(() => import('./ChoosePart').then(m =
 const ChoosePart = lazyView(choosePartModule, { compact: true, fallback: <p role="status" className={n.status}>Loading…</p> });
 
 /** A file input dressed as a row: the label is the row, the input stays for keyboards and screen readers. */
-function FileRow({ label, accept, onFile }: { label: string; accept: string; onFile(file: File): void }) {
+function FileRow({ label, accept, onFile, inputRef }: {
+  label: string;
+  accept: string;
+  onFile(file: File): void;
+  inputRef?: RefObject<HTMLInputElement>;
+}) {
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -49,7 +54,7 @@ function FileRow({ label, accept, onFile }: { label: string; accept: string; onF
   };
   return (
     <label className={n.row}>
-      <input type="file" accept={accept} className={sr.srOnly} onChange={onChange} />
+      <input ref={inputRef} type="file" accept={accept} className={sr.srOnly} onChange={onChange} />
       {label}
     </label>
   );
@@ -151,13 +156,32 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
     }
   }
 
-  /** The sample song: its parts show in Choose a part; an error shows in the sheet. */
-  async function readSample() {
-    const id = begin('the sample song');
+  /**
+   * A song bundled under /demo, read like a file: one read at a time, "Reading…" while it loads. Its parts show in
+   * Choose a part; an error shows in the sheet. Closing the sheet during the read drops its result.
+   */
+  async function readDemo(name: string, load: (opts: OpenOptions) => Promise<void>) {
+    const id = begin(name);
     if (id === null) return;
-    await parts.openSample({ onChoose: chooseFor(id) });
+    await load({ onChoose: chooseFor(id), wanted: () => id === run.current });
     if (end(id)) setStatus(IDLE);
   }
+
+  const readSample = () => readDemo('the sample song', opts => parts.openSample(opts));
+  const readTune = (tune: Tune) => readDemo(tune.title, opts => parts.openDemo(tune.file, opts));
+
+  // Back from Choose a part: focus returns to the first file row.
+  const backToList = useRef(false);
+  const firstFile = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (choosing || !backToList.current) return;
+    backToList.current = false;
+    firstFile.current?.focus();
+  }, [choosing]);
+  const back = () => {
+    backToList.current = true;
+    setChoosing(null);
+  };
 
   // A drop opens the New sheet with its file, Try a sample with the sample: read it once, when it arrives.
   useEffect(() => {
@@ -167,10 +191,10 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
     if (open && sample) void readSample();
   }, [open, sample]);
 
-  const body = choosing ? <ChoosePart key={choosing.read} song={choosing.song} onBack={() => setChoosing(null)} /> : (
+  const body = choosing ? <ChoosePart key={choosing.read} song={choosing.song} onBack={back} /> : (
     <div className={n.body}>
       <div className={n.group}>
-        <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={read} />
+        <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={read} inputRef={firstFile} />
         <FileRow label="Open a saved sheet or library" accept={ACCEPT_SHEETS} onFile={read} />
       </div>
       <StatusLine status={status} />
@@ -183,7 +207,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
         <h3 id={samplesId} className={n.label}>Sample songs</h3>
         <div className={n.group}>
           {TUNES.map(tune => (
-            <button key={tune.file} type="button" className={n.row} onClick={() => parts.openTune(tune, false)}>
+            <button key={tune.file} type="button" className={n.row} onClick={() => void readTune(tune)}>
               <span className={n.grow}>{tune.title}</span>
               <span className={n.meta}>{tune.meta}</span>
             </button>

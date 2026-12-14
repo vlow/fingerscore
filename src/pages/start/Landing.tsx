@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { repositoryUrl } from '../../content/repository';
 import { Wordmark } from '../../shell/icons';
-import { useLanding } from '../../shell/landing';
+import { enterFromLanding } from '../../shell/landing';
 import MiniStaff, { HERO_CHARTS, HERO_STEPS } from './MiniStaff';
 import l from './Landing.module.css';
 
@@ -69,12 +69,25 @@ function layoutClass(phone: boolean, portrait: boolean): string {
   return portrait ? l.portrait : l.landscape;
 }
 
+/** Every "Open": the home starts at the top of the page, and takes focus once it is there. */
+function enter() {
+  window.scrollTo(0, 0);
+  enterFromLanding();
+}
+
+interface Props {
+  phone: boolean;
+  portrait: boolean;
+  /** Starts loading the home once the landing page shows, so Open does not wait for it. */
+  prefetchHome(): void;
+}
+
 /**
  * The landing page (spec 4): what fingerscore does, in the owner's words, for a visitor on a phone or tablet who has
  * not entered the app yet. Every "Open" enters it: "/" then shows the Sheets home.
  */
-export default function Landing({ phone, portrait }: { phone: boolean; portrait: boolean }) {
-  const { enter } = useLanding();
+export default function Landing({ phone, portrait, prefetchHome }: Props) {
+  useEffect(prefetchHome, [prefetchHome]);
   const open = (className: string) => <button type="button" className={className} onClick={enter}>Open fingerscore</button>;
 
   return (

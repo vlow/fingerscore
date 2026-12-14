@@ -109,6 +109,9 @@ export function computeLayers(chunks: ChunkNode[], routeModules: Record<string, 
     if (importers.length === 0 && !shellLoaded) continue;
     // The code a route holds too is no cost of the frame: the page that opens beside it loads it anyway. Nor is the
     // code of the chunk that loads the feature (a feature loaded by a feature): it is there before the import() runs.
+    // With several importers this subtracts the union of their closures, though only one of them may be loaded when
+    // the import() runs: code that one importer holds and another does not is counted for neither, so the feature's
+    // size is too low. No feature has more than one importer today; one that does needs the intersection instead.
     const loaders = shellLoaded
       ? [...routeSets.values()]
       : [...[...routeSets.values()].filter(set => importers.some(i => set.has(i.file))), ...importers.map(closure)];

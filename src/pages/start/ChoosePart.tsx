@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ParsedSong } from '../../import/types';
 import { routeIntent } from '../../shell/routes';
 import FoldCard from '../../ui/touch/FoldCard';
@@ -30,12 +30,15 @@ export default function ChoosePart({ song, onBack }: { song: ParsedSong; onBack(
   const [optionsOpen, setOptionsOpen] = useState(false);
   const { selected, error } = chooser;
   const parts = song.tracks.length;
+  // Choose a part replaces the New sheet's list: focus moves to its heading, not to <body>.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
 
   return (
     <div className={c.page}>
       <div className={c.top}>
         <button type="button" className={c.back} onClick={onBack}>‹ Back</button>
-        <h3 className={c.title}>Choose a part</h3>
+        <h3 ref={heading} tabIndex={-1} className={c.title}>Choose a part</h3>
       </div>
       <p className={c.file}>
         {song.file} · {parts} {parts === 1 ? 'part' : 'parts'} · {clock((chooser.length * 60) / song.tempo)}. Pick the one

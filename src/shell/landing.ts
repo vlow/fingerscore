@@ -28,6 +28,22 @@ export function markEntered(): void {
   for (const l of listeners) l();
 }
 
+/** The visitor tapped Open on the landing page; the home has not taken focus yet. */
+let arriving = false;
+
+/** Open on the landing page: enters the app, and the home that shows next takes focus once (`takeArrival`). */
+export function enterFromLanding(): void {
+  arriving = true;
+  markEntered();
+}
+
+/** True once after `enterFromLanding`: the home moves focus to its heading. A later visit to the home leaves focus be. */
+export function takeArrival(): boolean {
+  const was = arriving;
+  arriving = false;
+  return was;
+}
+
 export function useLanding(): { landing: boolean; enter(): void } {
   const landing = useSyncExternalStore(subscribe, landingWanted, () => false);
   return { landing, enter: markEntered };

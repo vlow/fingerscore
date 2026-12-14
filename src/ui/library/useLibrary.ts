@@ -27,7 +27,6 @@ export function useLibrary({ version, view, onDeleted, onRestored }: UseLibraryO
   // What the last import added.
   const [note, setNote] = useState('');
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [undo, setUndo] = useState<(() => void) | null>(null);
   const [query, setQuery] = useState('');
   const [rawFam, setFam] = useState<Family | null>(null);
   const [sort, setSort] = useState<SortBy>('recent');
@@ -68,12 +67,10 @@ export function useLibrary({ version, view, onDeleted, onRestored }: UseLibraryO
         setError(null);
         onDeleted?.(neighbour);
       },
-      onUndoable: run => setUndo(() => () => { setUndo(null); run(); }),
       // The restored sheet must be on screen: beyond the strip the caller opens the library view, and a
       // search or filter that hides it is cleared.
       onRestored: entry => {
         setError(null);
-        setUndo(null);
         const all = listEntries();
         const current = latest.current;
         let beyondStrip = false;
@@ -113,7 +110,7 @@ export function useLibrary({ version, view, onDeleted, onRestored }: UseLibraryO
   return {
     entries, shown, now,
     query, setQuery, fam, setFam, families, sort, setSort,
-    confirmId, ask: (id: string) => setConfirmId(id), keep: () => setConfirmId(null), remove, undo,
+    confirmId, ask: (id: string) => setConfirmId(id), keep: () => setConfirmId(null), remove,
     error, note, reset, importSheets, exportAll,
   };
 }

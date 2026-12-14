@@ -161,12 +161,13 @@ describe('phone (390 × 844)', () => {
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
     await user.upload(screen.getByLabelText('Choose from Files'), new File([readFileSync('public/demo/Auld_Lang_Syne.mid')], 'Auld_Lang_Syne.mid'));
     const dialog = screen.getByRole('dialog', { name: 'New sheet' });
-    await within(dialog).findByRole('heading', { name: 'Choose a part' });
+    // Choose a part replaces the list: focus moves to its heading; Back returns it to the first file row.
+    expect(await within(dialog).findByRole('heading', { name: 'Choose a part' })).toHaveFocus();
     expect(within(dialog).getAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
     expect(within(dialog).queryByText('Choose from Files')).toBeNull();
 
     await user.click(within(dialog).getByRole('button', { name: '‹ Back' }));
-    expect(within(dialog).getByText('Choose from Files')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Choose from Files')).toHaveFocus();
     expect(within(dialog).queryByRole('heading', { name: 'Choose a part' })).toBeNull();
 
     await user.upload(screen.getByLabelText('Choose from Files'), new File([readFileSync('public/demo/Auld_Lang_Syne.mid')], 'Auld_Lang_Syne.mid'));
@@ -201,6 +202,48 @@ describe('phone (390 × 844)', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Auld_Lang_Syne.mid');
     expect(within(dialog).queryByRole('status')).toBeNull();
     expect(where).toBe('/');
+  });
+
+  it('an error shows once: inside the open New sheet, on the page once the sheet is closed', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Not Found' })));
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: 'Try a sample' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    await within(dialog).findByRole('alert');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Auld_Lang_Syne.mid');
+  });
+
+  it('closing the New sheet while the sample loads drops it, though it has one part', async () => {
+    let arrive = () => {};
+    const bytes = await oneMidi().arrayBuffer();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(r => { arrive = () => r({ ok: true, arrayBuffer: async () => bytes }); })));
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: 'Try a sample' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('button', { name: 'Done' }));
+    await act(async () => { arrive(); await new Promise(r => setTimeout(r, 20)); });
+    expect(where).toBe('/');
+    expect(useApp.getState().song).toBeNull();
+    expect(useApp.getState().doc).toBeNull();
+  });
+
+  it('a sample song in the New sheet reads like a file: "Reading…", and a second tap waits for it', async () => {
+    saveSheets(1);
+    let arrive = () => {};
+    const bytes = await oneMidi().arrayBuffer();
+    const fetch = vi.fn(() => new Promise(r => { arrive = () => r({ ok: true, arrayBuffer: async () => bytes }); }));
+    vi.stubGlobal('fetch', fetch);
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: '+ New sheet' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const tune = within(dialog).getByRole('button', { name: /^Greensleeves/ });
+    await user.click(tune);
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Reading Greensleeves…');
+    await user.click(tune);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await act(async () => { arrive(); });
+    await waitFor(() => expect(where).toBe('/sheet'));
   });
 
   it('a saved sheet that cannot be stored opens unsaved, with today\'s message in the dialog', async () => {

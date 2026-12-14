@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import { sampleDoc } from '../../domain/fixture';
 import { serializeLibrary } from '../../domain/persistence';
 import { DEFAULT_PREFS } from '../../domain/transpose';
@@ -32,9 +32,11 @@ function saveSheets(n: number) {
 }
 
 let where = '';
+let how = '';
 function Probe() {
   const loc = useLocation();
   where = loc.pathname + loc.search;
+  how = useNavigationType();
   return null;
 }
 
@@ -130,11 +132,12 @@ describe('Show all on the phone (390 × 844)', () => {
     expect(screen.getByRole('link', { name: /^Sheet 1/ })).toHaveFocus();
   });
 
-  it('‹ Sheets returns to "/"', async () => {
+  it('‹ Sheets returns to "/" in place of Show all, as Back does', async () => {
     saveSheets(2);
     await renderAll();
     await user.click(screen.getByRole('link', { name: '‹ Sheets' }));
     expect(where).toBe('/');
+    expect(how).toBe('REPLACE');
     expect(screen.getByRole('heading', { level: 1, name: 'Sheets' })).toBeInTheDocument();
   });
 

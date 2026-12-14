@@ -1,8 +1,9 @@
-import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { TUNES } from '../../content/tunes';
 import { inst } from '../../domain/instruments';
 import { useFormFactor } from '../../shell/formFactor';
+import { takeArrival } from '../../shell/landing';
 import { lazyModule, lazyView } from '../../shell/lazy';
 import { useSidebar } from '../../shell/frame/sidebar';
 import InstrumentSelect from '../../ui/InstrumentSelect';
@@ -101,6 +102,9 @@ function Home({ parts, phone }: Props) {
   const [newSheet, setNewSheet] = useState<NewSheetState>({ open: false, file: null });
   const lib = useLibrary({ version: parts.libraryVersion, view: 'strip' });
   const newSheetButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Arrived from the landing page: focus starts at the top of the home, not on <body>.
+  useEffect(() => { if (takeArrival()) heading.current?.focus(); }, []);
   const openNewSheet = () => setNewSheet({ open: true, file: null });
   const newSheetDialog = (
     <NewSheet parts={parts} phone={phone} open={newSheet.open} onClose={() => setNewSheet({ open: false, file: null })}
@@ -110,6 +114,8 @@ function Home({ parts, phone }: Props) {
   const instName = inst(parts.instId).name;
   const has = lib.entries.length > 0;
   const missing = parts.missingSheet ? 'That sheet is no longer saved in this browser.' : null;
+  // While the New sheet is open it shows the error itself; the page behind is not inert, so it must not say it twice.
+  const pageError = newSheet.open ? null : parts.error;
   const shown = lib.shown.slice(0, formFactor === 'tabletLandscape' ? LANDSCAPE_CARDS : BARS);
 
   const sheets = has
@@ -120,7 +126,7 @@ function Home({ parts, phone }: Props) {
     return (
       <div className={t.page}>
         {/* The frame shows "Sheets" large: the heading stays for screen readers only. */}
-        <h1 className={sr.srOnly}>Sheets</h1>
+        <h1 ref={heading} tabIndex={-1} className={sr.srOnly}>Sheets</h1>
         <div className={t.iPlay}>
           <span className={t.iPlayLabel}>I play</span>
           <InstrumentMenu name={instName} menu={menu} large />
@@ -132,7 +138,7 @@ function Home({ parts, phone }: Props) {
             + New sheet
           </button>
         )}
-        <Alert text={parts.error} />
+        <Alert text={pageError} />
         <Tunes parts={parts} phone />
         {newSheetDialog}
       </div>
@@ -149,7 +155,7 @@ function Home({ parts, phone }: Props) {
 
   return (
     <div className={p.page}>
-      <h1 className={sr.srOnly}>Sheets</h1>
+      <h1 ref={heading} tabIndex={-1} className={sr.srOnly}>Sheets</h1>
       <header className={p.top}>
         <div role="group" aria-label="Sheets tools" className={p.toolbar}>
           <button type="button" className={p.icon} aria-label="Sidebar" aria-expanded={sidebar.open} onClick={sidebar.toggle}>
@@ -167,7 +173,7 @@ function Home({ parts, phone }: Props) {
         <div className={t.drop} onDragEnter={allowDrop} onDragOver={allowDrop} onDrop={onDrop}>
           Drop a song here, or drag one in from Files in Split View
         </div>
-        <Alert text={parts.error} />
+        <Alert text={pageError} />
         <Tunes parts={parts} phone={false} />
       </div>
       {newSheetDialog}

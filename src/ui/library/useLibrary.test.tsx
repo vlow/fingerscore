@@ -2,10 +2,23 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleDoc } from '../../domain/fixture';
 import { serializeFile, serializeLibrary } from '../../domain/persistence';
+import { showToast } from '../../shell/Toast';
 import { saveEntry } from '../../state/library';
 import { useLibrary } from './useLibrary';
 
-beforeEach(() => localStorage.clear());
+vi.mock('../../shell/Toast', () => ({ showToast: vi.fn() }));
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(showToast).mockClear();
+});
+
+/** Taps Undo on the last toast. */
+function undoToast() {
+  const toast = vi.mocked(showToast).mock.lastCall?.[0];
+  if (!toast?.action) throw new Error('no toast with Undo');
+  toast.action.run();
+}
 
 function seed() {
   const ids = [
@@ -39,15 +52,13 @@ describe('useLibrary', () => {
     expect(result.current.entries).toHaveLength(3);
   });
 
-  it('remove then undo puts the sheet back', () => {
+  it('remove, then Undo on the toast, puts the sheet back', () => {
     const [first] = seed();
     const { result } = strip();
     act(() => result.current.remove(first));
     expect(result.current.shown).toHaveLength(2);
-    expect(result.current.undo).not.toBeNull();
-    act(() => result.current.undo?.());
+    act(() => undoToast());
     expect(result.current.shown).toHaveLength(3);
-    expect(result.current.undo).toBeNull();
   });
 
   it('deleting the last sheet of a family drops the filter', () => {
@@ -107,7 +118,7 @@ describe('useLibrary', () => {
     // The oldest of four goes; a newer sheet comes in; Undo puts the old one fifth.
     act(() => result.current.remove(ids[0]));
     saveEntry({ ...sampleDoc('fl'), title: 'Equinox' }, null, new Date('2026-11-22T14:00:00Z'));
-    act(() => result.current.undo?.());
+    act(() => undoToast());
     expect(onRestored).toHaveBeenCalledWith(expect.objectContaining({ id: ids[0] }), true);
   });
 
@@ -116,7 +127,7 @@ describe('useLibrary', () => {
     const onRestored = vi.fn();
     const { result } = renderHook(() => useLibrary({ version: 0, view: 'strip', onRestored }));
     act(() => result.current.remove(first));
-    act(() => result.current.undo?.());
+    act(() => undoToast());
     expect(onRestored).toHaveBeenCalledWith(expect.objectContaining({ id: first }), false);
   });
 
@@ -126,7 +137,7 @@ describe('useLibrary', () => {
     const { result } = renderHook(() => useLibrary({ version: 0, view: 'all', onRestored }));
     act(() => result.current.remove(first));
     act(() => result.current.setQuery('carolan'));
-    act(() => result.current.undo?.());
+    act(() => undoToast());
     expect(onRestored).toHaveBeenCalledWith(expect.objectContaining({ id: first }), false);
     expect(result.current.query).toBe('');
     expect(result.current.shown).toHaveLength(3);

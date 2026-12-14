@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { repositoryUrl } from '../../content/repository';
@@ -70,20 +70,37 @@ describe('phone (390 × 844), nothing stored', () => {
   });
 
   it('Open fingerscore opens the home on "/" and stores that the visitor entered', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
     await renderHome();
     await userEvent.click(screen.getByRole('button', { name: 'Open fingerscore' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sheets' })).toBeInTheDocument();
+    // The home starts at the top, with focus on its heading, not on <body>.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sheets' })).toHaveFocus();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
     expect(screen.queryByText(HEADLINE)).toBeNull();
     expect(localStorage.getItem('fingerscore.entered')).toBe('1');
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });
 
   it('Open the app does the same', async () => {
+    vi.stubGlobal('scrollTo', vi.fn());
     await renderHome();
     await userEvent.click(screen.getByRole('button', { name: 'Open the app' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sheets' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sheets' })).toHaveFocus();
     expect(localStorage.getItem('fingerscore.entered')).toBe('1');
   });
+});
+
+it('the landing page starts loading the home, so Open does not wait for it', async () => {
+  viewport(390, 844);
+  vi.resetModules();
+  const [{ default: App }, frames, start] = await Promise.all([
+    import('../../shell/App'), import('../../shell/frame/frameModules'), import('../Start'),
+  ]);
+  render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>);
+  await act(async () => { await Promise.all([frames.phoneFrameModule.load(), start.landingModule.load()]); });
+  await screen.findByRole('heading', { level: 1, name: HEADLINE });
+  await waitFor(() => expect(start.touchStartModule.peek()).not.toBeNull());
 });
 
 it('a saved sheet shows the home, not the landing page', async () => {
