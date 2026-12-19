@@ -144,7 +144,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
       case 'library':
         close();
         parts.bumpLibrary();
-        navigate('/?view=all', { state: { libraryNote: outcome.message } satisfies ShowAllState });
+        navigate('/?view=all', { state: { fromHome: true, libraryNote: outcome.message } satisfies ShowAllState });
         break;
       case 'unsaved':
         parts.openUnsaved(outcome.doc, file.name);

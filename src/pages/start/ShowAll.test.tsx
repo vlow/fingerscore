@@ -132,13 +132,34 @@ describe('Show all on the phone (390 × 844)', () => {
     expect(screen.getByRole('link', { name: /^Sheet 1/ })).toHaveFocus();
   });
 
-  it('‹ Sheets returns to "/" in place of Show all, as Back does', async () => {
+  it('reached by address, ‹ Sheets replaces Show all with the home', async () => {
     saveSheets(2);
     await renderAll();
     await user.click(screen.getByRole('link', { name: '‹ Sheets' }));
     expect(where).toBe('/');
     expect(how).toBe('REPLACE');
     expect(screen.getByRole('heading', { level: 1, name: 'Sheets' })).toBeInTheDocument();
+  });
+
+  it('opened from the home, ‹ Sheets goes back, so the history holds the home once', async () => {
+    saveSheets(2);
+    await renderAll('/');
+    await user.click(screen.getByRole('link', { name: 'Show all' }));
+    expect(where).toBe('/?view=all');
+    await user.click(screen.getByRole('link', { name: '‹ Sheets' }));
+    expect(where).toBe('/');
+    expect(how).toBe('POP');
+    expect(screen.getByRole('heading', { level: 1, name: 'Sheets' })).toBeInTheDocument();
+  });
+
+  it('a library import keeps ‹ Sheets as Back after its note is cleared from the history', async () => {
+    saveSheets(2);
+    await renderAll({ pathname: '/', search: '?view=all', state: { fromHome: true, libraryNote: '2 sheets added to your sheets' } });
+    expect(screen.getByText('✓ 2 sheets added to your sheets')).toBeInTheDocument();
+    const back = screen.getByRole('link', { name: '‹ Sheets' });
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+    back.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
   });
 
   it('shows the note a library import from New sheet brought along', async () => {

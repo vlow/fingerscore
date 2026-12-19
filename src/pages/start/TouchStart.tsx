@@ -14,6 +14,7 @@ import { Icon, SIDEBAR } from '../sheet/sheetIcons';
 import MiniStaff from './MiniStaff';
 import NewSheet from './NewSheet';
 import SheetList from './SheetList';
+import type { ShowAllState } from './ShowAll';
 import type { StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
 import p from '../../ui/touch/TabletPage.module.css';
@@ -48,7 +49,7 @@ function YourSheets({ children }: { children: ReactNode }) {
     <section aria-labelledby={headingId} className={t.sheets}>
       <div className={t.head}>
         <h2 id={headingId} className={t.label}>Your sheets</h2>
-        <Link to="/?view=all" className={t.showAll}>Show all</Link>
+        <Link to="/?view=all" state={{ fromHome: true } satisfies ShowAllState} className={t.showAll}>Show all</Link>
       </div>
       {children}
     </section>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { SORTS, type SortBy } from '../../domain/libraryView';
 import type { Family } from '../../domain/instruments';
@@ -10,8 +10,12 @@ import p from '../../ui/touch/TabletPage.module.css';
 import a from './ShowAll.module.css';
 import t from './TouchStart.module.css';
 
-/** What New sheet's library import leaves in the history state for Show all: "2 sheets added to your sheets". */
-export interface ShowAllState { libraryNote?: string }
+/**
+ * What the home leaves in the history state for Show all: `fromHome` when Show all was opened from the home, so
+ * "‹ Sheets" goes back instead of adding the home again; and New sheet's library import note, "2 sheets added to
+ * your sheets".
+ */
+export interface ShowAllState { fromHome?: boolean; libraryNote?: string }
 
 /**
  * The note a library import from New sheet brought along. Its history state is cleared, so a reload or Back does not
@@ -20,13 +24,15 @@ export interface ShowAllState { libraryNote?: string }
 function useArrivedNote(): [string, () => void] {
   const location = useLocation();
   const navigate = useNavigate();
-  const inState = (location.state as ShowAllState | null)?.libraryNote ?? '';
+  const state = location.state as ShowAllState | null;
+  const inState = state?.libraryNote ?? '';
   const [note, setNote] = useState(inState);
   if (inState && inState !== note) setNote(inState);
   useEffect(() => {
     if (!inState) return;
-    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
-  }, [inState, location.pathname, location.search, location.hash, navigate]);
+    // Keep `fromHome`: "‹ Sheets" still needs it.
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: { fromHome: state?.fromHome } });
+  }, [inState, state?.fromHome, location.pathname, location.search, location.hash, navigate]);
   return [note, () => setNote('')];
 }
 
@@ -58,6 +64,8 @@ function useRefsById<T>() {
  */
 export default function ShowAll({ parts, phone }: { parts: StartParts; phone: boolean }) {
   const headingId = useId();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   // A control that takes focus after the next render: a restored sheet's link, or the delete button of a sheet kept.
   const [focus, setFocus] = useState<{ id: string; on: 'link' | 'bin' } | null>(null);
@@ -153,7 +161,16 @@ export default function ShowAll({ parts, phone }: { parts: StartParts; phone: bo
     </section>
   );
 
-  const backLink = (className: string): ReactNode => <Link ref={back} to="/" replace className={className}>‹ Sheets</Link>;
+  // Opened from the home, "‹ Sheets" is Back, so the history keeps one home; reached by address, it replaces Show all.
+  const fromHome = (location.state as ShowAllState | null)?.fromHome === true;
+  const goBack = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!fromHome) return;
+    e.preventDefault();
+    navigate(-1);
+  };
+  const backLink = (className: string): ReactNode => (
+    <Link ref={back} to="/" replace onClick={goBack} className={className}>‹ Sheets</Link>
+  );
 
   if (phone) {
     return (
