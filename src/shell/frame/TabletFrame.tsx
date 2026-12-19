@@ -6,7 +6,8 @@ import { LogoMark, Wordmark } from '../icons';
 import type { RoutePath } from '../routePages';
 import { routeIntent, routePath } from '../routes';
 import ThemeMenu from '../ThemeMenu';
-import { SECTIONS, SectionIcon, SiteLinks, useSection } from './shared';
+import { SECTIONS, SectionIcon, useSection } from './shared';
+import { SiteLinks } from './SiteLinks';
 import { SidebarContext, type Sidebar } from './sidebar';
 import s from './Frame.module.css';
 
@@ -68,7 +69,7 @@ export default function TabletFrame({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className={s.sideEnd}>
-            <SiteLinks onNavigate={close} />
+            <SiteLinks onNavigate={close} className={s.sideLinks} />
             <ThemeMenu placement="above" />
           </div>
         </aside>

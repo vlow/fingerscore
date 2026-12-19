@@ -9,6 +9,15 @@
   justify-content: flex-end;
 }
 
+/* On the tab bar: the frame sets --tab-bar-height. The tab bar's own inset is below, so the sheet needs none. */
+.docked {
+  bottom: var(--tab-bar-height, 0px);
+}
+
+.docked .sheet {
+  padding-bottom: 16px;
+}
+
 .scrim {
   position: absolute;
   inset: 0;
