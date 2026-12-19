@@ -1,0 +1,137 @@
+/*
+ * New sheet (spec 6.1), inside the phone's bottom sheet or the tablet's popover: grouped rows on the sheet's
+ * background, each row at least 44 px tall.
+ */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 0 4px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row + .row {
+  border-top: 1px solid var(--c-border);
+}
+
+/* The file rows' inputs are hidden: the row shows where the keyboard is. */
+.row:focus-within {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.row input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.meta {
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+.label {
+  margin: 0 0 6px 16px;
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.notice {
+  margin: 0 16px;
+  color: var(--c-muted);
+  font-size: 14px;
+}
+
+.notice a {
+  color: var(--c-accent);
+}
+
+.status {
+  margin: 0;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--c-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--c-error-bg);
+  color: var(--c-error);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The header's text buttons: Cancel and ‹ Back on the left, Make (bold) on the right. */
+.navButton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.navAction {
+  font-weight: 700;
+}
+
+.navAction:disabled {
+  color: var(--c-subtle);
+  cursor: default;
+}

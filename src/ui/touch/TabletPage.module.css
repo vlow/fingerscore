@@ -73,6 +73,26 @@
   padding: 0;
 }
 
+/*
+ * The toolbar's one filled button: Play mode on Scales, New sheet on the Sheets home. "button." outranks .tool whichever
+ * chunk's CSS loads last.
+ */
+.filledTool {
+  composes: tool;
+}
+
+button.filledTool {
+  margin-right: 4px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+}
+
+button.filledTool:hover {
+  background: var(--c-accent-hover);
+}
+
 /* The title with a menu under it (TitleMenu): the system's select lies over the name, invisible, 44 px tall. */
 .titleBlock {
   display: flex;

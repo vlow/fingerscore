@@ -1,0 +1,440 @@
+/*
+ * The landing page on a phone or a tablet (spec 4, board B3). Touch targets are at least 44 px. The page brings its own
+ * top: on the tablet a sticky bar, on the phone a line, with "Open fingerscore" fixed at the bottom of the screen.
+ */
+
+/* The page takes the frame's full width and places its own padding. */
+main:global(.app-main):has(> .landing) {
+  max-width: none;
+  padding: 0;
+}
+
+/* Room under the frame's footer for the phone's fixed bar. */
+:global(body):has(.bar) {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+.landing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* --- The top --- */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px var(--page-padding);
+}
+
+.landscape .top,
+.portrait .top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 50px;
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-pagebar);
+  backdrop-filter: blur(20px);
+}
+
+.brand {
+  color: var(--c-text);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.appLink,
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.appLink {
+  margin-right: -8px;
+}
+
+/* --- Buttons --- */
+
+.primary,
+.pill,
+.github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: none;
+  font-family: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary,
+.pill {
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+}
+
+.primary:hover,
+.pill:hover {
+  background: var(--c-accent-hover);
+}
+
+.primary {
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.pill {
+  padding: 0 16px;
+  border-radius: 22px;
+  font-size: 14.5px;
+}
+
+.github {
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--c-dark-ground);
+  color: var(--c-dark-ink);
+  font-size: 15px;
+}
+
+/* --- The body --- */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px var(--page-padding) 32px;
+  box-sizing: border-box;
+}
+
+.landscape .body,
+.portrait .body {
+  gap: 36px;
+  padding-top: 40px;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.landscape .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+}
+
+.heroText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.headline {
+  margin: 0;
+  color: var(--c-text);
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.landscape .headline,
+.portrait .headline {
+  font-size: 44px;
+}
+
+.sub {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.free {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--c-accent);
+  font-weight: 700;
+}
+
+.heroText .primary {
+  margin-top: 8px;
+}
+
+/* --- The pictures --- */
+
+.preview {
+  padding: 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+  background: var(--c-bg);
+  box-shadow: 0 8px 24px var(--c-shadow);
+  transform: scale(0.9) rotate(-1.5deg);
+  pointer-events: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.step:nth-child(2) .preview,
+.heroPreview {
+  transform: scale(0.9) rotate(1deg);
+}
+
+.step:nth-child(3) .preview {
+  transform: scale(0.9) rotate(-1deg);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip,
+.chipOn,
+.tag {
+  padding: 6px 12px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 16px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chipOn {
+  border-color: var(--c-selected-bg);
+  background: var(--c-selected-bg);
+  color: var(--c-selected-fg);
+}
+
+.tag {
+  border-radius: 6px;
+  color: var(--c-accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Play mode in the dark: light ink on the dark ground, whatever the page's theme. */
+.play {
+  --c-ink: var(--c-dark-ink);
+  --c-border-strong: var(--c-dark-line);
+  --c-surface: var(--c-dark-ground);
+  --c-accent: var(--c-dark-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 12px 8px;
+  border-radius: 10px;
+  background: var(--c-dark-ground);
+  color: var(--c-dark-ink);
+}
+
+.heroPreview .play svg {
+  height: 110px;
+}
+
+.playBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: color-mix(in srgb, var(--c-dark-ink) 70%, transparent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auto {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--c-dark-line);
+  color: var(--c-accent);
+}
+
+/* --- The steps --- */
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landscape .steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 16px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+}
+
+.portrait .step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c-primary-bg);
+  color: var(--c-on-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: 18px;
+}
+
+.stepBody {
+  margin: 0;
+  color: var(--c-muted);
+  line-height: 1.45;
+}
+
+.also {
+  margin: 0;
+  color: var(--c-muted);
+  line-height: 1.5;
+}
+
+.also strong {
+  color: var(--c-text);
+}
+
+/* --- Free, open source, private --- */
+
+.trust {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border-radius: var(--radius-card);
+  background: var(--c-accent-tint);
+}
+
+.landscape .trust {
+  flex-direction: row;
+  align-items: center;
+  gap: 24px;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landscape .points,
+.portrait .points {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.point {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.pointIcon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--c-accent);
+}
+
+.phone .github {
+  width: 100%;
+}
+
+.portrait .github {
+  align-self: flex-start;
+}
+
+.landscape .github {
+  flex: none;
+}
+
+/* --- The phone's bar at the bottom of the screen --- */
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  padding: 12px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  border-top: 1px solid var(--c-border);
+  background: var(--c-pagebar);
+}
+
+.bar .primary {
+  flex: 1 1 0;
+}

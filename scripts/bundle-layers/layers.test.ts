@@ -73,6 +73,18 @@ describe('computeLayers', () => {
     expect(r.routes['/scales'].files).toContain('assets/popover.js');
   });
 
+  it('a feature loaded by a feature counts only what its loader does not hold', () => {
+    const graph = [
+      ...GRAPH.map(c => (c.file === 'assets/Start.js' ? { ...c, dynamicImports: ['assets/Touch.js'] } : c)),
+      chunk('assets/Touch.js', { facadeModuleId: 'src/pages/start/TouchStart.tsx', moduleIds: ['src/pages/start/TouchStart.tsx'], imports: ['assets/list.js'], dynamicImports: ['assets/All.js'] }),
+      chunk('assets/list.js', { moduleIds: ['src/pages/start/SheetList.tsx'], imports: ['assets/store.js'], css: ['assets/list.css'] }),
+      chunk('assets/All.js', { facadeModuleId: 'src/pages/start/ShowAll.tsx', moduleIds: ['src/pages/start/ShowAll.tsx'], imports: ['assets/list.js', 'assets/store.js'], css: ['assets/All.css'] }),
+    ];
+    const r = computeLayers(graph, ROUTES, noImporters);
+    expect(r.features['src/pages/start/TouchStart.tsx'].files).toEqual(['assets/list.css', 'assets/list.js', 'assets/Touch.js']);
+    expect(r.features['src/pages/start/ShowAll.tsx']).toEqual({ entry: 'assets/All.js', files: ['assets/All.css', 'assets/All.js'] });
+  });
+
   it('a bundler stub loaded by import() is no feature', () => {
     const graph = [...GRAPH.map(c => (c.file === 'assets/jspdf.js' ? { ...c, dynamicImports: ['assets/stub.js'] } : c)),
       chunk('assets/stub.js', { facadeModuleId: '\0stubbed-unused-pdf-library', moduleIds: ['\0stubbed-unused-pdf-library'] })];

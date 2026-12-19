@@ -358,13 +358,16 @@ const TOUCH_IDS = new Set(TOUCH_STATES.map(s => s.id));
 /**
  * Not in the touch layouts: Play mode has no keys card there, the paper and the scale have no alternate-fingering pills (a tap
  * on a note opens its fingering in the inspector, the panel or the Note sheet), the toolbar has no File menu (Share and more
- * holds its items), the Fingering panel is the inspector, and the shortcuts panel waits for a keyboard.
+ * holds its items), the Fingering panel is the inspector, and the shortcuts panel waits for a keyboard. "/" shows the
+ * landing page or the Sheets home, not the desktop's drop zone and gallery, and a song with several parts shows Choose a
+ * part in the New sheet, not the Tracks page: the touch-* states check those.
  */
 const NO_TOUCH = new Set([
+  'start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks',
   'play-mode-keys', 'sheet-alt-popover', 'scales-alt-popover', 'sheet-file-menu', 'sheet-pdf-message', 'sheet-fingering-panel', 'sheet-keys-panel',
 ]);
 /** Pages without a phase 1 design (design 4.4): they render as today inside the new frame, so the 44 px rule does not reach them. */
-const NO_PHASE_1_DESIGN = new Set(['start-empty', 'start-strip', 'start-library', 'start-refusal', 'tracks', 'about', 'imprint', 'privacy', 'terms']);
+const NO_PHASE_1_DESIGN = new Set(['about', 'imprint', 'privacy', 'terms']);
 const TOUCH_TARGETS = 'touch targets of 44 px';
 
 test.beforeEach(({}, info) => {
@@ -649,8 +652,9 @@ test.describe('narrow screens', () => {
       test.setTimeout(180_000);
       await page.setViewportSize({ width, height });
       const wide: string[] = [];
-      // Under 768 px the sheet page is the phone's: it has no Edit, page bar or docked panels, and sheets of its own. Play mode there has no keys card.
-      const states = width < 768 ? [...STATES.filter(s => !s.desktop && !NO_TOUCH.has(s.id)), ...PHONE_STATES] : STATES;
+      // Under 768 px the app is the phone's: the sheet page has no Edit, page bar or docked panels, and sheets of its own; Play mode there
+      // has no keys card; "/" is the landing page or the Sheets home.
+      const states = width < 768 ? [...STATES.filter(s => !s.desktop && !NO_TOUCH.has(s.id)), ...PHONE_STATES, ...TOUCH_STATES] : STATES;
       for (const state of states) {
         await state.open(page);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

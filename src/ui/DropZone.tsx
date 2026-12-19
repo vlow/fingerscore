@@ -1,10 +1,10 @@
 import { useId, useState, type ChangeEvent, type DragEvent, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router';
-import { importedMessage, importMessage, readImport } from '../domain/persistence';
 import type { Doc } from '../domain/types';
-import { ACCEPT, parseFile } from '../import';
-import { ImportError, type ParsedSong } from '../import/types';
-import { addSheets, saveEntry, type LibraryEntry } from '../state/library';
+import { ACCEPT } from '../import';
+import type { ParsedSong } from '../import/types';
+import type { LibraryEntry } from '../state/library';
+import { readImportFile } from './importFile';
 import RightsNotice from './RightsNotice';
 import s from './DropZone.module.css';
 
@@ -32,29 +32,6 @@ type State =
   | { kind: 'unsaved'; title: string; message: string }
   | { kind: 'error'; message: string };
 
-export function errorMessage(e: unknown, file: string): string {
-  return e instanceof ImportError ? e.userMessage : `"${file}" could not be read.`;
-}
-
-const isSheetFile = (name: string) => name.toLowerCase().endsWith('.json');
-
-type Added = { entry: LibraryEntry } | { library: string } | { doc: Doc; message: string } | { error: string };
-
-/**
- * Reads a saved sheet or a library export and adds it to the library. A single sheet whose save fails comes back
- * with the storage message, to be opened unsaved; a library that cannot be stored is an error.
- */
-async function addSheet(file: File): Promise<Added> {
-  const parsed = await readImport(file);
-  if (!parsed.ok) return { error: importMessage(file.name, parsed.reason) };
-  if (parsed.kind === 'library') {
-    const added = addSheets(parsed.sheets);
-    return added.ok ? { library: importedMessage(added.entries.length, parsed.skipped) } : { error: added.message };
-  }
-  const saved = saveEntry(parsed.doc, null);
-  return saved.ok ? { entry: saved.entry } : { doc: parsed.doc, message: saved.message };
-}
-
 export default function DropZone({ onSong, onContinue, onSheet, onShowLibrary, onUnsavedSheet, inputRef, extra }: Props) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [drag, setDrag] = useState(false);
@@ -63,24 +40,24 @@ export default function DropZone({ onSong, onContinue, onSheet, onShowLibrary, o
 
   async function readFile(file: File) {
     setState({ kind: 'parsing', file: file.name });
-    if (isSheetFile(file.name)) {
-      const r = await addSheet(file);
-      if ('error' in r) { setState({ kind: 'error', message: r.error }); return; }
-      if ('doc' in r) {
-        onUnsavedSheet?.(r.doc, file.name);
-        setState({ kind: 'unsaved', title: r.doc.title.trim() || 'Untitled sheet', message: r.message });
-        return;
-      }
-      onSheet?.();
-      setState('library' in r ? { kind: 'library', message: r.library } : { kind: 'sheet', entry: r.entry });
-      return;
-    }
-    try {
-      const song = await parseFile(file);
-      onSong(song);
-      setState({ kind: 'ready', file: file.name, dropped: song.dropped });
-    } catch (err) {
-      setState({ kind: 'error', message: errorMessage(err, file.name) });
+    const outcome = await readImportFile(file);
+    switch (outcome.kind) {
+      case 'song':
+        onSong(outcome.song);
+        setState({ kind: 'ready', file: file.name, dropped: outcome.song.dropped });
+        break;
+      case 'unsaved':
+        onUnsavedSheet?.(outcome.doc, file.name);
+        setState({ kind: 'unsaved', title: outcome.title, message: outcome.message });
+        break;
+      case 'sheet':
+      case 'library':
+        onSheet?.();
+        setState(outcome);
+        break;
+      case 'error':
+        setState(outcome);
+        break;
     }
   }
 

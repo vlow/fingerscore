@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hasSatellites, type RecorderSystem } from '../domain/fingerings';
 import { SCALE_TEMPO } from '../domain/playMode';
-import { displayName, FAMILIES, familyMembers, inst, ORDER } from '../domain/instruments';
+import { displayName, inst, ORDER } from '../domain/instruments';
 import {
   buildScale, isKeyTransposing, keyChips, SCALE_IDS, scaleFingerings, scaleName, validPick, type ScaleDirection, type ScaleId,
   type ScaleRange,
@@ -15,6 +15,7 @@ import { isTouchLayout, useFormFactor } from '../shell/formFactor';
 import { intentProps, lazyModule, lazyView } from '../shell/lazy';
 import { readJSON, writeJSON } from '../shell/storage';
 import { useApp } from '../state/store';
+import InstrumentSelect from '../ui/InstrumentSelect';
 import { Segmented } from '../ui/Segmented';
 import { usePdfJob } from '../ui/usePdfJob';
 import { PLAY_MODE_LOAD_FAILED, playModeModule, usePlayModeLoad } from '../ui/usePlayModeLoad';
@@ -236,18 +237,12 @@ export default function Scales() {
     staff,
     sig: scale.sig,
     instrument: selectClass => {
-      const select = (
-        <select id="scales-inst" className={selectClass ?? s.select} value={st.inst} onChange={e => set({ inst: e.target.value as InstId })}>
-          {FAMILIES.map(f => (
-            <optgroup key={f} label={f}>
-              {familyMembers(f).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </optgroup>
-          ))}
-        </select>
+      const select = (labelClass: string, cls: string) => (
+        <InstrumentSelect id="scales-inst" value={st.inst} onChange={id => set({ inst: id })} selectClass={cls} labelClass={labelClass} />
       );
       // A layout's own look: the label for screen readers only, the select without the field around it.
-      if (selectClass) return <><label htmlFor="scales-inst" className={sr.srOnly}>Instrument</label>{select}</>;
-      return <div className={s.field}><label htmlFor="scales-inst" className={s.label}>Instrument</label>{select}</div>;
+      if (selectClass) return select(sr.srOnly, selectClass);
+      return <div className={s.field}>{select(s.label, s.select)}</div>;
     },
     instrumentName: inst(st.inst).name,
     scaleType: (

@@ -1,0 +1,94 @@
+/* Choose a part (spec 6.2) inside the New sheet: the file line, the options as settings rows, the parts. Back and Make
+ * sit in the sheet's header. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.file {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--c-error-bg);
+  color: var(--c-error);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The options as iOS settings rows: the name, the value in grey, a chevron; the select over the row, invisible. */
+.rows {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 12px 0 14px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--c-border);
+}
+
+.row:has(.select:focus-visible) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.name {
+  flex: 1 1 auto;
+  font-size: 15px;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  color: var(--c-muted);
+}
+
+.select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* The picked part's hints: one quiet line each. */
+.hint {
+  margin: -4px 2px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hintTeal {
+  color: var(--c-accent-hover);
+}
+
+.hintAmber {
+  color: var(--c-warning);
+}

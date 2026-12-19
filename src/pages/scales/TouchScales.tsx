@@ -190,7 +190,7 @@ function TabletScales({ parts }: { parts: ScalesParts }) {
           </button>
           {/* The heading above names the page for screen readers; the instrument under the title is a menu. */}
           <TitleMenu title="Scales" name={parts.instrumentName} menu={parts.instrument} />
-          <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={t.playTool} onClick={playMode.enter}>
+          <button ref={playMode.buttonRef} type="button" {...playMode.intent} className={p.filledTool} onClick={playMode.enter}>
             <Icon d={PLAY_MODE} size={18} />Play mode
           </button>
           <button ref={moreButton} type="button" className={p.icon} aria-label="More" aria-haspopup="dialog" aria-expanded={more}

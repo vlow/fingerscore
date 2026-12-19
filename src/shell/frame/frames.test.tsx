@@ -35,7 +35,9 @@ it('desktop keeps Header and Footer', async () => {
 });
 
 describe('phone', () => {
-  beforeEach(() => stub(390, 844, true));
+  // The visitor has entered the app: "/" is the Sheets home, not the landing page.
+  beforeEach(() => { stub(390, 844, true); localStorage.setItem('fingerscore.entered', '1'); });
+  afterEach(() => localStorage.clear());
 
   it('shows the tab bar with three tabs, Sheets current on /', async () => {
     await renderAt('/');
@@ -72,12 +74,18 @@ describe('phone', () => {
     await renderAt('/terms');
     expect(document.querySelector('[aria-hidden="true"][class*="title"]')).toBeNull();
   });
+
+  it('Show all draws its own title: the frame adds none, and keeps the tab bar', () => {
+    render(<MemoryRouter initialEntries={['/?view=all']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
+    expect(screen.queryByText('Sheets', { selector: '[aria-hidden]' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+  });
 });
 
 describe('tablet', () => {
   it('landscape: the sidebar is closed and opens over the content with the instrument, three sections, footer links', async () => {
     stub(1180, 820, true);
-    await renderAt('/');
+    await renderAt('/imprint');
     const toggle = screen.getByRole('button', { name: 'Show sidebar' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
@@ -92,7 +100,7 @@ describe('tablet', () => {
 
   it('portrait: sidebar closed, opens over the content, closes on Esc', async () => {
     stub(820, 1180, true);
-    await renderAt('/');
+    await renderAt('/imprint');
     const toggle = screen.getByRole('button', { name: 'Show sidebar' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
@@ -105,7 +113,7 @@ describe('tablet', () => {
 
   it('portrait: a tap on the dim layer or on a link closes it', async () => {
     stub(820, 1180, true);
-    await renderAt('/');
+    await renderAt('/imprint');
     await userEvent.click(screen.getByRole('button', { name: 'Show sidebar' }));
     await userEvent.click(screen.getByRole('button', { name: 'Close sidebar' }));
     expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
@@ -114,13 +122,13 @@ describe('tablet', () => {
     expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
   });
 
-  it.each(['/sheet', '/scales', '/fingerings'])('shows no top bar on %s: the page brings its own toolbar with the sidebar button', path => {
+  it.each(['/', '/sheet', '/scales', '/fingerings'])('shows no top bar on %s: the page brings its own toolbar with the sidebar button', path => {
     stub(1180, 820, true);
     render(<MemoryRouter initialEntries={[path]}><TabletFrame>page</TabletFrame></MemoryRouter>);
     expect(screen.queryByRole('button', { name: 'Show sidebar' })).toBeNull();
   });
 
-  it.each(['/', '/tracks', '/imprint'])('shows its top bar with the sidebar button on %s', path => {
+  it.each(['/tracks', '/imprint'])('shows its top bar with the sidebar button on %s', path => {
     stub(1180, 820, true);
     render(<MemoryRouter initialEntries={[path]}><TabletFrame>page</TabletFrame></MemoryRouter>);
     expect(screen.getByRole('button', { name: 'Show sidebar' })).toBeInTheDocument();

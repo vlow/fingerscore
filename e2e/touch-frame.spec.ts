@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { projectOf } from './touch-helpers';
+import { enterApp, projectOf } from './touch-helpers';
 
 // The phone checks run in the `phone` project, the tablet checks in `tablet-landscape` (playwright.config.ts).
 for (const path of ['/', '/scales', '/fingerings', '/terms']) {
   test(`phone: no sideways scroll on ${path}, tab bar and footer links in reach`, async ({ page }, info) => {
     test.skip(projectOf(info) !== 'phone');
-    await page.goto(path);
+    await enterApp(page, path);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Imprint' })).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -18,8 +18,8 @@ for (const path of ['/', '/scales', '/fingerings', '/terms']) {
 test.describe('tablet', () => {
   test('tablet Edit: the mode switch, the Note panel and Show on sheet are touch targets of 44 px, and the panel fits', async ({ page }, info) => {
     test.skip(projectOf(info) !== 'tablet-landscape');
-    await page.goto('/');
-    await page.getByRole('button', { name: 'or try a sample song' }).click();
+    await enterApp(page);
+    await page.getByRole('button', { name: 'Try a sample' }).click();
     await page.getByRole('button', { name: /Make the sheet from/ }).click();
     await expect(page.getByTestId('system').first()).toBeVisible();
 

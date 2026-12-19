@@ -6,7 +6,8 @@ const WIDTH = { phone: 390, 'tablet-landscape': 1180, 'tablet-portrait': 820 } a
 // The first test of each touch project: the emulated device gets the form factor the project is named for.
 test('form factor: the project gets the layout it is named for', async ({ page }, info) => {
   const project = projectOf(info);
-  await page.goto('/');
+  // A text page: "/" shows the landing page on a first visit, and the Sheets home on a tablet brings its own toolbar.
+  await page.goto('/terms');
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'coarse pointer').toBe(true);
   expect(await page.evaluate(() => innerWidth)).toBe(WIDTH[project]);
   const size = page.viewportSize()!;

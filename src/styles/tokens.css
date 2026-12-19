@@ -49,6 +49,11 @@
   --c-flag-de-black: #000000;
   --c-flag-de-red: #DD0000;
   --c-flag-de-gold: #FFCE00;
+  /* The landing page's Play mode picture and its GitHub button: dark in every theme. */
+  --c-dark-ground: #15171C;
+  --c-dark-ink: #E8EAED;
+  --c-dark-line: #3A404A;
+  --c-dark-accent: #5FD3C6;
 }
 
 /* dark: explicit choice */

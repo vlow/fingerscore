@@ -1,0 +1,36 @@
+/* The stacked rows of Choose a part on touch (spec 6.2): the part on one line, its piano roll under it. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The part's label is its radio's target: at least 44 px tall on touch. */
+.line > label {
+  min-height: 44px;
+}
+
+/* Today's piano roll, half as tall, across the full width. */
+.roll > svg {
+  height: 32px;
+}

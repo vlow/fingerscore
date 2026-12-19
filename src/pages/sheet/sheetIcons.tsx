@@ -13,3 +13,5 @@ export const PLAY_MODE = 'M4 5h16v11H4zM9 20h6M12 16v4';
 // The iPad toolbars' sidebar and inspector buttons.
 export const SIDEBAR = 'M4 4h16v16H4zM9 4v16';
 export const INSPECTOR = 'M4 4h16v16H4zM15 4v16';
+// Show all's delete button on the Sheets home.
+export const BIN = 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6';

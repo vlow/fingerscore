@@ -7,6 +7,7 @@ export interface StorageItem {
 
 export const STORAGE_ITEMS: StorageItem[] = [
   { key: 'fingerscore.library.v1', where: 'local', label: 'your saved sheets' },
+  { key: 'fingerscore.entered', where: 'local', label: 'whether you have opened the app past its start page' },
   { key: 'fingerscore.inst', where: 'local', label: 'the instrument you chose' },
   { key: 'fingerscore.prefs', where: 'local', label: 'your display settings' },
   { key: 'fingerscore.playmode', where: 'local', label: 'your play-mode settings' },

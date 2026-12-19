@@ -6,6 +6,11 @@ const BOTTOM = 36;
 const STEP = 3.5;
 const DOT_TOP = 50;
 
+// The hero's picture (the desktop hero, the landing page's Play mode sheet): a phrase with its charts, top hole first.
+// Drawn with the fourth note in the accent colour.
+export const HERO_STEPS = [2, 4, 4, 5, 6, 5, 4, 7];
+export const HERO_CHARTS = [[1, 1, 1], [1, 1, 0], [1, 1, 0], [1, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0], [0, 0, 0]].map(c => c.map(Boolean));
+
 /** A sketch of a chart under the note: fewer holes closed as the note rises. Decoration, not a real fingering. */
 const sketch = (step: number) => [step < 5, step < 3, step < 1];
 
