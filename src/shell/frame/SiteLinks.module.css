@@ -1,0 +1,25 @@
+/* The site links and the end of a More sheet (src/shell/frame/SiteLinks.tsx). Links are at least 44 px tall. */
+
+.siteLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.siteLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--c-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.siteEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

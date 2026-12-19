@@ -20,6 +20,16 @@ describe('landingWanted', () => {
     expect(localStorage.getItem('fingerscore.entered')).toBe('1');
   });
 
+  it('revisitLanding shows it again after entering, with sheets saved, until the visitor enters once more', async () => {
+    const { landing } = await load();
+    localStorage.setItem('fingerscore.library.v1', JSON.stringify([{ id: 'a' }]));
+    landing.markEntered();
+    landing.revisitLanding();
+    expect(landing.landingWanted()).toBe(true);
+    landing.enterFromLanding();
+    expect(landing.landingWanted()).toBe(false);
+  });
+
   it('is false when the library holds an entry', async () => {
     const { landing } = await load();
     localStorage.setItem('fingerscore.library.v1', JSON.stringify([{ id: 'a' }]));

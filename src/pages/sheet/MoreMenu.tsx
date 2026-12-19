@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { fileName, serializeFile } from '../../domain/persistence';
-import { SiteLinks } from '../../shell/frame/shared';
-import ThemeMenu from '../../shell/ThemeMenu';
+import { SiteEnd } from '../../shell/frame/SiteLinks';
 import { showToast } from '../../shell/Toast';
 import type { SheetParts } from './sheetParts';
 import s from './sheetMenus.module.css';
@@ -86,10 +85,7 @@ export default function MoreMenu({ parts, onClose, settings = false }: { parts: 
         </ul>
       )}
 
-      <div className={s.end}>
-        <ThemeMenu placement="above" />
-        <SiteLinks onNavigate={onClose} />
-      </div>
+      <SiteEnd onNavigate={onClose} />
     </>
   );
 }
