@@ -54,11 +54,16 @@ function renderChoose(song: ParsedSong) {
 }
 
 const user = userEvent.setup();
-const options = () => screen.getByText('Options').closest('details')!;
+const options = () => screen.getByRole('group', { name: 'Options' });
+/** The settings rows: each its name and the value it shows. */
+const rowsShown = () => within(options()).getAllByRole('combobox').map(sel => {
+  const row = sel.closest('label')!;
+  return `${row.firstElementChild!.textContent}: ${row.children[1].textContent}`;
+});
 
 beforeEach(() => { vi.clearAllMocks(); where = ''; });
 
-it('lists each part with a radio, its piano roll under it, and the Options line folded', () => {
+it('lists each part with a radio and its piano roll, under the options as settings rows', () => {
   renderChoose(twoParts());
   expect(screen.getByText('two.mid · 2 parts · 0:04. Pick the one you play on Alto sax in E♭.')).toBeInTheDocument();
   const radios = screen.getAllByRole('radio');
@@ -70,10 +75,11 @@ it('lists each part with a radio, its piano roll under it, and the Options line 
   expect(within(rows[0]).getByText('Recommended')).toBeInTheDocument();
   expect(within(rows[0]).getByText('Flute · channel 1')).toBeInTheDocument();
   expect(within(rows[0]).getByRole('button', { name: 'Play a preview of Melody' })).toBeInTheDocument();
-  expect(options()).not.toHaveAttribute('open');
-  // The Options line comes before the parts.
+  // The options come before the parts: Lyrics and Chord symbols, each a row with its value and a select over it.
   expect(options().compareDocumentPosition(rows[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(within(options()).getByText('Lyrics from Melody · chords from Harmony')).toBeInTheDocument();
+  expect(rowsShown()).toEqual(['Lyrics: 1 · Melody', 'Chord symbols: Detected from Harmony']);
+  expect(within(options()).getByRole('combobox', { name: 'Lyrics' })).toHaveValue('m');
+  expect(screen.getByText(/One note at a time — ready for the Alto sax/)).toBeInTheDocument();
 });
 
 it('Make the sheet from Melody builds the sheet and opens it', async () => {
@@ -83,14 +89,16 @@ it('Make the sheet from Melody builds the sheet and opens it', async () => {
   expect(where).toBe('/sheet');
 });
 
-it('picking Harmony changes the button and the Options line', async () => {
+it('picking Harmony changes Make and the rows; each row\'s picker changes its value', async () => {
   renderChoose(twoParts());
   await user.click(screen.getAllByRole('radio')[1]);
   expect(screen.getByRole('button', { name: 'Make the sheet from Harmony' })).toBeInTheDocument();
-  expect(within(options()).getByText('Lyrics from Melody · no chord symbols · top note')).toBeInTheDocument();
-  await user.click(screen.getByText('Options'));
-  await user.selectOptions(screen.getByLabelText(/From chords, keep/), 'Bottom note');
-  expect(within(options()).getByText('Lyrics from Melody · no chord symbols · bottom note')).toBeInTheDocument();
+  // A part with chords adds the keep row and says it will be reduced to one line.
+  expect(rowsShown()).toEqual(['Lyrics: 1 · Melody', 'Chord symbols: None', 'From chords, keep: Top note (usually the tune)']);
+  expect(screen.getByText(/Plays up to 3 notes at once/)).toBeInTheDocument();
+  await user.selectOptions(within(options()).getByRole('combobox', { name: 'From chords, keep' }), 'bottom');
+  await user.selectOptions(within(options()).getByRole('combobox', { name: 'Lyrics' }), '');
+  expect(rowsShown()).toEqual(['Lyrics: None', 'Chord symbols: None', 'From chords, keep: Bottom note']);
 });
 
 it('a percussion-only song lists its parts disabled and cannot make a sheet (review focus 4)', () => {
