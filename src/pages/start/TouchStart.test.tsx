@@ -130,7 +130,7 @@ describe('phone (390 × 844)', () => {
     saveSheets(1);
     await renderStart();
     await user.click(screen.getByRole('button', { name: '+ New sheet' }));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     const songs = within(dialog).getByLabelText('Choose from Files');
     expect(songs).toHaveAttribute('type', 'file');
     expect(songs.getAttribute('accept')).toMatch(/\.mid/);
@@ -148,6 +148,17 @@ describe('phone (390 × 844)', () => {
     expect(useApp.getState().prefs.fewAccidentals).toBe(!before);
   });
 
+  it('the New sheet header: Cancel closes it and is its only button; no Done', async () => {
+    saveSheets(1);
+    await renderStart();
+    await user.click(screen.getByRole('button', { name: '+ New sheet' }));
+    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    expect(within(dialog).queryByRole('button', { name: 'Done' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Make/ })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('a song with one part, chosen from Files, opens as a sheet', async () => {
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
@@ -160,11 +171,16 @@ describe('phone (390 × 844)', () => {
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
     await user.upload(screen.getByLabelText('Choose from Files'), new File([readFileSync('public/demo/Auld_Lang_Syne.mid')], 'Auld_Lang_Syne.mid'));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     // Choose a part replaces the list: focus moves to its heading; Back returns it to the first file row.
     expect(await within(dialog).findByRole('heading', { name: 'Choose a part' })).toHaveFocus();
-    expect(within(dialog).getAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
+    expect(await within(dialog).findAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
     expect(within(dialog).queryByText('Choose from Files')).toBeNull();
+    // The header: ‹ Back on the left, Make on the right, no Cancel and no Make button at the bottom.
+    expect(dialog).toHaveAccessibleName('Choose a part');
+    expect(within(dialog).getByRole('button', { name: 'Make the sheet from Melody' })).toHaveTextContent(/^Make$/);
+    expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(within(dialog).getAllByRole('button', { name: /^Make/ })).toHaveLength(1);
 
     await user.click(within(dialog).getByRole('button', { name: '‹ Back' }));
     expect(within(dialog).getByLabelText('Choose from Files')).toHaveFocus();
@@ -184,10 +200,10 @@ describe('phone (390 × 844)', () => {
     const sample = screen.getByRole('button', { name: 'Try a sample' });
     await user.click(sample);
     expect(sample).toHaveAttribute('aria-expanded', 'true');
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     await within(dialog).findByRole('heading', { name: 'Choose a part' });
     expect(fetch).toHaveBeenCalledWith('/demo/Auld_Lang_Syne.mid');
-    expect(within(dialog).getAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
+    expect(await within(dialog).findAllByRole('img', { name: /^Piano roll of / })).toHaveLength(4);
     expect(where).toBe('/');
     await user.click(within(dialog).getByRole('button', { name: 'Make the sheet from Melody' }));
     expect(where).toBe('/sheet');
@@ -198,7 +214,7 @@ describe('phone (390 × 844)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Not Found' })));
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Try a sample' }));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Auld_Lang_Syne.mid');
     expect(within(dialog).queryByRole('status')).toBeNull();
     expect(where).toBe('/');
@@ -208,10 +224,10 @@ describe('phone (390 × 844)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, statusText: 'Not Found' })));
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Try a sample' }));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     await within(dialog).findByRole('alert');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Auld_Lang_Syne.mid');
   });
 
@@ -221,7 +237,7 @@ describe('phone (390 × 844)', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(r => { arrive = () => r({ ok: true, arrayBuffer: async () => bytes }); })));
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Try a sample' }));
-    await user.click(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('button', { name: 'Done' }));
+    await user.click(within(screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ })).getByRole('button', { name: 'Cancel' }));
     await act(async () => { arrive(); await new Promise(r => setTimeout(r, 20)); });
     expect(where).toBe('/');
     expect(useApp.getState().song).toBeNull();
@@ -236,7 +252,7 @@ describe('phone (390 × 844)', () => {
     vi.stubGlobal('fetch', fetch);
     await renderStart();
     await user.click(screen.getByRole('button', { name: '+ New sheet' }));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     const tune = within(dialog).getByRole('button', { name: /^Greensleeves/ });
     await user.click(tune);
     expect(within(dialog).getByRole('status')).toHaveTextContent('Reading Greensleeves…');
@@ -254,7 +270,7 @@ describe('phone (390 × 844)', () => {
       setItem.call(this, k, v);
     });
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     const file = new File([serializeFile({ ...sampleDoc('fl'), title: 'Too much' })], 'too-much.fingerscore.json', { type: 'application/json' });
     await user.upload(within(dialog).getByLabelText('Open a saved sheet or library'), file);
     expect(await within(dialog).findByText('✓ "Too much" opened — it could not be saved in this browser.')).toBeInTheDocument();
@@ -267,7 +283,7 @@ describe('phone (390 × 844)', () => {
   it('a file that cannot be read shows its error inside the dialog', async () => {
     await renderStart();
     await user.click(screen.getByRole('button', { name: 'Import a song' }));
-    const dialog = screen.getByRole('dialog', { name: 'New sheet' });
+    const dialog = screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
     await user.upload(within(dialog).getByLabelText('Open a saved sheet or library'), new File(['{"name":"x"}'], 'foreign.json', { type: 'application/json' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('"foreign.json" isn\'t a fingerscore sheet.');
     expect(where).toBe('/');
@@ -313,11 +329,11 @@ describe('tablet (1180 × 820)', () => {
     const text = serializeLibrary([1, 2].map(n => ({ title: `L${n}`, inst: '', key: '', fam: '', savedAt: `2026-11-2${n}T10:00:00.000Z`, doc: { ...sampleDoc('fl'), title: `L${n}` } })));
     const file = new File([text], 'fingerscore-library.json', { type: 'application/json' });
     fireEvent.drop(screen.getByText('Drop a song here, or drag one in from Files in Split View'), { dataTransfer: { files: [file] } });
-    expect(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('status')).toHaveTextContent('Reading fingerscore-library.json…');
+    expect(within(screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ })).getByRole('status')).toHaveTextContent('Reading fingerscore-library.json…');
     await waitFor(() => expect(where).toBe('/?view=all'));
     // Show all is a chunk of its own: wait until it has arrived.
     await screen.findByRole('heading', { level: 1, name: 'Your sheets' });
-    expect(screen.queryByRole('dialog', { name: 'New sheet' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /^(New sheet|Choose a part)$/ })).toBeNull();
     expect(listEntries().map(e => e.title)).toEqual(['Sheet 1', 'L2', 'L1']);
     expect(yourSheets()).toHaveTextContent('L2');
     // Show all says what the import added.
@@ -339,11 +355,11 @@ describe('tablet (1180 × 820)', () => {
     await renderStart();
     const text = serializeLibrary([1].map(n => ({ title: `L${n}`, inst: '', key: '', fam: '', savedAt: `2026-11-2${n}T10:00:00.000Z`, doc: { ...sampleDoc('fl'), title: `L${n}` } })));
     fireEvent.drop(screen.getByText('Drop a song here, or drag one in from Files in Split View'), { dataTransfer: { files: [new File([text], 'a.json', { type: 'application/json' })] } });
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'New sheet' })).getByRole('button', { name: 'Done' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ })).getByRole('button', { name: 'Cancel' }));
     await act(async () => { await new Promise(r => setTimeout(r, 20)); });
     expect(where).toBe('/');
     await user.click(screen.getByRole('button', { name: '+ New sheet' }));
-    expect(within(screen.getByRole('dialog', { name: 'New sheet' })).queryByRole('status')).toBeNull();
+    expect(within(screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ })).queryByRole('status')).toBeNull();
   });
 
   it('with no sheet yet: Import a song and Try a sample, no cards', async () => {

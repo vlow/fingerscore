@@ -322,7 +322,7 @@ const PHONE_RAW: AppState[] = [
     open: async page => {
       await enterApp(page);
       await page.getByRole('button', { name: 'Import a song' }).click();
-      await page.getByRole('dialog', { name: 'New sheet' }).getByLabel('Choose from Files').setInputFiles({
+      await page.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ }).getByLabel('Choose from Files').setInputFiles({
         name: 'ds.abc', mimeType: 'text/plain',
         buffer: Buffer.from('X:1\nT:D.S. without a Segno\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nC D E F | G A B c | d c B !D.S.!A |]\n'),
       });
@@ -369,7 +369,7 @@ const TOUCH_RAW: AppState[] = [
   { id: 'touch-home-sheets', landmark: page => page.getByRole('region', { name: 'Your sheets' }), open: homeWithSheet },
   {
     id: 'touch-new-sheet',
-    landmark: page => page.getByRole('dialog', { name: 'New sheet' }).getByText('Choose from Files'),
+    landmark: page => page.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ }).getByText('Choose from Files'),
     open: async page => {
       await homeWithSheet(page);
       await page.getByRole('button', { name: '+ New sheet' }).click();
@@ -377,11 +377,11 @@ const TOUCH_RAW: AppState[] = [
   },
   {
     id: 'touch-choose-part',
-    landmark: page => page.getByRole('dialog', { name: 'New sheet' }).getByRole('button', { name: MAKE }),
+    landmark: page => page.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ }).getByRole('button', { name: MAKE }),
     open: async page => {
       await enterApp(page);
       await page.getByRole('button', { name: 'Import a song' }).click();
-      await page.getByRole('dialog', { name: 'New sheet' }).getByLabel('Choose from Files').setInputFiles(TWO_PARTS);
+      await page.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ }).getByLabel('Choose from Files').setInputFiles(TWO_PARTS);
     },
   },
   {

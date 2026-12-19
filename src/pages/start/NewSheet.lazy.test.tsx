@@ -40,6 +40,6 @@ it('says Loading… while Choose a part loads, and the reload notice in the shee
   const restore = quietErrors();
   fail();
   expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_FAILED);
-  expect(screen.getByRole('dialog', { name: 'New sheet' })).toBeInTheDocument();
+  expect(screen.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ })).toBeInTheDocument();
   restore();
 });

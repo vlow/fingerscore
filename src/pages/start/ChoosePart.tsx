@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ParsedSong } from '../../import/types';
-import { routeIntent } from '../../shell/routes';
 import FoldCard from '../../ui/touch/FoldCard';
 import { optionsSummary, type OptionsSet } from '../tracks/optionsSummary';
 import TrackOptions from '../tracks/TrackOptions';
@@ -21,37 +20,39 @@ function summaryOf({ opts, rows, selected }: TrackChooser): string {
   });
 }
 
+/** What the New sheet's header offers on the right while Choose a part shows: Make, for the picked part. */
+export interface MakeAction { name: string; make(): void; disabled: boolean }
+
 /**
- * Choose a part (spec 6.2), inside the New sheet on phone and tablet: the song's parts, each with its piano roll under
- * it, the options folded into one line, and Make the sheet.
+ * Choose a part (spec 6.2), inside the New sheet on phone and tablet: the song's file line, the options folded into one
+ * line, then the song's parts, each with its piano roll under it. The New sheet's header holds ‹ Back and Make
+ * (`onAction` hands Make over).
  */
-export default function ChoosePart({ song, onBack }: { song: ParsedSong; onBack(): void }) {
+export default function ChoosePart({ song, onAction }: { song: ParsedSong; onAction(action: MakeAction): void }) {
   const chooser = useTrackChooser(song);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const { selected, error } = chooser;
   const parts = song.tracks.length;
-  // Choose a part replaces the New sheet's list: focus moves to its heading, not to <body>.
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  // Make builds with the options as they are when it is tapped; the header is told only when its name or state changes.
+  const latest = useRef(chooser.make);
+  latest.current = chooser.make;
+  const name = `Make the sheet from ${selected.track.name}`;
+  const disabled = !selected.usable;
+  useEffect(() => {
+    onAction({ name, make: () => latest.current(), disabled });
+  }, [onAction, name, disabled]);
 
   return (
     <div className={c.page}>
-      <div className={c.top}>
-        <button type="button" className={c.back} onClick={onBack}>‹ Back</button>
-        <h3 ref={heading} tabIndex={-1} className={c.title}>Choose a part</h3>
-      </div>
       <p className={c.file}>
         {song.file} · {parts} {parts === 1 ? 'part' : 'parts'} · {clock((chooser.length * 60) / song.tempo)}. Pick the one
         you play on {chooser.instLabel}.
       </p>
-      <TrackRows chooser={chooser} layout="stacked" />
       <FoldCard title="Options" value={summaryOf(chooser)} open={optionsOpen} onToggle={setOptionsOpen}>
         <TrackOptions chooser={chooser} />
       </FoldCard>
       {error && <p role="alert" className={c.error}>{error}</p>}
-      <button type="button" className={c.make} {...routeIntent('/sheet')} onClick={chooser.make} disabled={!selected.usable}>
-        Make the sheet from {selected.track.name}
-      </button>
+      <TrackRows chooser={chooser} layout="stacked" />
     </div>
   );
 }

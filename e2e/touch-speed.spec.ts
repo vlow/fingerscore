@@ -116,7 +116,7 @@ test.describe('long sheets on a slow phone', () => {
   test('a sheet of 200 bars', async ({ page }) => {
     await enterApp(page);
     await page.getByRole('button', { name: 'Import a song' }).tap();
-    await page.getByRole('dialog', { name: 'New sheet' }).getByLabel('Choose from Files')
+    await page.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ }).getByLabel('Choose from Files')
       .setInputFiles({ name: 'long.abc', mimeType: 'text/plain', buffer: Buffer.from(abcOf(200)) });
     const rate = await throttle(page);
     const first = await timeToFirstSystem(page);

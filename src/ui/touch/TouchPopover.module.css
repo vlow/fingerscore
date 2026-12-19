@@ -72,3 +72,21 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* A header of its own: the left control, the title in the middle, the action on the right. */
+.nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.nav .title {
+  text-align: center;
+}
+
+.left {
+  justify-self: start;
+}
+
+.right {
+  justify-self: end;
+}

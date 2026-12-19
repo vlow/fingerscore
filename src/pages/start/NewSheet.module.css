@@ -113,3 +113,25 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* The header's text buttons: Cancel and ‹ Back on the left, Make (bold) on the right. */
+.navButton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.navAction {
+  font-weight: 700;
+}
+
+.navAction:disabled {
+  color: var(--c-subtle);
+  cursor: default;
+}

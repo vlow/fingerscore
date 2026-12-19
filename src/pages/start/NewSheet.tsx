@@ -3,9 +3,12 @@ import { Link, useNavigate } from 'react-router';
 import { TUNES, type Tune } from '../../content/tunes';
 import type { ParsedSong } from '../../import/types';
 import { lazyModule, lazyView } from '../../shell/lazy';
+import { routeIntent } from '../../shell/routes';
 import { ACCEPT_SHEETS, ACCEPT_SONGS, readImportFile } from '../../ui/importFile';
 import BottomSheet from '../../ui/touch/BottomSheet';
+import type { SheetNav } from '../../ui/touch/SheetHead';
 import TouchPopover from '../../ui/touch/TouchPopover';
+import type { MakeAction } from './ChoosePart';
 import type { ShowAllState } from './ShowAll';
 import type { OpenOptions, StartParts } from './startParts';
 import sr from '../../styles/srOnly.module.css';
@@ -101,6 +104,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
     reading.current = false;
     setStatus(IDLE);
     setChoosing(null);
+    setAction(null);
     onClose();
   };
 
@@ -170,6 +174,14 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
   const readSample = () => readDemo('the sample song', opts => parts.openSample(opts));
   const readTune = (tune: Tune) => readDemo(tune.title, opts => parts.openDemo(tune.file, opts));
 
+  // Make, from Choose a part, for the header's right side.
+  const [action, setAction] = useState<MakeAction | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  // Choose a part replaces the list: focus moves to the header's title, not to <body>.
+  useEffect(() => {
+    if (choosing) title.current?.focus();
+  }, [choosing]);
+
   // Back from Choose a part: focus returns to the first file row.
   const backToList = useRef(false);
   const firstFile = useRef<HTMLInputElement>(null);
@@ -181,6 +193,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
   const back = () => {
     backToList.current = true;
     setChoosing(null);
+    setAction(null);
   };
 
   // A drop opens the New sheet with its file, Try a sample with the sample: read it once, when it arrives.
@@ -191,7 +204,7 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
     if (open && sample) void readSample();
   }, [open, sample]);
 
-  const body = choosing ? <ChoosePart key={choosing.read} song={choosing.song} onBack={back} /> : (
+  const body = choosing ? <ChoosePart key={choosing.read} song={choosing.song} onAction={setAction} /> : (
     <div className={n.body}>
       <div className={n.group}>
         <FileRow label="Choose from Files" accept={ACCEPT_SONGS} onFile={read} inputRef={firstFile} />
@@ -230,7 +243,18 @@ export default function NewSheet({ parts, phone, open, onClose, anchor, dropped,
     </div>
   );
 
+  // One header for both steps (design board "New sheet header", A): Cancel or ‹ Back on the left, Make on the right.
+  const nav: SheetNav = choosing
+    ? {
+      left: <button type="button" className={n.navButton} onClick={back}>‹ Back</button>,
+      right: action && (
+        <button type="button" className={`${n.navButton} ${n.navAction}`} aria-label={action.name} disabled={action.disabled}
+          {...routeIntent('/sheet')} onClick={action.make}>Make</button>
+      ),
+    }
+    : { left: <button type="button" className={n.navButton} onClick={close}>Cancel</button> };
+  const sheet = { title: choosing ? 'Choose a part' : 'New sheet', open, onClose: close, nav, closeLabel: 'Close New sheet', titleRef: title };
   return phone
-    ? <BottomSheet title="New sheet" open={open} onClose={close}>{body}</BottomSheet>
-    : <TouchPopover anchor={anchor} open={open} onClose={close} title="New sheet">{body}</TouchPopover>;
+    ? <BottomSheet {...sheet}>{body}</BottomSheet>
+    : <TouchPopover anchor={anchor} {...sheet}>{body}</TouchPopover>;
 }

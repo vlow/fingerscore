@@ -128,6 +128,8 @@ A bottom sheet on the phone, a popover under the New sheet button on the tablet 
 - **Key:** today's two preferences, Easy register and Few ♯ and ♭.
 - **Progress and errors:** "Reading …" while a file is parsed; an error shows in the sheet, with today's messages.
 
+- **The header** (owner, 2026-12-19, board "New sheet header", option A): "Cancel" on the left, the title "New sheet" in the middle, nothing on the right, since picking a file or a song is the action. No "Done".
+
 ### 6.2 Choose a part
 
 A song with one usable part goes straight to the sheet, as today. With more, the New sheet shows Choose a part in place of its list, with "‹ Back" (owner, 2026-12-13: board screen 4b):
@@ -145,7 +147,7 @@ OPTIONS  Lyrics from Melody · no chord symbols                         ▸
 
 - **Every part keeps what today's chooser shows:** the radio button, the name, the instrument and channel line, the tags (with "Below range" and "Can't be played"), the 8-second preview, and its piano roll, which on touch runs under the part across the full width; the picked part's roll in teal. Parts that cannot be played stay listed and cannot be picked, as today.
 - **One Options line** folds today's Selected card (its hints and, for a part with chords, keep the top or the bottom note) and the Extras card (chord symbols from, lyrics from); its line says what is set. Folded by default.
-- **"Make the sheet from …"** at the bottom builds the sheet and opens it, as today's button does.
+- **The header** (owner, 2026-12-19, option A): "‹ Back" on the left, the title "Choose a part", and "Make" in bold on the right, named "Make the sheet from {part}" for screen readers; it builds the sheet and opens it. There is no button at the bottom, and the Options line comes before the parts.
 - **Phone and tablet alike:** in the bottom sheet on the phone, in the popover on the tablet. The list scrolls inside the sheet when a song has many parts.
 - **One component:** the chooser's rows, options and button become `TrackChooser`, which the desktop's Tracks page keeps rendering in today's layout and the touch New sheet renders in this one. The desktop keeps the Tracks page; a touch visitor who reaches /tracks by address sees it as today.
 

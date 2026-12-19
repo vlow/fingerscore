@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { DEFAULT_PREFS } from '../../domain/transpose';
 import type { ParsedSong, ParsedTrack, RawNote } from '../../import/types';
 import { useApp } from '../../state/store';
-import ChoosePart from './ChoosePart';
+import { useState } from 'react';
+import ChoosePart, { type MakeAction } from './ChoosePart';
 
 vi.mock('../../audio/player', () => ({ previewTrack: vi.fn(), stopPreview: vi.fn() }));
 
@@ -32,12 +33,22 @@ function Probe() {
   return null;
 }
 
-const onBack = vi.fn();
+/** ChoosePart with Make where the New sheet's header puts it. */
+function WithMake({ song }: { song: ParsedSong }) {
+  const [action, setAction] = useState<MakeAction | null>(null);
+  return (
+    <>
+      {action && <button type="button" aria-label={action.name} disabled={action.disabled} onClick={action.make}>Make</button>}
+      <ChoosePart song={song} onAction={setAction} />
+    </>
+  );
+}
+
 function renderChoose(song: ParsedSong) {
   useApp.setState({ song, doc: null, instId: 'asax', prefs: DEFAULT_PREFS });
   render(
     <MemoryRouter initialEntries={['/']}>
-      <Routes><Route path="*" element={<><ChoosePart song={song} onBack={onBack} /><Probe /></>} /></Routes>
+      <Routes><Route path="*" element={<><WithMake song={song} /><Probe /></>} /></Routes>
     </MemoryRouter>,
   );
 }
@@ -49,7 +60,6 @@ beforeEach(() => { vi.clearAllMocks(); where = ''; });
 
 it('lists each part with a radio, its piano roll under it, and the Options line folded', () => {
   renderChoose(twoParts());
-  expect(screen.getByRole('heading', { name: 'Choose a part' })).toBeInTheDocument();
   expect(screen.getByText('two.mid · 2 parts · 0:04. Pick the one you play on Alto sax in E♭.')).toBeInTheDocument();
   const radios = screen.getAllByRole('radio');
   expect(radios).toHaveLength(2);
@@ -61,6 +71,8 @@ it('lists each part with a radio, its piano roll under it, and the Options line 
   expect(within(rows[0]).getByText('Flute · channel 1')).toBeInTheDocument();
   expect(within(rows[0]).getByRole('button', { name: 'Play a preview of Melody' })).toBeInTheDocument();
   expect(options()).not.toHaveAttribute('open');
+  // The Options line comes before the parts.
+  expect(options().compareDocumentPosition(rows[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(options()).getByText('Lyrics from Melody · chords from Harmony')).toBeInTheDocument();
 });
 
@@ -79,12 +91,6 @@ it('picking Harmony changes the button and the Options line', async () => {
   await user.click(screen.getByText('Options'));
   await user.selectOptions(screen.getByLabelText(/From chords, keep/), 'Bottom note');
   expect(within(options()).getByText('Lyrics from Melody · no chord symbols · bottom note')).toBeInTheDocument();
-});
-
-it('Back returns to the list', async () => {
-  renderChoose(twoParts());
-  await user.click(screen.getByRole('button', { name: '‹ Back' }));
-  expect(onBack).toHaveBeenCalledTimes(1);
 });
 
 it('a percussion-only song lists its parts disabled and cannot make a sheet (review focus 4)', () => {

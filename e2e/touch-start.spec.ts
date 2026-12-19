@@ -22,7 +22,7 @@ async function emptyHome(page: Page) {
   await expect(page.getByRole('button', { name: 'Import a song' })).toBeVisible();
 }
 
-const newSheet = (page: Page) => page.getByRole('dialog', { name: 'New sheet' });
+const newSheet = (page: Page) => page.getByRole('dialog', { name: /^(New sheet|Choose a part)$/ });
 const system = (page: Page) => page.getByTestId('system').first();
 
 /** The two-part song read from Files in the New sheet: Choose a part. */
@@ -210,7 +210,7 @@ test('turning the iPad with New sheet open keeps the popover under its button, a
   await expect(page.getByRole('button', { name: 'Close New sheet' })).toHaveCount(1);
   await expect(() => hangsFrom(newSheet(page), button)).toPass();
   expect(await fitsWidth(page)).toBe(true);
-  await newSheet(page).getByRole('button', { name: 'Done' }).click();
+  await newSheet(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(newSheet(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Close New sheet' })).toHaveCount(0);
 });
