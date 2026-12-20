@@ -23,6 +23,9 @@ export interface AppState {
   past: Doc[]; future: Doc[];
   /** Raised whenever another sheet is opened or imported: the "same sheet" test. */
   sheetGen: number;
+  /** The sheetGen whose "Suggested key applied" banner was dismissed; opening another sheet shows it again. */
+  suggestedDismissedGen: number | null;
+  dismissSuggested(): void;
   undo(): void;
   redo(): void;
   /** Applies an edited document as one history step; false when there is none or it is the current one. */
@@ -127,7 +130,9 @@ export const useApp = create<AppState>()((set, get) => {
     past: [],
     future: [],
     sheetGen: 0,
+    suggestedDismissedGen: null,
 
+    dismissSuggested() { set({ suggestedDismissedGen: get().sheetGen }); },
     undo() {
       const { doc, past, future } = get();
       if (!doc || past.length === 0) return;

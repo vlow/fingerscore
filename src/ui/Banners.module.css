@@ -62,6 +62,38 @@
   color: var(--c-accent);
 }
 
+.okText {
+  flex: 1 1 240px;
+}
+
+/* Dismisses the "Suggested key applied" banner. */
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -8px -8px -8px 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .fixBad,
 .fixExt {
   min-height: 44px;
