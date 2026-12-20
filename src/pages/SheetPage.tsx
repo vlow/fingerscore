@@ -41,7 +41,8 @@ import { usePrinting } from './sheet/usePrinting';
 import { paperDescription } from './sheet/paperDescription';
 import { usePlayback } from './sheet/usePlayback';
 import type { PlayContent } from '../ui/PlayMode';
-import { PLAY_MODE_LOAD_FAILED, playModeModule, usePlayModeLoad } from '../ui/usePlayModeLoad';
+import { PLAY_MODE_LOAD_FAILED, playModeModule } from '../ui/usePlayModeLoad';
+import { usePlayModeEntry } from '../ui/usePlayModeEntry';
 import { useSelection } from './sheet/useSelection';
 import { useKeysPanel } from './sheet/useKeysPanel';
 import { FINGERING_LOAD_FAILED, useFingeringKey, useFingeringPanel } from '../ui/fingering/useFingeringPanel';
@@ -162,22 +163,24 @@ function Sheet({ doc }: { doc: Doc }) {
 
   // Play mode (SPEC §11a) covers the page: no audio, no edit mode, no selection, and nothing that changes the document.
   // Its code loads on first use; until it has arrived the sheet stays as it is, and a failed load shows a notice.
-  // A sheet opened with ▶ Play starts there, once: the history entry loses that state, so a reload shows the editor.
+  // Play mode is a history entry of its own, so the browser's Back returns to the sheet. A sheet opened with ▶ Play
+  // starts there: its entry loses that request, and Play mode pushes its own on top.
   const location = useLocation();
   const startsInPlayMode = (location.state as { playMode?: boolean } | null)?.playMode === true;
-  const [performing, setPerforming] = useState(false);
   const descriptionId = useId();
   const playModeButton = useRef<HTMLButtonElement>(null);
-  const { value: PlayMode, failed: playModeFailed, request: enterPlayMode } = usePlayModeLoad(() => {
+  const { PlayMode, performing, failed: playModeFailed, enter: enterPlayMode, exit: exitPlayMode } = usePlayModeEntry(() => {
     stopPlay();
     closeAlt(false);
     fingering.close();
     changeMode('view', false);
     select(null);
-    setPerforming(true);
   });
+  // Once: a second run (React's strict mode runs effects twice) would push a second entry.
+  const startedInPlayMode = useRef(false);
   useEffect(() => {
-    if (!startsInPlayMode) return;
+    if (!startsInPlayMode || startedInPlayMode.current) return;
+    startedInPlayMode.current = true;
     navigate(location.pathname, { replace: true, state: null });
     enterPlayMode();
   }, [startsInPlayMode, location.pathname, navigate, enterPlayMode]);
@@ -338,7 +341,7 @@ function Sheet({ doc }: { doc: Doc }) {
     enterPlayMode,
     playModeButton: { ref: playModeButton, intent: intentProps(playModeModule) },
     playMode: performing && PlayMode && (
-      <PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sig={derived.sig} sheetId={libraryId} onExit={() => setPerforming(false)}>
+      <PlayMode tempo={doc.tempo} timeSig={doc.timeSig} sig={derived.sig} sheetId={libraryId} onExit={exitPlayMode}>
         {playContent}
       </PlayMode>
     ),

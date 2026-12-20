@@ -2,6 +2,23 @@ import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 1600, height: 800 } });
 
+test("the browser's Back leaves play mode for the sheet, and Back again leaves the sheet", async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'or try a sample song' }).click();
+  await page.getByRole('button', { name: /Make the sheet from/ }).click();
+  await expect(page.getByTestId('system').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Play mode' }).click();
+  await expect(page.getByRole('region', { name: 'Play mode' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('region', { name: 'Play mode' })).toBeHidden();
+  await expect(page).toHaveURL(/\/sheet$/);
+  await expect(page.getByRole('textbox', { name: 'Sheet title' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play mode' })).toBeFocused();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/sheet$/);
+});
+
 // SPEC §16 acceptance check 8 (play mode, §11a).
 test('play mode: only the score, page turns, auto-scroll, size, Esc', async ({ page }) => {
   const errors: string[] = [];

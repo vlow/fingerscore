@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from 'react-router';
 import type { Player } from '../audio/player';
 import { buildSchedule, type Schedule } from '../domain/playback';
 import { derive } from '../domain/derive';
@@ -35,11 +35,15 @@ vi.mock('../audio/player', async importOriginal => ({
 }));
 
 let path = '';
+let go: NavigateFunction = () => {};
 function Probe() {
   path = useLocation().pathname;
+  go = useNavigate();
   return null;
 }
 const currentPath = () => path;
+/** The browser's Back and Forward buttons. */
+const browserGo = (delta: number) => act(() => { void go(delta); });
 
 function renderSheet(url = '/sheet') {
   return render(
@@ -718,6 +722,18 @@ describe('save and the File menu', () => {
     renderSheet(`/sheet?id=${r.entry.id}`);
     expect(await screen.findByRole('textbox', { name: 'Sheet title' })).toHaveValue('Linked');
     expect(screen.queryByRole('region', { name: 'Play mode' })).toBeNull();
+  });
+
+  it('/sheet?id=…&mode=play: the browser\'s Back leaves Play mode for the sheet', async () => {
+    const r = saveEntry({ ...sampleDoc('cl'), title: 'Linked' }, null);
+    if (!r.ok) throw new Error(r.message);
+    useApp.setState({ doc: null });
+    renderSheet(`/sheet?id=${r.entry.id}&mode=play`);
+    await screen.findByRole('region', { name: 'Play mode' });
+    await browserGo(-1);
+    expect(screen.queryByRole('region', { name: 'Play mode' })).toBeNull();
+    expect(currentPath()).toBe('/sheet');
+    expect(screen.getByRole('textbox', { name: 'Sheet title' })).toHaveValue('Linked');
   });
 });
 
@@ -2203,6 +2219,19 @@ describe('play mode', () => {
     expect(region()).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Sheet title' }).closest('[inert]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Play mode' })).toHaveFocus();
+  });
+
+  it('is a history entry: the browser\'s Back leaves it for the sheet, Forward opens it again', async () => {
+    open('asax');
+    await user.click(screen.getByRole('button', { name: 'Play mode' }));
+    await screen.findByRole('region', { name: 'Play mode' });
+    await browserGo(-1);
+    expect(region()).toBeNull();
+    expect(currentPath()).toBe('/sheet');
+    expect(screen.getByRole('textbox', { name: 'Sheet title' }).closest('[inert]')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play mode' })).toHaveFocus();
+    await browserGo(1);
+    expect(region()).not.toBeNull();
   });
 
   it('stops the audio on the way in', async () => {

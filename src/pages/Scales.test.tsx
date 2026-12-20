@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router';
 import App from '../shell/App';
 import { sampleDoc } from '../domain/fixture';
 import { buildScale, scaleFingerings } from '../domain/scales';
@@ -162,6 +162,19 @@ it('only the scale section is marked for print', () => {
 });
 
 describe('Play mode', () => {
+  it('is a history entry: the browser\'s Back leaves it for the scale', async () => {
+    let go: NavigateFunction = () => {};
+    let path = '';
+    function Probe() { go = useNavigate(); path = useLocation().pathname; return null; }
+    render(<MemoryRouter initialEntries={['/', '/scales']} initialIndex={1}><Scales /><Probe /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: 'Play mode' }));
+    await screen.findByRole('region', { name: 'Play mode' });
+    await act(() => { void go(-1); });
+    expect(screen.queryByRole('region', { name: 'Play mode' })).toBeNull();
+    expect(path).toBe('/scales');
+    expect(screen.getByRole('button', { name: 'Play mode' })).toHaveFocus();
+  });
+
   it('shows the scale alone, paced one note per beat, and Esc returns to the button', async () => {
     renderScales();
     const button = screen.getByRole('button', { name: 'Play mode' });

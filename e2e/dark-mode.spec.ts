@@ -240,6 +240,7 @@ test('D06 the accessibility scan passes in dark mode on Night, Dimmed and Sepia 
     await expect(page.getByRole('button', { name: `Paper: ${choice}` })).toBeVisible();
     await scan(`Play mode on ${choice} paper`);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('region', { name: 'Play mode' })).toBeHidden();
     await page.goto('/scales');
     await expect(page.getByRole('region', { name: 'Scale' })).toHaveAttribute('data-paper', choice.toLowerCase());
     await scan(`Scales on ${choice} paper`);
