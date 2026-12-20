@@ -3,15 +3,24 @@ import { enterApp, projectOf } from './touch-helpers';
 
 // The phone checks run in the `phone` project, the tablet checks in `tablet-landscape` (playwright.config.ts).
 for (const path of ['/', '/scales', '/fingerings', '/terms']) {
-  test(`phone: no sideways scroll on ${path}, tab bar and footer links in reach`, async ({ page }, info) => {
+  test(`phone: no sideways scroll on ${path}, tab bar and, in its More sheet, the site links in reach`, async ({ page }, info) => {
     test.skip(projectOf(info) !== 'phone');
     await enterApp(page, path);
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Sheets' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Imprint' })).toBeAttached();
+    const tabs = page.getByRole('navigation', { name: 'Main' });
+    await expect(tabs.getByRole('link', { name: 'Sheets' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     // The tab bar sits at the bottom edge and every control in it is at least 44 px high.
-    const box = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').first().boundingBox();
+    const box = await tabs.getByRole('link').first().boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect((await tabs.getByRole('button', { name: 'More' }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // More opens its sheet on the tab bar: the tab bar stays in view, the links are rows of 48 px.
+    await tabs.getByRole('button', { name: 'More' }).tap();
+    const imprint = page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Imprint' });
+    await expect(imprint).toBeVisible();
+    expect((await imprint.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const sheetBottom = await page.getByRole('dialog', { name: 'More' }).evaluate(e => e.getBoundingClientRect().bottom);
+    const tabBarTop = await tabs.evaluate(e => e.getBoundingClientRect().top);
+    expect(Math.abs(sheetBottom - tabBarTop)).toBeLessThanOrEqual(1);
   });
 }
 

@@ -14,13 +14,15 @@ async function openScales(page: Page, settings: Record<string, unknown> = {}) {
 }
 
 const caption = (page: Page) => page.locator('[data-preview] h2');
+/** The page's own More (Save as PDF, Print), not the phone tab bar's. */
+const pageMore = (page: Page) => page.getByRole('main').getByRole('button', { name: 'More' });
 const chips = (page: Page, group: string) => page.getByRole('group', { name: group, exact: true }).getByRole('button');
 
 test('Scales: nothing scrolls sideways, and the chips and the Play mode button are at least 44 px', async ({ page }) => {
   await openScales(page, { range: 'all', direction: 'updown' });
   expect(await fitsWidth(page)).toBe(true);
   const small: string[] = [];
-  const controls = [...await chips(page, 'Scale').all(), ...await chips(page, 'Key').all(), page.getByRole('button', { name: 'Play mode' }), page.getByRole('button', { name: 'More' })];
+  const controls = [...await chips(page, 'Scale').all(), ...await chips(page, 'Key').all(), page.getByRole('button', { name: 'Play mode' }), pageMore(page)];
   for (const control of controls) {
     const box = (await control.boundingBox())!;
     if (box.width < 44 || box.height < 44) small.push(`${await control.textContent()}: ${box.width} x ${box.height}`);
@@ -194,7 +196,7 @@ test('Scales on a phone: the instrument menu under the title is 44 px tall and c
 
 test('Scales: More holds Save as PDF and Print', async ({ page }) => {
   await openScales(page);
-  await page.getByRole('button', { name: 'More' }).tap();
+  await pageMore(page).tap();
   const menu = page.getByRole('dialog', { name: 'More' });
   await expect(menu.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Print' })).toBeVisible();

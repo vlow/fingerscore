@@ -1,8 +1,6 @@
-import { Link, useLocation } from 'react-router';
-import { FOOTER_LINKS } from '../Footer';
-import { routeIntent, routePath } from '../routes';
+import { useLocation } from 'react-router';
+import { routePath } from '../routes';
 import type { RoutePath } from '../routePages';
-import s from './Frame.module.css';
 
 export interface Section { to: RoutePath; label: string; icon: string; routes: RoutePath[] }
 
@@ -27,12 +25,3 @@ export function useSection(): Section | undefined {
   return SECTIONS.find(sec => sec.routes.includes(route));
 }
 
-export function SiteLinks({ onNavigate }: { onNavigate?: () => void }) {
-  return (
-    <nav aria-label="Site" className={s.siteLinks}>
-      {FOOTER_LINKS.map(([to, label]) => (
-        <Link key={to} to={to} {...routeIntent(to)} onClick={onNavigate}>{label}</Link>
-      ))}
-    </nav>
-  );
-}

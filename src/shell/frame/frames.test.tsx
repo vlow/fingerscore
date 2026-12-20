@@ -16,6 +16,8 @@ function stub(width: number, height: number, coarse: boolean) {
   })));
 }
 
+// A page whose chunk an earlier test loaded mounts at once in later ones, and the touch pages measure their top bar.
+beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));
 afterEach(() => vi.unstubAllGlobals());
 
 async function renderAt(path: string) {
@@ -60,9 +62,67 @@ describe('phone', () => {
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
   });
 
-  it.each(['/', '/scales', '/fingerings'])('Imprint is reachable on %s', async path => {
+  it.each(['/', '/scales', '/fingerings', '/tracks', '/terms'])('the More tab opens the theme and the site links on the tab bar on %s', async path => {
     await renderAt(path);
-    expect(screen.getByRole('link', { name: 'Imprint' })).toHaveAttribute('href', '/imprint');
+    // Nothing sits on the tab bar: the links and the theme are in the More sheet, not at the end of the page.
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    const tabs = within(screen.getByRole('navigation', { name: 'Main' }));
+    const more = tabs.getByRole('button', { name: 'More' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    const sheet = within(screen.getByRole('dialog', { name: 'More' }));
+    // A row each: Theme with its value, then Welcome and About, then the legal pages; the version under them.
+    expect(sheet.getByRole('button', { name: 'Theme System' })).toBeInTheDocument();
+    expect(sheet.getAllByRole('link').map(l => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Welcome', '/'], ['About', '/about'], ['Terms', '/terms'], ['Privacy', '/privacy'], ['Imprint', '/imprint'],
+    ]);
+    expect(sheet.getByText(/^fingerscore /)).toBeInTheDocument();
+    // The tab bar stays: More again closes the sheet.
+    await userEvent.click(more);
+    expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+    await userEvent.click(more);
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('link', { name: 'Imprint' }));
+    expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+  });
+
+  it('Theme opens the three choices in the sheet; ‹ More goes back to the list, which shows the choice', async () => {
+    await renderAt('/');
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Theme System' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Theme' }));
+    expect(sheet.getByRole('heading', { name: 'Theme' })).toHaveFocus();
+    expect(sheet.getAllByRole('radio').map(r => (r as HTMLInputElement).labels?.[0].textContent)).toEqual(['System', 'Light', 'Dark']);
+    expect(sheet.getByRole('radio', { name: 'System' })).toBeChecked();
+    await userEvent.click(sheet.getByRole('radio', { name: 'Dark' }));
+    expect(sheet.getByRole('radio', { name: 'Dark' })).toBeChecked();
+    await userEvent.click(sheet.getByRole('button', { name: '‹ More' }));
+    expect(screen.getByRole('button', { name: 'Theme Dark' })).toHaveFocus();
+    // Closed and opened again, the sheet starts on the list.
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('button', { name: 'Theme Dark' }));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('dialog', { name: 'More' })).toBeInTheDocument();
+  });
+
+  it('another tab closes the More sheet', async () => {
+    await renderAt('/');
+    const tabs = within(screen.getByRole('navigation', { name: 'Main' }));
+    await userEvent.click(tabs.getByRole('button', { name: 'More' }));
+    await userEvent.click(tabs.getByRole('link', { name: 'Scales' }));
+    expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+  });
+
+  it('Welcome in the More sheet shows the landing page again, until Open', async () => {
+    await renderAt('/fingerings');
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'More' }));
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('link', { name: 'Welcome' }));
+    const open = (await screen.findAllByRole('button', { name: /Open fingerscore/ }))[0];
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    // The landing page's own links offer no Welcome.
+    expect(screen.queryByRole('link', { name: 'Welcome' })).toBeNull();
+    await userEvent.click(open);
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });
 
   it('puts a large title on the section pages and none on a static page', async () => {
@@ -75,10 +135,10 @@ describe('phone', () => {
     expect(document.querySelector('[aria-hidden="true"][class*="title"]')).toBeNull();
   });
 
-  it('Show all draws its own title: the frame adds none, and keeps the tab bar', () => {
+  it('Show all draws its own title: the frame adds none, and keeps the tab bar with More', () => {
     render(<MemoryRouter initialEntries={['/?view=all']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
     expect(screen.queryByText('Sheets', { selector: '[aria-hidden]' })).toBeNull();
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'More' })).toBeInTheDocument();
   });
 });
 
@@ -94,6 +154,7 @@ describe('tablet', () => {
     expect(side.getByRole('button', { name: /I play/ })).toBeInTheDocument();
     expect(side.getAllByRole('link', { name: /Sheets|Scales|Fingerings/ })).toHaveLength(3);
     expect(side.getByRole('link', { name: 'Imprint' })).toBeInTheDocument();
+    expect(side.getByRole('link', { name: 'Welcome' })).toHaveAttribute('href', '/');
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('button', { name: 'Close sidebar' })).toBeNull();
   });
@@ -136,7 +197,6 @@ describe('tablet', () => {
 
   it('on /scales the only sidebar button is the page toolbar\'s, and it opens the sidebar', async () => {
     stub(1180, 820, true);
-    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     await renderAt('/scales');
     const button = await screen.findByRole('button', { name: 'Sidebar' });
     expect(screen.getAllByRole('button', { name: /sidebar/i })).toEqual([button]);
@@ -148,16 +208,16 @@ describe('tablet', () => {
 
 it('phone: the sheet page gets no footer links or theme at the end; its More sheet holds them', () => {
   render(<MemoryRouter initialEntries={['/sheet']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
-  expect(screen.queryByRole('link', { name: 'Imprint' })).toBeNull();
   expect(screen.queryByRole('contentinfo')).toBeNull();
 });
 
 it('the frames do not print: only the page in them does', async () => {
   stub(390, 844, true);
-  const phone = render(<MemoryRouter initialEntries={['/scales']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
+  const phone = render(<MemoryRouter initialEntries={['/fingerings']}><PhoneFrame>page</PhoneFrame></MemoryRouter>);
   expect(screen.getByRole('navigation', { name: 'Main' })).toHaveAttribute('data-print-hide');
-  expect(screen.getByRole('link', { name: 'Imprint' }).closest('[data-print-hide]')).not.toBeNull();
-  expect(screen.getByText('Scales', { selector: '[aria-hidden]' })).toHaveAttribute('data-print-hide');
+  await userEvent.click(screen.getByRole('button', { name: 'More' }));
+  expect(screen.getByRole('dialog', { name: 'More' }).closest('[data-print-hide]')).not.toBeNull();
+  expect(screen.getByText('Fingerings', { selector: '[aria-hidden]' })).toHaveAttribute('data-print-hide');
   expect(screen.getByText('page').closest('[data-print-hide]')).toBeNull();
   phone.unmount();
   stub(1180, 820, true);

@@ -5,6 +5,8 @@ import { readJSON, readText, writeText } from './storage';
 const listeners = new Set<() => void>();
 /** Holds the flag for this session when storage is blocked. */
 let enteredInMemory = false;
+/** The visitor asked to see the landing page again (Welcome): it shows until they enter the app once more. */
+let revisiting = false;
 
 function subscribe(onChange: () => void): () => void {
   listeners.add(onChange);
@@ -16,6 +18,7 @@ function subscribe(onChange: () => void): () => void {
  * Says nothing about the form factor; the caller decides whether the landing page applies.
  */
 export function landingWanted(): boolean {
+  if (revisiting) return true;
   if (enteredInMemory || readText('local', ENTERED_KEY) !== null) return false;
   const library = readJSON<unknown>('local', LIBRARY_KEY);
   if (Array.isArray(library) && library.length > 0) enteredInMemory = true; // a sheet stays a reason, even if deleted later
@@ -23,8 +26,18 @@ export function landingWanted(): boolean {
 }
 
 export function markEntered(): void {
+  revisiting = false;
   enteredInMemory = true;
   writeText('local', ENTERED_KEY, '1');
+  for (const l of listeners) l();
+}
+
+/**
+ * Welcome: "/" shows the landing page again, for this visit, whatever the device remembers. Open, or saving a sheet,
+ * enters the app as on a first visit. The flag in storage stays, so a reload goes straight to the home.
+ */
+export function revisitLanding(): void {
+  revisiting = true;
   for (const l of listeners) l();
 }
 

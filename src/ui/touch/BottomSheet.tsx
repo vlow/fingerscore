@@ -13,6 +13,8 @@ interface Props {
   closeLabel?: string;
   /** The heading, focusable, for a page that moves focus to it when its content changes. */
   titleRef?: Ref<HTMLHeadingElement>;
+  /** Sits on the phone's tab bar instead of over it: the tab bar stays in view and takes taps (the More tab's sheet). */
+  docked?: boolean;
 }
 
 /**
@@ -20,14 +22,14 @@ interface Props {
  * title and Done, or a header of its own (`nav`). It is modal: Tab stays inside, Esc, Done and a tap on the scrim close
  * it, and the focus goes back to the control that had it when the sheet opened.
  */
-export default function BottomSheet({ title, open, onClose, children, nav, closeLabel, titleRef }: Props) {
+export default function BottomSheet({ title, open, onClose, children, nav, closeLabel, titleRef, docked = false }: Props) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   useModal(open, box, onClose);
 
   if (!open) return null;
   return (
-    <div className={s.layer} data-print-hide="">
+    <div className={docked ? `${s.layer} ${s.docked}` : s.layer} data-print-hide="">
       <button type="button" className={s.scrim} data-scrim="" tabIndex={-1} aria-label={closeLabel ?? `Close ${title}`} onClick={onClose} />
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={s.sheet}>
         <span className={s.grabber} data-grabber="" aria-hidden="true" />

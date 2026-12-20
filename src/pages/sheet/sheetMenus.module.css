@@ -136,11 +136,3 @@ button.row:disabled {
   color: var(--c-error);
   font-size: 14px;
 }
-
-.end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}

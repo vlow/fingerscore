@@ -1,0 +1,101 @@
+/* The phone's More tab sheet (MoreSheet.tsx): grouped rows after the design board D1. Rows are at least 48 px tall. */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 0 16px;
+  color: var(--c-muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.list {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c-surface);
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--c-border);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.value {
+  color: var(--c-muted);
+  font-size: 16px;
+}
+
+.chevron {
+  flex: none;
+  color: var(--c-muted);
+}
+
+.radio {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--c-accent);
+}
+
+.choices {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.note {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.navButton {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--c-accent);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.navAction {
+  font-weight: 700;
+}
