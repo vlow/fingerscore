@@ -18,7 +18,8 @@ import { useApp } from '../state/store';
 import InstrumentSelect from '../ui/InstrumentSelect';
 import { Segmented } from '../ui/Segmented';
 import { usePdfJob } from '../ui/usePdfJob';
-import { PLAY_MODE_LOAD_FAILED, playModeModule, usePlayModeLoad } from '../ui/usePlayModeLoad';
+import { PLAY_MODE_LOAD_FAILED, playModeModule } from '../ui/usePlayModeLoad';
+import { usePlayModeEntry } from '../ui/usePlayModeEntry';
 import { FINGERING_LOAD_FAILED, useFingeringKey, useFingeringPanel } from '../ui/fingering/useFingeringPanel';
 import { useScaleAlternatives } from './scales/useScaleAlternatives';
 import DesktopScales from './scales/DesktopScales';
@@ -146,12 +147,11 @@ export default function Scales() {
     () => ({ inst: st.inst, scale, chartStyle: st.chartStyle, recorderSystem: st.recorderSystem, showNames: st.showNames, showAlternates: st.showAlternates, overrides: st.overrides }),
     [st.inst, scale, st.chartStyle, st.recorderSystem, st.showNames, st.showAlternates, st.overrides],
   );
-  const [performing, setPerforming] = useState(false);
+  // Play mode is a history entry of its own, so the browser's Back returns to the scale.
   const playModeButton = useRef<HTMLButtonElement>(null);
-  const { value: PlayMode, failed: playModeFailed, request: enterPlayMode } = usePlayModeLoad(() => {
+  const { PlayMode, performing, failed: playModeFailed, enter: enterPlayMode, exit: exitPlayMode } = usePlayModeEntry(() => {
     closeAlt(false);
     fingering.close();
-    setPerforming(true);
   });
   // On touch the mark and the Fingering card agree: I opens the card on the marked note. On the tablet closing the card
   // clears the mark; the phone's Note sheet keeps it, as on the sheet page.
@@ -334,7 +334,7 @@ export default function Scales() {
     ),
     playMode: {
       node: performing && PlayMode && (
-        <PlayMode tempo={SCALE_TEMPO} timeSig={[4, 4]} sig={scale.sig} onExit={() => setPerforming(false)}>
+        <PlayMode tempo={SCALE_TEMPO} timeSig={[4, 4]} sig={scale.sig} onExit={exitPlayMode}>
           {playContent}
         </PlayMode>
       ),
