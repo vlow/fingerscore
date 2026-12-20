@@ -9,7 +9,11 @@ import { readSoprano } from '../pages/fingerings/prefs';
 import { instNoun, shiftLabel } from './labels';
 import s from './Banners.module.css';
 
-interface Props { doc: Doc; derived: Derived; onShift(shift: number): void }
+interface Props {
+  doc: Doc; derived: Derived; onShift(shift: number): void;
+  /** The "Suggested key applied" banner was closed for this sheet. */
+  suggestedDismissed: boolean; onDismissSuggested(): void;
+}
 
 const notesAre = (n: number) => `${n} ${n === 1 ? 'note is' : 'notes are'}`;
 
@@ -22,7 +26,7 @@ function ShowFingerings(p: { doc: Doc; notes: number[] }) {
 }
 
 /** Banners above the sheet (SPEC §6.4): unplayable, extended only, or suggested key applied. */
-export default function Banners({ doc, derived, onShift }: Props) {
+export default function Banners({ doc, derived, onShift, suggestedDismissed, onDismissSuggested }: Props) {
   const i = derived.inst;
   const { bad, ext } = derived.counts;
   const { best } = derived;
@@ -70,17 +74,20 @@ export default function Banners({ doc, derived, onShift }: Props) {
     );
   }
 
-  if (!derived.isSuggested) return null;
+  if (!derived.isSuggested || suggestedDismissed) return null;
   const keys = isTransposing(i) ? `sounds in ${derived.concertKey}, you read ${derived.writtenKey}` : derived.writtenKey;
   return (
     <div className={`${s.banner} ${s.ok}`}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M20 6 9 17l-5-5" />
       </svg>
-      <span>
+      <span className={s.okText}>
         Suggested key applied: {keys} ({shiftLabel(doc.shift)} from the original {derived.originalKey}). Every note fits
         the {noun}, {reasonText(derived.current, i)}.
       </span>
+      <button type="button" className={s.close} aria-label="Dismiss" title="Dismiss" onClick={onDismissSuggested}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
     </div>
   );
 }

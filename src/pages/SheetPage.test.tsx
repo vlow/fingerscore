@@ -83,6 +83,18 @@ it('suggested banner and badge', () => {
   expect(screen.getByText('Suggested')).toBeInTheDocument();
 });
 
+it('the suggested banner can be dismissed; it stays away for this sheet and comes back for the next', async () => {
+  open('asax');
+  await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(screen.queryByText(/Suggested key applied/)).toBeNull();
+  await user.selectOptions(screen.getByLabelText(/Sounds in/), 'D major');
+  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByText('Suggested')).toBeInTheDocument();
+  expect(screen.queryByText(/Suggested key applied/)).toBeNull();
+  act(() => useApp.getState().openUnsaved(sampleDoc('asax'), 'again.mid'));
+  expect(screen.getByText(/Suggested key applied/)).toBeInTheDocument();
+});
+
 it('check 2: red banner at shift 0 on Xaphoon C, fix button applies the best key', async () => {
   open('xc', { shift: 0 });
   const alert = screen.getByRole('alert');

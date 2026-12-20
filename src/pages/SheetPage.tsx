@@ -94,6 +94,8 @@ function Sheet({ doc }: { doc: Doc }) {
   const prefs = useApp(st => st.prefs);
   const setInstrument = useApp(st => st.setInstrument);
   const setShift = useApp(st => st.setShift);
+  const suggestedDismissed = useApp(st => st.suggestedDismissedGen === st.sheetGen);
+  const dismissSuggested = useApp(st => st.dismissSuggested);
   const patchDoc = useApp(st => st.patchDoc);
   const resetFingerings = useApp(st => st.resetFingerings);
   const setFingering = useApp(st => st.setFingering);
@@ -351,7 +353,10 @@ function Sheet({ doc }: { doc: Doc }) {
     file,
     saveError,
     changeTrack,
-    banners: <Banners doc={doc} derived={derived} onShift={setShift} />,
+    banners: (
+      <Banners doc={doc} derived={derived} onShift={setShift}
+        suggestedDismissed={suggestedDismissed} onDismissSuggested={dismissSuggested} />
+    ),
     jumpNotice: !performing && <JumpNotice problems={problems} dropped={doc.source.dropped ?? []} />,
     alerts: (
       <>
