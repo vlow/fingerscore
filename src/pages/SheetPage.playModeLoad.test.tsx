@@ -77,8 +77,7 @@ it('the Play mode button: a failed load shows the message; a later load that wor
   expect(screen.getByRole('radio', { name: /Lyrics/ })).toBeChecked();
 
   await act(async () => { chunk.release(); });
-  // The real module loads only now; with coverage that can take longer than findByRole's default second.
-  const region = await screen.findByRole('region', { name: 'Play mode' }, { timeout: 5000 });
+  const region = await screen.findByRole('region', { name: 'Play mode' });
   expect(within(region).getByRole('heading', { level: 1 })).toHaveTextContent('The Water Is Wide');
   expect(screen.getByRole('textbox', { name: 'Sheet title' }).closest('[inert]')).not.toBeNull();
   await user.keyboard('{Escape}');
