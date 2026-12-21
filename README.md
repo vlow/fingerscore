@@ -332,6 +332,8 @@ There is no exclusion from any rule. Run one state with `npx playwright test e2e
 
 ## Run it
 
+The project needs Node 24; `.nvmrc` names it, and CI reads the same file. Switch to it with `nvm use` or `n auto`. On an older Node, such as 20.11, `npm run dev` fails with `does not provide an export named 'styleText'`.
+
 ```
 npm install
 npm run dev        # dev server on http://localhost:5173
