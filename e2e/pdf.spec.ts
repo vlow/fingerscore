@@ -128,13 +128,24 @@ async function recordPdfBlobs(page: Page): Promise<void> {
 }
 const pdfBlobs = (page: Page) => page.evaluate(() => (window as unknown as { __pdfBlobs: number }).__pdfBlobs);
 
-/** Polls for `ms` that no PDF Blob is made. Staying on the page, a 400-bar PDF is ready about 5.5 s after the click (see the positive control). */
+/** Polls for `ms` that no PDF Blob is made. Staying on the page, a 400-bar PDF is ready a second or two after its fonts arrive. */
 async function noPdfFor(page: Page, ms: number): Promise<void> {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     expect(await pdfBlobs(page)).toBe(0);
     await page.waitForTimeout(250);
   }
+}
+
+/**
+ * Holds the PDF engine's font requests until the returned function is called. A PDF started meanwhile waits for its
+ * fonts, so it cannot be finished before the test has left the page or opened another sheet, however fast it builds.
+ */
+async function holdPdfFonts(page: Page): Promise<() => void> {
+  let release = () => {};
+  const released = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/atkinson-hyperlegible-[^/]*\.ttf(\?|$)/, async route => { await released; await route.continue(); });
+  return release;
 }
 
 /** The sample repeated to 400 bars, as the text of a sheet file. */
@@ -176,6 +187,7 @@ test('leaving the page while a 400-bar PDF is prepared downloads nothing', async
   await openSample(page);
   await openLong(page, 'Long sheet');
   const downloads = countDownloads(page);
+  const releaseFonts = await holdPdfFonts(page);
   await fileMenu(page);
   await page.getByRole('menuitem', { name: 'Download PDF' }).click();
   await fileMenu(page);
@@ -183,6 +195,7 @@ test('leaving the page while a 400-bar PDF is prepared downloads nothing', async
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Scales' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Scales with fingerings' })).toBeVisible();
+  releaseFonts();
   await noPdfFor(page, 6000);
   expect(downloads()).toBe(0);
 });
@@ -196,12 +209,14 @@ test('opening another sheet while a 400-bar PDF is prepared downloads nothing; t
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await openLong(page, 'Long sheet');
   const downloads = countDownloads(page);
+  const releaseFonts = await holdPdfFonts(page);
   await fileMenu(page);
   await page.getByRole('menuitem', { name: 'Download PDF' }).click();
   await fileMenu(page);
   await expect(page.getByRole('menuitem', { name: 'Preparing PDF…' })).toBeDisabled();
   await page.getByRole('menuitem', { name: 'Open Auld Lang Syne' }).click();
   await expect(page.getByRole('textbox', { name: 'Sheet title' })).toHaveValue('Auld Lang Syne');
+  releaseFonts();
   await noPdfFor(page, 6000);
   expect(downloads()).toBe(0);
 

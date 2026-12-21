@@ -33,7 +33,8 @@ it('arriving from the library: the sheet is usable until the chunk has arrived, 
   expect(screen.getByRole('textbox', { name: 'Sheet title' }).closest('[inert]')).toBeNull();
 
   await act(async () => { gate.open(); });
-  expect(await screen.findByRole('region', { name: 'Play mode' })).toBeInTheDocument();
+  // The real module loads only now; with coverage that can take longer than findByRole's default second.
+  expect(await screen.findByRole('region', { name: 'Play mode' }, { timeout: 5000 })).toBeInTheDocument();
   // Opening play mode leaves the edit mode, as the button does.
   await user.keyboard('{Escape}');
   expect(screen.getByRole('radio', { name: /View/ })).toBeChecked();
